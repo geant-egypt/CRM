@@ -259,7 +259,9 @@ header{position:sticky!important;top:env(safe-area-inset-top,0px)!important;z-in
 #spl .fg-spl{width:min(62vw,300px);height:min(62vw,300px);max-width:50vh;max-height:50vh;border-radius:30px;padding:10px;background:#fff;box-shadow:0 14px 36px rgba(20,10,12,.14);will-change:transform,opacity}
 #spl .spt{font:700 17px/1 Cairo,Tahoma,sans-serif;color:var(--red);letter-spacing:.3px;display:flex;align-items:flex-end;gap:2px;direction:ltr}
 #spl .spt b{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--grn);margin-bottom:2px;animation:spd 1s infinite ease-in-out}
-#spl .spt b:nth-of-type(2){animation-delay:.15s}#spl .spt b:nth-of-type(3){animation-delay:.3s}
+#spl .spt b:nth-of-type(2){animation-delay:.15s}#spl .spt b:nth-of-type(3){animation-delay:.3s}#spl .spt b:nth-of-type(4){animation-delay:.45s}#spl .spt b:nth-of-type(5){animation-delay:.6s}
+#spl.upd .fg-spl{animation:spupd 1.3s ease-in-out infinite}
+@keyframes spupd{0%,100%{transform:scale(.94);opacity:.9}50%{transform:scale(1.06);opacity:1}}
 @keyframes spz{0%{transform:scale(.45);opacity:0}30%{opacity:1}75%{transform:scale(1)}100%{transform:scale(1.4)}}
 #spl.zo .fg-spl{animation:spo 1.6s cubic-bezier(.4,0,.6,1) forwards}
 @keyframes spo{0%{transform:scale(1.4);opacity:0}20%{opacity:1}45%{transform:scale(1)}100%{transform:scale(.45);opacity:0}}
@@ -2078,9 +2080,22 @@ function cmRepV(a){if(!S.m.cm)S.m.cm=[];
  if($("cmx"))$("cmx").onclick=()=>{cmq="";cmb=rbr;cmf=rf;cmt=rto;cmExport()}}
 
 /* one-time refresh of cached copies (old service worker / cache) when a new version is loaded */
-try{const MGV=window.__MGV="v45";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);
- Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
- .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(()=>location.reload()).catch(()=>{})}}catch(e){}
+function showUpdateSplash(){
+ try{
+  if(!document.body)return;
+  var o=document.getElementById("spl");if(o)o.remove();
+  var p=document.createElement("div");p.id="spl";p.className="upd";
+  p.innerHTML='<span class="fg-logo fg-spl"><img alt="Géant"></span><div class="spt"><span>Updating</span><b></b><b></b><b></b><b></b><b></b></div>';
+  var im=p.querySelector("img");if(im&&typeof LOGO!="undefined")im.src=LOGO;
+  document.body.appendChild(p);
+ }catch(e){}
+}
+try{const MGV=window.__MGV="v46";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+ Promise.all([
+  Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
+  .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
+  new Promise(r=>setTimeout(r,900))
+ ]).then(()=>location.reload()).catch(()=>{})}}catch(e){}
 /* ===== v9: warn before closing the page while still signed in ===== */
 let mgWt=0;
 /* closing-page warning removed */
@@ -3346,11 +3361,14 @@ function flushPending(){
 }
 function doReload(key){
  try{if(sessionStorage.getItem("g-rld")==key)return;sessionStorage.setItem("g-rld",key)}catch(e){}
+ try{if(typeof showUpdateSplash=="function")showUpdateSplash()}catch(e){}
  try{if(typeof sesSave=="function")sesSave()}catch(e){}
- flushPending()
-  .then(function(){return "serviceWorker"in navigator?navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}):0})
-  .then(function(){return window.caches?caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}):0})
-  .finally(function(){var u=new URL(location.href);u.searchParams.set("r",Date.now());location.replace(u.toString())});
+ Promise.all([
+  flushPending()
+   .then(function(){return "serviceWorker"in navigator?navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}):0})
+   .then(function(){return window.caches?caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}):0}),
+  new Promise(function(res){setTimeout(res,900)})
+ ]).finally(function(){var u=new URL(location.href);u.searchParams.set("r",Date.now());location.replace(u.toString())});
 }
 function swUpd(key){if(pend)return;pend=true;if(!busy()){doReload(key||"sw");return}var t=setInterval(function(){if(!busy()){clearInterval(t);doReload(key||"sw")}},1500)}
 function chk(now){
