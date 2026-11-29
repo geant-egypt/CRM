@@ -2078,7 +2078,7 @@ function cmRepV(a){if(!S.m.cm)S.m.cm=[];
  if($("cmx"))$("cmx").onclick=()=>{cmq="";cmb=rbr;cmf=rf;cmt=rto;cmExport()}}
 
 /* one-time refresh of cached copies (old service worker / cache) when a new version is loaded */
-try{const MGV=window.__MGV="v43";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);
+try{const MGV=window.__MGV="v44";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);
  Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
  .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(()=>location.reload()).catch(()=>{})}}catch(e){}
 /* ===== v9: warn before closing the page while still signed in ===== */
@@ -2243,7 +2243,8 @@ const attCan=()=>!!me&&(me.r=="owner"||(ATT_SUP&&me.r=="sup"));
 Object.assign(X.ar,{att:"الحضور والانصراف"});Object.assign(X.en,{att:"Attendance"});
 const ATT_ST=["Attend","Day Off","Absent","Vacation (Annual)","COMP","Attend on Official Holiday","Un paid","Marriage Vacation","Death Vacation","Official Holiday","Sick Leave","Early Leave ","Late Attend","Half Day"];
 const ATT_BRANCHES=["Rehab","Triumph","HO"];
-let attOff=0,attShowPend=false,attShowFilled=false,attShowMed=false,attShowConf=false,attShowLog=false,attEmp="";
+const ATT_CUST_SUP=false;const attCustCan=()=>!!me&&(me.r=="owner"||(ATT_CUST_SUP&&me.r=="sup"));
+let attOff=0,attCustOn=false,attCustDate="",attCustMode="day",attShowPend=false,attShowFilled=false,attShowMed=false,attShowConf=false,attShowLog=false,attEmp="";
 function attDB(){if(!S.att||typeof S.att!="object")S.att={u:{},alerts:[]};if(!S.att.u)S.att.u={};if(!S.att.alerts)S.att.alerts=[];return S.att}
 function attUser(u){
  const d=attDB().u;
@@ -2269,6 +2270,27 @@ function attPeriod(off){
  }
  const f=x=>`${String(x.getDate()).padStart(2,"0")}-${String(x.getMonth()+1).padStart(2,"0")}-${x.getFullYear()}`;
  return{st,en,days,label:`${f(st)} till ${f(en)}`};
+}
+function attCustomPeriod(dk,mode){
+ const p=String(dk||attTodayK()).split("-").map(Number);
+ const base=(p.length==3&&p[0])?new Date(p[0],p[1]-1,p[2]):new Date();
+ base.setHours(0,0,0,0);
+ let st=new Date(base),en=new Date(base);
+ if(mode=="week"){const dow=base.getDay();st.setDate(base.getDate()-dow);en=new Date(st);en.setDate(st.getDate()+6)}
+ const days=[];
+ for(let d=new Date(st);d<=en;d.setDate(d.getDate()+1)){
+  const yy=d.getFullYear(),mm=String(d.getMonth()+1).padStart(2,"0"),dd=String(d.getDate()).padStart(2,"0");
+  days.push({k:`${yy}-${mm}-${dd}`,d:new Date(d),disp:`${dd}/${mm}/${yy}`,wd:d.toLocaleDateString("en-US",{weekday:"long"})});
+ }
+ const f=x=>`${String(x.getDate()).padStart(2,"0")}-${String(x.getMonth()+1).padStart(2,"0")}-${x.getFullYear()}`;
+ const label=mode=="week"?`${f(st)} till ${f(en)} (${mgT("أسبوع","Week")})`:`${f(st)} (${mgT("يوم محدد","Custom Day")})`;
+ return{st,en,days,label};
+}
+function attShiftDate(dk,delta){
+ const p=String(dk||attTodayK()).split("-").map(Number);
+ const d=(p.length==3&&p[0])?new Date(p[0],p[1]-1,p[2]):new Date();
+ d.setDate(d.getDate()+delta);
+ return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 }
 function attTodayK(){const n=new Date();return`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,"0")}-${String(n.getDate()).padStart(2,"0")}`}
 function attHrs(ci,co){
@@ -2553,7 +2575,7 @@ function attAdjModal(empU){
 
 function attV(a){
  if(!attEmp||me.r!="owner")attEmp=me.u;
- const uObj=attUser(attEmp),P=attPeriod(attOff),td=attTodayK(),rec=uObj.days,st=attStats(P,rec),bal=attCalcBal(attEmp,P.en.getFullYear());
+ const uObj=attUser(attEmp),td=attTodayK(),isCust=attCustCan()&&attCustOn,P=isCust?attCustomPeriod(attCustDate||td,attCustMode):attPeriod(attOff),rec=uObj.days,st=attStats(P,rec),bal=attCalcBal(attEmp,P.en.getFullYear());
  const unfilled=P.days.filter(x=>!(rec[x.k]&&rec[x.k].st));
  const filled=P.days.filter(x=>rec[x.k]&&rec[x.k].st);
  const emps=me.r=="owner"?U.filter(x=>(x.r=="owner"||x.r=="sup"||x.r=="agent")&&!x.off&&!isTU(x.u)):[me];
@@ -2582,6 +2604,15 @@ function attV(a){
    ${me.r=="owner"?`<button class="btn g" id="at_imp">⬆ ${mgT("رفع شيتات قديمة","Import Old Sheets")}</button>`:""}
    <button class="btn gr" id="at_xls">📊 ${mgT("تحميل Excel","Download Excel")}</button>
   </div>
+  ${attCustCan()?`<div class="row" style="margin:0 0 10px;gap:8px;align-items:center">
+   <button class="btn ${attCustOn?"":"g"} s" id="at_cust">🎯 Custom</button>
+   ${attCustOn?`<input type="date" id="at_cdt" value="${esc(attCustDate||td)}" style="flex:1;min-width:140px">
+   <select id="at_cmd" style="flex:1;min-width:140px">
+    <option value="day" ${attCustMode=="day"?"selected":""}>${mgT("يوم لوحده","Single Day")}</option>
+    <option value="week" ${attCustMode=="week"?"selected":""}>${mgT("داخل أسبوع","Within a Week")}</option>
+   </select>
+   <button class="btn g s" id="at_cclr">✕ ${mgT("رجوع للفترة","Back to Cycle")}</button>`:""}
+  </div>`:""}
   <div class="row" style="margin:0;gap:8px">
    <label style="font-size:12px;color:var(--mut)">${mgT("الكود","Code")}<input id="at_code" value="${esc(uObj.meta.code||"")}" ${me.r!="owner"&&uObj.meta.code?"readonly":""}></label>
    <label style="font-size:12px;color:var(--mut)">${mgT("الاسم في الشيت","Sheet Name")}<input id="at_name" value="${esc(uObj.meta.name||"")}" ${me.r!="owner"&&uObj.meta.name?"readonly":""}></label>
@@ -2650,8 +2681,12 @@ function attV(a){
    return`<div class="tk" data-ae="${x.k}"><div class="t"><b>${x.disp}</b> (${x.wd})<small>${esc(r.ci||"—")} → ${esc(r.co||"—")}${h!==""?" • "+h+"h":""}${extraTxt?" • "+esc(extraTxt):""}</small></div>${r.med&&r.med.data?`<button class="btn g s" data-vm="${esc(attEmp)}|${x.k}">🏥</button>`:""}<span class="tag ${r.st=="Attend"?"done":r.st=="Day Off"?"lo":"prog"}">${esc(r.st)}</span><button class="btn g s" data-ae="${x.k}">✎ ${mgT("تعديل","Edit")}</button></div>`;
   }).join("")||`<div class="empty">—</div>`}</div>`:""}
  </div>`:""}`;
- $("at_prev").onclick=()=>{attOff--;render()};
- $("at_next").onclick=()=>{attOff++;render()};
+ $("at_prev").onclick=()=>{if(attCustCan()&&attCustOn){attCustDate=attShiftDate(attCustDate||td,attCustMode=="week"?-7:-1)}else attOff--;render()};
+ $("at_next").onclick=()=>{if(attCustCan()&&attCustOn){attCustDate=attShiftDate(attCustDate||td,attCustMode=="week"?7:1)}else attOff++;render()};
+ if($("at_cust"))$("at_cust").onclick=()=>{attCustOn=!attCustOn;if(attCustOn&&!attCustDate)attCustDate=td;render()};
+ if($("at_cdt"))$("at_cdt").onchange=e=>{attCustDate=e.target.value||td;render()};
+ if($("at_cmd"))$("at_cmd").onchange=e=>{attCustMode=e.target.value;render()};
+ if($("at_cclr"))$("at_cclr").onclick=()=>{attCustOn=false;render()};
  if($("at_emp"))$("at_emp").onchange=e=>{attEmp=e.target.value;render()};
  $("at_msv").onclick=()=>{uObj.meta={code:$("at_code").value.trim(),name:$("at_name").value.trim(),sec:$("at_sec").value.trim()||"Customer Service"};save();mgToast("✅",mgT("تم حفظ البيانات","Saved"),"",[[mgT("تمام","OK"),()=>{}]])};
  if($("at_adj"))$("at_adj").onclick=()=>attAdjModal(attEmp);
