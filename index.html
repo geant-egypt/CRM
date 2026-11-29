@@ -2189,7 +2189,7 @@ function showUpdateSplash(){
   document.body.appendChild(p);
  }catch(e){}
 }
-try{const MGV=window.__MGV="v54";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v55";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -2797,7 +2797,7 @@ function attV(a){
  </div>
  <div class="box">
   <div class="row" style="margin:0 0 ${attShowPend?"8":"0"}px;align-items:center">
-   <h3 style="margin:0;flex:1">📝 ${mgT("الأيام اللي لسه متعملتش","Unfilled Days")} (${unfilled.length})</h3>
+   <h3 style="margin:0;flex:1">📝 ${mgT("حضور ناقص","Missing Attendance")} (${unfilled.length})</h3>
    <button class="btn g s" id="at_ptog">${attShowPend?mgT("إخفاء","Hide"):mgT("عرض","Show")}</button>
   </div>
   ${attShowPend?`<div class="atx" id="at_pw"><p style="margin:0 0 10px;color:var(--mut);font-size:13px">${mgT("بيظهر هنا اليوم الحالي وأي يوم قديم لسه متسجلش، وأي يوم بتسجّله بيختفي تلقائيًا.","Shows today and any past day not saved yet. Once a day is saved, it disappears from this list.")}</p>
