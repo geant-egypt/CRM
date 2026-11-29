@@ -430,6 +430,31 @@ header .pgt.pgan{animation:none}
 .fg-logo.fg-lg{width:200px;height:200px;display:flex;margin:0 auto 16px;border-radius:26px;padding:6px;background:#fff}
 .fg-logo.fg-hm{width:124px;height:124px;margin:0 auto;border-radius:22px;padding:4px;background:#fff}
 @media(max-width:640px){.fg-logo.hl{border-radius:15px}}
+
+/* ===== Attendance tab: mobile fixes ===== */
+.atm{display:grid;grid-template-columns:minmax(100px,.7fr) minmax(150px,1.3fr) minmax(130px,1fr) auto;gap:8px;align-items:end}
+.atm label,.atm input{min-width:0}
+@media(max-width:640px){
+ .atm{grid-template-columns:1fr 1fr}
+ .atm label:nth-child(2){grid-column:1/-1}
+ .atm .btn{grid-column:1/-1;width:100%}
+ .shell main,.shell main .box{min-width:0;max-width:100%}
+ .shell main .box{overflow-wrap:anywhere}
+ .shell main .stats{grid-template-columns:1fr 1fr;gap:8px}
+ .shell main .st{padding:10px 10px;min-width:0}
+ .shell main .st b{font-size:22px;overflow-wrap:anywhere}
+ .shell main .st span{font-size:12px;display:block;line-height:1.35}
+ #at_pend .tk,#at_done .tk,.tk.cs{gap:8px}
+ #at_pend .tk .t,#at_done .tk .t,.tk.cs .t{flex:1 1 100%;min-width:0;overflow-wrap:anywhere}
+ #at_done .tk .tag,#at_done .tk .btn,.tk.cs .tag,.tk.cs .btn{flex:0 0 auto}
+ #at_pend .tk .btn{margin-inline-start:auto}
+ .box .row>h3{flex:1 1 100%;min-width:0}
+ .box h3{font-size:15px;line-height:1.4}
+ .md .row>*{min-width:0}
+ .md .row .btn{flex:1 1 auto}
+ .mgpk{display:flex;flex-wrap:wrap;gap:6px}
+ select{max-width:100%}
+}
 </style>
 </head>
 <body>
@@ -2633,7 +2658,7 @@ function attV(a){
    </select>
    <button class="btn g s" id="at_cclr" style="padding:5px 12px">✕ ${mgT("رجوع للفترة","Back to Cycle")}</button>
   </div>`:""}
-  <div style="display:grid;grid-template-columns:minmax(100px,.7fr) minmax(150px,1.3fr) minmax(130px,1fr) auto;gap:8px;align-items:end">
+  <div class="atm">
    <label style="font-size:12px;color:var(--mut);display:grid;gap:3px">${mgT("الكود","Code")}<input id="at_code" value="${esc(uObj.meta.code||"")}" ${me.r!="owner"&&uObj.meta.code?"readonly":""} style="padding:5px 9px;font-size:13.5px"></label>
    <label style="font-size:12px;color:var(--mut);display:grid;gap:3px">${mgT("الاسم في الشيت","Sheet Name")}<input id="at_name" value="${esc(uObj.meta.name||"")}" ${me.r!="owner"&&uObj.meta.name?"readonly":""} style="padding:5px 9px;font-size:13.5px"></label>
    <label style="font-size:12px;color:var(--mut);display:grid;gap:3px">${mgT("القسم","Section")}<input id="at_sec" value="${esc(uObj.meta.sec||"Customer Service")}" ${me.r!="owner"?"readonly":""} style="padding:5px 9px;font-size:13.5px"></label>
