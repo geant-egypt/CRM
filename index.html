@@ -2078,7 +2078,7 @@ function cmRepV(a){if(!S.m.cm)S.m.cm=[];
  if($("cmx"))$("cmx").onclick=()=>{cmq="";cmb=rbr;cmf=rf;cmt=rto;cmExport()}}
 
 /* one-time refresh of cached copies (old service worker / cache) when a new version is loaded */
-try{const MGV=window.__MGV="v41";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);
+try{const MGV=window.__MGV="v42";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);
  Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
  .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(()=>location.reload()).catch(()=>{})}}catch(e){}
 /* ===== v9: warn before closing the page while still signed in ===== */
@@ -2243,7 +2243,7 @@ const attCan=()=>!!me&&(me.r=="owner"||(ATT_SUP&&me.r=="sup"));
 Object.assign(X.ar,{att:"الحضور والانصراف"});Object.assign(X.en,{att:"Attendance"});
 const ATT_ST=["Attend","Day Off","Absent","Vacation (Annual)","COMP","Attend on Official Holiday","Un paid","Marriage Vacation","Death Vacation","Official Holiday","Sick Leave","Early Leave ","Late Attend","Half Day"];
 const ATT_BRANCHES=["Rehab","Triumph","HO"];
-let attOff=0,attShowFilled=false,attShowMed=false,attShowConf=false,attShowLog=false,attEmp="";
+let attOff=0,attShowPend=false,attShowFilled=false,attShowMed=false,attShowConf=false,attShowLog=false,attEmp="";
 function attDB(){if(!S.att||typeof S.att!="object")S.att={u:{},alerts:[]};if(!S.att.u)S.att.u={};if(!S.att.alerts)S.att.alerts=[];return S.att}
 function attUser(u){
  const d=attDB().u;
@@ -2466,6 +2466,17 @@ function attCheck(){
    }
   }
  });
+ /* 3. Unfilled attendance days > 5 alert (owner & supervisors) */
+ const P0=attPeriod(0),td0=attTodayK();
+ U.filter(x=>(x.r=="owner"||x.r=="sup"||x.r=="agent")&&!x.off&&!isTU(x.u)).forEach(x=>{
+  const rec0=attUser(x.u).days||{};
+  const cnt=P0.days.filter(d=>d.k<=td0&&!(rec0[d.k]&&rec0[d.k].st)).length;
+  if(cnt>5&&nfNew("attuf:"+x.u+":"+td0+":"+me.u)){
+   mgToast("📝",mgT("أيام حضور لم تُسجّل","Unfilled Attendance Days"),
+    mgT(`${nm(x.u)} عنده ${cnt} أيام حضور لسه متسجلتش في الفترة الحالية`,`${nm(x.u)} has ${cnt} unfilled attendance days in the current cycle`),
+    [[mgT("فتح الحضور","Open Attendance"),()=>{view="att";attEmp=x.u;attShowPend=true;render()},"gr"],[mgT("تمام","OK"),()=>{}]]);
+  }
+ });
  if(ch)save();
 }
 const _attCaseCheck=caseCheck;
@@ -2564,12 +2575,15 @@ function attV(a){
   <div class="st"><b>${unfilled.filter(x=>x.k<=td).length}</b><span>${mgT("أيام متأخرة لم تُسجّل","Unfilled up to today")}</span></div>
  </div>
  <div class="box">
-  <h3>📝 ${mgT("الأيام اللي لسه متعملتش","Unfilled Days")} (${unfilled.length})</h3>
-  <p style="margin:0 0 10px;color:var(--mut);font-size:13px">${mgT("أي يوم بتسجّله بيختفي تلقائيًا من هنا.","Once a day is saved, it disappears from this list.")}</p>
+  <div class="row" style="margin:0 0 ${attShowPend?"8":"0"}px;align-items:center">
+   <h3 style="margin:0;flex:1">📝 ${mgT("الأيام اللي لسه متعملتش","Unfilled Days")} (${unfilled.length})</h3>
+   <button class="btn g s" id="at_ptog">${attShowPend?mgT("إخفاء","Hide"):mgT("عرض","Show")}</button>
+  </div>
+  ${attShowPend?`<p style="margin:0 0 10px;color:var(--mut);font-size:13px">${mgT("أي يوم بتسجّله بيختفي تلقائيًا من هنا.","Once a day is saved, it disappears from this list.")}</p>
   <div id="at_pend">${unfilled.map(x=>{
    const isDue=x.k<=td;
    return`<div class="tk" data-ak="${x.k}" style="${isDue?"border-inline-start:5px solid var(--amb);padding-inline-start:8px":""}"><div class="t"><b>${x.disp}</b> <small style="display:inline;margin-inline-start:6px">${x.wd}</small>${isDue?` <span class="tag prog">${x.k==td?mgT("اليوم","Today"):mgT("مطلوب","Pending")}</span>`:""}</div><button class="btn s" data-af="${x.k}">+ ${mgT("تسجيل","Fill")}</button></div>`;
-  }).join("")||`<div class="empty">✅ ${mgT("كل أيام الفترة متسجلة بالكامل!","All days in this cycle are filled!")}</div>`}</div>
+  }).join("")||`<div class="empty">✅ ${mgT("كل أيام الفترة متسجلة بالكامل!","All days in this cycle are filled!")}</div>`}</div>`:""}
  </div>
  ${visConfs.length?`<div class="box">
   <div class="row" style="margin:0 0 8px;align-items:center">
@@ -2606,6 +2620,7 @@ function attV(a){
  $("at_msv").onclick=()=>{uObj.meta={code:$("at_code").value.trim(),name:$("at_name").value.trim(),sec:$("at_sec").value.trim()||"Customer Service"};save();mgToast("✅",mgT("تم حفظ البيانات","Saved"),"",[[mgT("تمام","OK"),()=>{}]])};
  if($("at_adj"))$("at_adj").onclick=()=>attAdjModal(attEmp);
  if($("at_blg"))$("at_blg").onclick=()=>{attShowLog=!attShowLog;render()};
+ if($("at_ptog"))$("at_ptog").onclick=()=>{attShowPend=!attShowPend;render()};
  if($("at_tog"))$("at_tog").onclick=()=>{attShowFilled=!attShowFilled;render()};
  if($("at_mtog"))$("at_mtog").onclick=()=>{attShowMed=!attShowMed;render()};
  if($("at_ctog"))$("at_ctog").onclick=()=>{attShowConf=!attShowConf;render()};
