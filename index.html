@@ -430,6 +430,32 @@ header .pgt.pgan{animation:none}
 .fg-logo.fg-lg{width:200px;height:200px;display:flex;margin:0 auto 16px;border-radius:26px;padding:6px;background:#fff}
 .fg-logo.fg-hm{width:124px;height:124px;margin:0 auto;border-radius:22px;padding:4px;background:#fff}
 @media(max-width:640px){.fg-logo.hl{border-radius:15px}}
+
+@media(max-width:640px){
+ .shell main .box{padding:12px!important;border-radius:16px}
+ .shell main .row{gap:8px;flex-wrap:wrap}
+ .shell main .row>h3{flex:1 1 100%!important;margin-bottom:4px!important}
+ .shell main .stats{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+ .shell main .st{padding:10px 12px!important;min-width:0}
+ .shell main .st b{font-size:22px!important;line-height:1.25}
+ .shell main .st span{font-size:12px!important;line-height:1.35;word-break:break-word}
+ .shell main .tk{gap:6px 8px;padding:10px 4px!important;align-items:center}
+ .shell main .tk .t{flex:1 1 100%;min-width:0;font-size:14px}
+ .shell main .tk small{word-break:break-word}
+ .shell main .tk .tag{font-size:11px;padding:2px 8px;max-width:100%;white-space:normal;text-align:center}
+ .shell main .tk .btn.s{padding:4px 10px!important;font-size:12px!important;min-height:30px!important}
+ .at-top-bar{flex-direction:column;align-items:stretch!important;gap:8px!important}
+ .at-period-row{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+ .at-period-row b{font-size:13.5px!important;flex:1;text-align:center;min-width:110px}
+ .at-actions-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:stretch!important;min-width:0!important}
+ .at-actions-row select{flex:1 1 100%!important;max-width:none!important;min-width:0!important;width:100%!important}
+ .at-actions-row .btn{flex:1 1 calc(50% - 4px);min-width:0;font-size:12.5px!important;padding:6px 10px!important}
+ .at-meta-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+ .at-meta-grid>label:nth-child(3){grid-column:1/-1}
+ .at-meta-grid>#at_msv{grid-column:1/-1;width:100%}
+ .at-cust-bar{flex-direction:column;align-items:stretch!important;gap:6px!important}
+ .at-cust-bar input,.at-cust-bar select,.at-cust-bar button{width:100%!important;max-width:none!important;min-width:0!important}
+}
 </style>
 </head>
 <body>
@@ -2090,7 +2116,7 @@ function showUpdateSplash(){
   document.body.appendChild(p);
  }catch(e){}
 }
-try{const MGV=window.__MGV="v47";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v49";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -2612,20 +2638,20 @@ function attV(a){
   </div>`).join("")}
  </div>`:""}
  <div class="box" style="padding:12px 14px">
-  <div style="display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;justify-content:space-between;margin-bottom:8px">
-   <div style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap">
+  <div class="at-top-bar" style="display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;justify-content:space-between;margin-bottom:8px">
+   <div class="at-period-row" style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap">
     <button class="btn g s" id="at_prev" style="min-width:34px;padding:4px 10px">◀</button>
     <b style="font-size:14.5px;white-space:nowrap">📅 ${esc(P.label)}</b>
     <button class="btn g s" id="at_next" style="min-width:34px;padding:4px 10px">▶</button>
     ${attCustCan()?`<button class="btn ${attCustOn?"":"g"} s" id="at_cust" style="padding:4px 12px">🎯 Custom</button>`:""}
    </div>
-   <div style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1;justify-content:flex-end;min-width:220px">
+   <div class="at-actions-row" style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1;justify-content:flex-end;min-width:220px">
     ${me.r=="owner"?`<select id="at_emp" style="width:auto;min-width:150px;max-width:220px;padding:5px 10px;font-size:13.5px">${emps.map(x=>`<option value="${esc(x.u)}" ${attEmp==x.u?"selected":""}>${esc(nm(x.u))}</option>`).join("")}</select>`:""}
     ${me.r=="owner"?`<button class="btn g s" id="at_imp" style="padding:5px 12px">⬆ ${mgT("رفع شيتات قديمة","Import Old Sheets")}</button>`:""}
     <button class="btn gr s" id="at_xls" style="padding:5px 14px">📊 ${mgT("تحميل Excel","Download Excel")}</button>
    </div>
   </div>
-  ${attCustCan()&&attCustOn?`<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;margin-bottom:8px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--line)">
+  ${attCustCan()&&attCustOn?`<div class="at-cust-bar" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;margin-bottom:8px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--line)">
    <input type="date" id="at_cdt" value="${esc(attCustDate||td)}" style="width:auto;min-width:150px;padding:5px 10px;font-size:13.5px">
    <select id="at_cmd" style="width:auto;min-width:140px;padding:5px 10px;font-size:13.5px">
     <option value="day" ${attCustMode=="day"?"selected":""}>${mgT("يوم لوحده","Single Day")}</option>
@@ -2633,7 +2659,7 @@ function attV(a){
    </select>
    <button class="btn g s" id="at_cclr" style="padding:5px 12px">✕ ${mgT("رجوع للفترة","Back to Cycle")}</button>
   </div>`:""}
-  <div style="display:grid;grid-template-columns:minmax(100px,.7fr) minmax(150px,1.3fr) minmax(130px,1fr) auto;gap:8px;align-items:end">
+  <div class="at-meta-grid" style="display:grid;grid-template-columns:minmax(100px,.7fr) minmax(150px,1.3fr) minmax(130px,1fr) auto;gap:8px;align-items:end">
    <label style="font-size:12px;color:var(--mut);display:grid;gap:3px">${mgT("الكود","Code")}<input id="at_code" value="${esc(uObj.meta.code||"")}" ${me.r!="owner"&&uObj.meta.code?"readonly":""} style="padding:5px 9px;font-size:13.5px"></label>
    <label style="font-size:12px;color:var(--mut);display:grid;gap:3px">${mgT("الاسم في الشيت","Sheet Name")}<input id="at_name" value="${esc(uObj.meta.name||"")}" ${me.r!="owner"&&uObj.meta.name?"readonly":""} style="padding:5px 9px;font-size:13.5px"></label>
    <label style="font-size:12px;color:var(--mut);display:grid;gap:3px">${mgT("القسم","Section")}<input id="at_sec" value="${esc(uObj.meta.sec||"Customer Service")}" ${me.r!="owner"?"readonly":""} style="padding:5px 9px;font-size:13.5px"></label>
@@ -3149,65 +3175,148 @@ function attExtractFromRows(rows){
  }
  return{meta,days};
 }
+async function attParseXlsxNamed(buf){
+ const ps=mgUnzip(new Uint8Array(buf)),dec=new TextDecoder();
+ const readTxt=async p=>{if(!p)return"";const d=p.m==8?await mgPipe(p.d,DecompressionStream):p.d;return dec.decode(d)};
+ const wbTxt=await readTxt(ps.find(x=>x.n=="xl/workbook.xml"));
+ const relsTxt=await readTxt(ps.find(x=>x.n=="xl/_rels/workbook.xml.rels"));
+ const ssTxt=await readTxt(ps.find(x=>x.n=="xl/sharedStrings.xml"));
+ if(!wbTxt)throw new Error("ENCRYPTED");
+ const relMap={};
+ if(relsTxt){
+  const rdoc=new DOMParser().parseFromString(relsTxt,"text/xml");
+  rdoc.querySelectorAll("Relationship").forEach(el=>{relMap[el.getAttribute("Id")]=el.getAttribute("Target")});
+ }
+ const ss=[];
+ if(ssTxt){
+  const doc=new DOMParser().parseFromString(ssTxt,"text/xml");
+  doc.querySelectorAll("si").forEach(si=>{let t="";si.querySelectorAll("t").forEach(n=>t+=n.textContent||"");ss.push(t)});
+ }
+ const wdoc=new DOMParser().parseFromString(wbTxt,"text/xml");
+ const colIdx=r=>{let n=0,m=String(r||"").match(/^[A-Z]+/i);if(!m)return -1;for(const ch of m[0].toUpperCase())n=n*26+(ch.charCodeAt(0)-64);return n-1};
+ const out=[];
+ for(const shEl of [...wdoc.querySelectorAll("sheets > sheet")]){
+  const sheetName=shEl.getAttribute("name")||"Sheet";
+  const rid=shEl.getAttribute("r:id")||shEl.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships","id");
+  const tgt=String((relMap[rid]||"")).replace(/^\//,"").replace(/^xl\//,"");
+  const part=ps.find(x=>x.n=="xl/"+tgt||x.n==tgt);
+  if(!part)continue;
+  const sdoc=new DOMParser().parseFromString(await readTxt(part),"text/xml"),rows=[];
+  sdoc.querySelectorAll("sheetData > row").forEach(row=>{
+   const arr=[];
+   row.querySelectorAll("c").forEach(c=>{
+    const idx=colIdx(c.getAttribute("r")),t=c.getAttribute("t");let val="";
+    if(t=="s"){const v=c.querySelector("v");val=v?(ss[+v.textContent]||""):""}
+    else if(t=="inlineStr"){c.querySelectorAll("t").forEach(n=>val+=n.textContent||"")}
+    else{const v=c.querySelector("v");val=v?(v.textContent||""):""}
+    if(idx>=0)arr[idx]=val;else arr.push(val);
+   });
+   if(arr.some(v=>String(v||"").trim()))rows.push(arr);
+  });
+  out.push({sheetName,rows});
+ }
+ return out;
+}
+function attNormMatch(s){return String(s||"").toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g," ").trim()}
+function attGuessUser(tabName,metaName){
+ const emps=U.filter(x=>(x.r=="owner"||x.r=="sup"||x.r=="agent")&&!x.off&&!isTU(x.u));
+ const cands=[metaName,tabName].map(attNormMatch).filter(Boolean);
+ for(const cd of cands){
+  const hit=emps.find(x=>{
+   const en=attNormMatch(x.n&&x.n.en),ar=attNormMatch(x.n&&x.n.ar),un=attNormMatch(x.u);
+   return(en&&(en.includes(cd)||cd.includes(en)))||(ar&&(ar.includes(cd)||cd.includes(ar)))||(un&&un==cd);
+  });
+  if(hit)return hit.u;
+ }
+ return attEmp||me.u;
+}
 function attImport(uObj){
  if(!me||me.r!="owner")return;
  const inp=document.createElement("input");inp.type="file";inp.accept=".xlsx,.csv";inp.multiple=true;
  inp.onchange=async()=>{
   const files=[...(inp.files||[])];if(!files.length)return;
-  const found={},metaAll={};let encCnt=0,okFiles=0;
+  const sheets=[];let encCnt=0;
   for(const f of files){
    try{
-    const sheetLists=/\.xlsx$/i.test(f.name)?await attParseXlsxSheets(await f.arrayBuffer()):[cuParseCsv(await f.text())];
-    let hit=false;
-    for(const rows of sheetLists){
+    if(/\.xlsx$/i.test(f.name)){
+     const list=await attParseXlsxNamed(await f.arrayBuffer());
+     list.forEach(({sheetName,rows})=>{
+      const res=attExtractFromRows(rows);
+      if(res&&Object.keys(res.days).length){
+       const labelName=(res.meta.name||sheetName||f.name).trim();
+       sheets.push({id:"s"+sheets.length+"_"+Date.now().toString(36),file:f.name,sheetName,labelName,res,guessU:attGuessUser(sheetName,res.meta.name)});
+      }
+     });
+    }else{
+     const rows=cuParseCsv(await f.text());
      const res=attExtractFromRows(rows);
      if(res&&Object.keys(res.days).length){
-      hit=true;
-      Object.assign(found,res.days);
-      if(res.meta.code&&!metaAll.code)metaAll.code=res.meta.code;
-      if(res.meta.name&&!metaAll.name)metaAll.name=res.meta.name;
-      if(res.meta.sec&&!metaAll.sec)metaAll.sec=res.meta.sec;
+      const labelName=(res.meta.name||f.name).trim();
+      sheets.push({id:"s"+sheets.length+"_"+Date.now().toString(36),file:f.name,sheetName:f.name,labelName,res,guessU:attGuessUser(f.name,res.meta.name)});
      }
     }
-    if(hit)okFiles++;
    }catch(e){
     if(e&&e.message=="ENCRYPTED")encCnt++;
     else console.error(f.name,e);
    }
   }
-  const keys=Object.keys(found).sort();
-  if(!keys.length){
+  if(!sheets.length){
    msg(encCnt?mgT("الملف مشفّر بباسورد. افتحه في Excel واعمل Save As بدون باسورد أو نزّله من Google Sheets كـ xlsx وارفعه تاني.","This file is password-encrypted. Save a copy without password or download from Google Sheets as .xlsx and upload again."):mgT("ملقيتش بيانات حضور في الملفات المختارة. اتأكد إن الشيت فيه أعمدة Date و Status.","No attendance rows found in the selected file(s). Make sure the sheet has Date and Status columns."),mgT("رفع شيتات الحضور","Import Attendance Sheets"));
    return;
   }
-  const rec=uObj.days||{};
-  const newKeys=keys.filter(k=>!(rec[k]&&rec[k].st));
-  const dupKeys=keys.filter(k=>rec[k]&&rec[k].st);
-  open(`<h2>📥 ${mgT("معاينة رفع شيتات الحضور","Attendance Import Preview")}</h2>
+  const emps=U.filter(x=>(x.r=="owner"||x.r=="sup"||x.r=="agent")&&!x.off&&!isTU(x.u));
+  open(`<h2>📥 ${mgT("اختيار التابات / الأسماء للاستيراد","Select Tabs / Names to Import")}</h2>
   <div class="f" style="margin-top:10px;gap:8px">
-   <small style="color:var(--mut)">${mgT("الموظف","Employee")}: <b>${esc(nm(attEmp))}</b> • ${mgT("ملفات مقروءة","Files read")}: <b>${okFiles}/${files.length}</b> • ${mgT("الفترة","Range")}: <b>${keys[0]} → ${keys[keys.length-1]}</b></small>
-   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-    <div class="st" style="--c:var(--grn);margin:0"><b>${newKeys.length}</b><span>${mgT("يوم جديد هيُضاف","New days to add")}</span></div>
-    <div class="st" style="--c:var(--amb);margin:0"><b>${dupKeys.length}</b><span>${mgT("يوم مسجّل قبل كده","Already on system")}</span></div>
+   <div class="row" style="margin:0;align-items:center;justify-content:space-between">
+    <small style="color:var(--mut)">${mgT("تم اكتشاف","Detected")} <b>${sheets.length}</b> ${mgT("تاب حضور — علّم على الأسماء اللي عاوزها بس","attendance tab(s) — check only the names you want")}</small>
+    <div style="display:inline-flex;gap:6px"><button class="btn g s" type="button" id="at_isel_all">${mgT("تحديد الكل","Select all")}</button><button class="btn g s" type="button" id="at_isel_none">${mgT("إلغاء الكل","Unselect all")}</button></div>
    </div>
-   ${dupKeys.length?`<label style="display:flex;flex-direction:row;align-items:center;gap:8px;color:var(--ink)"><input type="checkbox" id="ai_ov" style="width:auto"> ${mgT("استبدال الأيام المسجلة مسبقًا ببيانات الشيت","Overwrite already saved days with sheet data")}</label>`:""}
-   ${encCnt?`<small style="color:var(--amb)">⚠ ${mgT("تم تخطي "+encCnt+" ملف مشفّر بباسورد","Skipped "+encCnt+" password-encrypted file(s)")}</small>`:""}
-   <div class="row" style="margin:6px 0 0"><button class="btn g" id="x">${L("cancel")}</button><button class="btn gr" id="go">✓ ${mgT("تأكيد الرفع","Confirm Import")}</button></div>
+   <div style="max-height:280px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:6px 8px">
+    ${sheets.map(s=>{
+     const dks=Object.keys(s.res.days).sort();
+     return `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:6px 4px;border-bottom:1px solid var(--line)">
+      <label style="display:flex;flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:13.5px;cursor:pointer;flex:1;min-width:180px">
+       <input type="checkbox" class="at_ichk" data-sid="${s.id}" checked style="width:auto">
+       <span><b>${esc(s.labelName)}</b><small style="display:block;color:var(--mut)">${esc(s.sheetName)} • ${dks.length} ${mgT("يوم","days")} (${dks[0]} → ${dks[dks.length-1]})</small></span>
+      </label>
+      <select class="at_iusel" data-sid="${s.id}" style="width:auto;min-width:140px;padding:4px 8px;font-size:13px">
+       ${emps.map(x=>`<option value="${esc(x.u)}" ${s.guessU==x.u?"selected":""}>${esc(nm(x.u))}</option>`).join("")}
+      </select>
+     </div>`;
+    }).join("")}
+   </div>
+   <label style="display:flex;flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:13.5px"><input type="checkbox" id="at_imp_ov" style="width:auto"> ${mgT("استبدال الأيام المسجّلة مسبقًا ببيانات الشيت","Overwrite already-filled days")}</label>
+   <div class="row" style="margin:6px 0 0"><button class="btn g" id="x">${L("cancel")}</button><button class="btn gr" id="go">✓ ${mgT("تأكيد الاستيراد","Confirm Import")}</button></div>
   </div>`);
+  if($("at_isel_all"))$("at_isel_all").onclick=()=>md.querySelectorAll(".at_ichk").forEach(c=>c.checked=true);
+  if($("at_isel_none"))$("at_isel_none").onclick=()=>md.querySelectorAll(".at_ichk").forEach(c=>c.checked=false);
   $("x").onclick=close;
   $("go").onclick=()=>{
-   const ovw=!!($("ai_ov")&&$("ai_ov").checked);
-   let added=0,updated=0;
-   keys.forEach(k=>{
-    if(rec[k]&&rec[k].st){if(ovw){rec[k]=found[k];updated++}}
-    else{rec[k]=found[k];added++}
+   const picked=[...md.querySelectorAll(".at_ichk:checked")].map(c=>c.dataset.sid);
+   if(!picked.length){close();return}
+   const ovr=$("at_imp_ov")&&$("at_imp_ov").checked;
+   let added=0,updated=0,impCnt=0;
+   picked.forEach(sid=>{
+    const item=sheets.find(x=>x.id==sid);if(!item)return;
+    const selEl=md.querySelector(\`.at_iusel[data-sid="\${sid}"]\`);
+    const targetU=selEl?selEl.value:(attEmp||me.u);
+    const tObj=attUser(targetU);
+    if(!tObj.days)tObj.days={};
+    if(!tObj.meta)tObj.meta={code:"",name:"",sec:"Customer Service"};
+    Object.keys(item.res.days).forEach(k=>{
+     const ex=tObj.days[k]&&tObj.days[k].st;
+     if(!ex){tObj.days[k]=item.res.days[k];added++}
+     else if(ovr){tObj.days[k]=item.res.days[k];updated++}
+    });
+    if(item.res.meta.code&&!tObj.meta.code)tObj.meta.code=item.res.meta.code;
+    if(item.res.meta.name&&!tObj.meta.name)tObj.meta.name=item.res.meta.name;
+    if(item.res.meta.sec&&!tObj.meta.sec)tObj.meta.sec=item.res.meta.sec;
+    attCheckLimits(targetU);
+    impCnt++;
    });
-   if(metaAll.code&&!uObj.meta.code)uObj.meta.code=metaAll.code;
-   if(metaAll.name&&!uObj.meta.name)uObj.meta.name=metaAll.name;
-   if(metaAll.sec&&!uObj.meta.sec)uObj.meta.sec=metaAll.sec;
-   alog("edit",`Attendance import (${attEmp}): +${added}${updated?" / upd "+updated:""}`);
+   alog("edit",\`Import attendance tabs (\${impCnt}): +\${added} / ~\${updated}\`);
    save();close();render();
-   mgToast("✅",mgT("تم رفع شيتات الحضور","Attendance imported"),mgT(`تمت إضافة ${added} يوم`+(updated?` وتحديث ${updated} يوم`:""),`Added ${added} day(s)`+(updated?`, updated ${updated}`:"")),[[mgT("تمام","OK"),()=>{}]]);
+   mgToast("✅",mgT("تم استيراد بيانات الحضور","Attendance Imported"),mgT(\`من \${impCnt} تاب: إضافة \${added} يوم\`+(updated?\`، وتحديث \${updated}\`:""),\`From \${impCnt} tab(s): added \${added} day(s)\`+(updated?\`, updated \${updated}\`:"")),[[mgT("تمام","OK"),()=>{}]]);
   };
  };
  inp.click();
