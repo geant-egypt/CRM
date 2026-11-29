@@ -2037,7 +2037,7 @@ function cmRepV(a){if(!S.m.cm)S.m.cm=[];
  if($("cmx"))$("cmx").onclick=()=>{cmq="";cmb=rbr;cmf=rf;cmt=rto;cmExport()}}
 
 /* one-time refresh of cached copies (old service worker / cache) when a new version is loaded */
-try{const MGV=window.__MGV="v31";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);
+try{const MGV=window.__MGV="v32";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);
  Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
  .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(()=>location.reload()).catch(()=>{})}}catch(e){}
 /* ===== v9: warn before closing the page while still signed in ===== */
@@ -2281,6 +2281,27 @@ function attCalcBal(u,yr){
  const compBal=Math.round((compEarned+compAdj-compUsed)*100)/100;
  return{Y,plan,mRate,mElapsed,accrued,annAdj,annTotal,annAccTotal,annUsed,annRemYear,annRemNow,compEarned,compUsed,compAdj,compBal};
 }
+function attCompPool(uObj,excludeDk){
+ const items=[];
+ Object.entries(uObj.days||{}).forEach(([dk,r])=>{
+  if(r&&r.st=="Attend on Official Holiday"){
+   items.push({id:"hol:"+dk,label:`${r.holName||mgT("إجازة رسمية","Official Holiday")} (${dk})`,total:1,used:0,rem:1});
+  }
+ });
+ (uObj.bal&&uObj.bal.log||[]).forEach((l,i)=>{
+  if(l&&l.tp=="comp"&&(+l.delta||0)>0){
+   const id=l.id||("log:"+l.d+"_"+i);
+   items.push({id,label:`${l.rs} (${fd(l.d)})`,total:+l.delta,used:0,rem:+l.delta});
+  }
+ });
+ Object.entries(uObj.days||{}).forEach(([dk,r])=>{
+  if(dk===excludeDk||!r||r.st!="COMP"||!r.compId)return;
+  const it=items.find(x=>x.id==r.compId);
+  if(it)it.used=Math.round((it.used+1)*100)/100;
+ });
+ items.forEach(it=>{it.rem=Math.round((it.total-it.used)*100)/100});
+ return items;
+}
 function attSendMsg(toUsers,text){
  if(!DB.url||!me||!toUsers.length)return;
  const to={};toUsers.forEach(u=>{if(u)to[u]=1});
@@ -2432,7 +2453,7 @@ function attAdjModal(empU){
    const delta=Math.round(v*op*100)/100;
    if(tp=="ann"){if(me.r!="owner")return;uObj.bal.annAdj=Math.round(((+uObj.bal.annAdj||0)+delta)*100)/100;}
    else uObj.bal.compAdj=Math.round(((+uObj.bal.compAdj||0)+delta)*100)/100;
-   uObj.bal.log.push({d:Date.now(),by:me.u,tp,delta,rs});
+   uObj.bal.log.push({id:"b"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),d:Date.now(),by:me.u,tp,delta,rs});
    alog("edit",`Balance ${tp} ${delta>0?"+":""}${delta} (${empU}): ${rs}`);
    changed=true;
   }
@@ -2491,7 +2512,7 @@ function attV(a){
    <div class="st" style="--c:var(--amb)"><b>${bal.annUsed}</b><span>${mgT("المستهلك (سنوي + نص يوم)","Used (Annual + Half Day)")}</span></div>
    <div class="st" style="--c:${bal.compBal<0?"var(--red)":"var(--grn)"}"><b>${bal.compBal}</b><span>COMP (+${bal.compEarned+bal.compAdj} / -${bal.compUsed})</span></div>
   </div>
-  ${attShowLog&&(uObj.bal.log||[]).length?`<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px">${[...uObj.bal.log].reverse().slice(0,25).map(l=>`<div style="font-size:13px;padding:3px 0;border-bottom:1px solid var(--line)"><b>${l.tp=="ann"?"Annual":"COMP"} ${l.delta>0?"+"+l.delta:l.delta}</b> • ${esc(l.rs)} <small style="color:var(--mut)">(${esc(nm(l.by))} • ${fdt(l.d)})</small></div>`).join("")}</div>`:""}
+  ${attShowLog&&(uObj.bal.log||[]).length?(()=>{const cp=attCompPool(uObj,null);return`<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px">${[...uObj.bal.log].map((l,i)=>({l,i})).reverse().slice(0,25).map(({l,i})=>{const pid=l.id||("log:"+l.d+"_"+i),pi=l.tp=="comp"&&l.delta>0?cp.find(x=>x.id==pid):null,stB=pi?(pi.rem>0?` <span class="tag done">${mgT("متبقي","Rem")} ${pi.rem}/${pi.total}</span>`:` <span class="tag lo">${mgT("تم استخدامه","Used")}</span>`):"";return`<div style="font-size:13px;padding:3px 0;border-bottom:1px solid var(--line)"><b>${l.tp=="ann"?"Annual":"COMP"} ${l.delta>0?"+"+l.delta:l.delta}</b> • ${esc(l.rs)}${stB} <small style="color:var(--mut)">(${esc(nm(l.by))} • ${fdt(l.d)})</small></div>`}).join("")}</div>`})():""}
  </div>
  <div class="stats">
   <div class="st" style="--c:var(--grn)"><b>${st.attTotal}</b><span>Attend</span></div>
@@ -2562,6 +2583,10 @@ function attModal(dk,isEdit){
  const ATT_PRES=["Attend","Attend on Official Holiday","Early Leave ","Late Attend","Half Day"];
  const curNotes=String(r.note||"").split(/[,،]+/).map(s=>s.trim()).filter(Boolean);
  const approvers=U.filter(x=>(x.r=="owner"||x.r=="sup")&&!x.off&&!isTU(x.u));
+ const compPool=attCompPool(uObj,dk);
+ const compAvail=compPool.filter(x=>x.rem>0||(r.compId&&x.id==r.compId));
+ const compLegacy=(r.st=="COMP"&&r.compFor&&!r.compId)?[{id:"legacy:"+dk,label:r.compFor,total:1,rem:1}]:[];
+ const compOpts=[...compAvail,...compLegacy];
  let medObj=r.med||null;
  open(`<h2>📅 ${disp} (${wd})</h2><div class="f" style="margin-top:10px">
   <label>Status<select id="am_st">${[["","—"],...ATT_ST.map(s=>[s,s])].map(([k,t])=>`<option value="${esc(k)}" ${(r.st||"")==k?"selected":""}>${esc(t)}</option>`).join("")}</select></label>
@@ -2574,7 +2599,15 @@ function attModal(dk,isEdit){
    <small style="color:var(--mut)">${mgT("الفروع / الإدارة (تقدر تختار أكتر من واحد)","Branches / HO (select multiple)")}</small>
    <div class="mgpk" id="am_brs" style="margin:6px 0 4px">${ATT_BRANCHES.map(b=>`<label><input type="checkbox" data-br="${b}" ${curNotes.some(x=>x.toLowerCase()==b.toLowerCase())?"checked":""} style="width:auto"> <b>${b}</b></label>`).join("")}</div>
   </div>
-  <label id="am_w_comp" style="display:none">${mgT("ده COMP عن إيه؟ *","What is this COMP for? *")}<input id="am_comp" value="${esc(r.compFor||"")}" placeholder="${mgT("مثال: يوم عمل إضافي / بدل إجازة رسمية...","e.g. Extra working day / holiday...")}"></label>
+  <div id="am_w_comp" style="display:none">
+   <label>${mgT("اختار الـ COMP من الرصيد المضاف *","Select COMP from added credits *")}
+    <select id="am_comp">
+     <option value="">${compOpts.length?mgT("— اختار الـ COMP —","— Select COMP —"):mgT("— مفيش رصيد COMP متاح —","— No available COMP credits —")}</option>
+     ${compOpts.map(c=>`<option value="${esc(c.id)}" ${(r.compId==c.id||(r.st=="COMP"&&!r.compId&&c.id=="legacy:"+dk))?"selected":""}>${esc(c.label)}${c.total>1?` (${mgT("متبقي","rem")} ${c.rem}/${c.total})`:""}</option>`).join("")}
+    </select>
+   </label>
+   ${!compOpts.length?`<small style="color:var(--amb);display:block;margin-top:4px">⚠ ${mgT("مفيش رصيد COMP مضاف للموظف ده. لازم يتضاف رصيد COMP الأول أو يتسجل حضور في إجازة رسمية.","No COMP credits available. Add a COMP balance or record an Official Holiday attendance first.")}</small>`:""}
+  </div>
   <label id="am_w_hol" style="display:none">${mgT("اسم الإجازة الرسمية *","Official Holiday Name *")}<input id="am_hol" value="${esc(r.holName||"")}" placeholder="${mgT("مثال: عيد الفطر / 6 أكتوبر...","e.g. Eid / 6th of October...")}"></label>
   <div id="am_w_med" style="display:none">
    <small style="color:var(--mut);display:block;margin-bottom:6px">🏥 ${mgT("التقرير الطبي (صورة أو PDF) *","Medical Report (Image or PDF) *")}</small>
@@ -2603,7 +2636,7 @@ function attModal(dk,isEdit){
   const v=$("am_st").value,needT=ATT_PRES.includes(v);
   $("am_w_time").style.display=needT?"flex":"none";
   $("am_w_brs").style.display=needT?"block":"none";
-  $("am_w_comp").style.display=v=="COMP"?"grid":"none";
+  $("am_w_comp").style.display=v=="COMP"?"block":"none";
   $("am_w_hol").style.display=(v=="Attend on Official Holiday"||v=="Official Holiday")?"grid":"none";
   $("am_w_med").style.display=v=="Sick Leave"?"block":"none";
   $("am_w_apv").style.display=(v=="Early Leave "||v=="Late Attend")?"grid":"none";
@@ -2653,8 +2686,8 @@ function attModal(dk,isEdit){
  $("sv").onclick=()=>{
   const st=$("am_st").value,er=$("am_err");er.textContent="";
   if(!st){$("am_st").focus();$("am_st").style.borderColor="var(--red)";return}
-  const compFor=$("am_comp").value.trim(),holName=$("am_hol").value.trim(),apv=$("am_apv").value,apvNote=$("am_apvn").value.trim();
-  if(st=="COMP"&&!compFor){er.textContent=mgT("لازم تكتب ده COMP عن إيه","Please enter what this COMP is for");$("am_comp").focus();return}
+  const compId=$("am_comp").value,compSel=compOpts.find(c=>c.id==compId),compFor=compSel?compSel.label:"",holName=$("am_hol").value.trim(),apv=$("am_apv").value,apvNote=$("am_apvn").value.trim();
+  if(st=="COMP"&&!compSel){er.textContent=compOpts.length?mgT("لازم تختار الـ COMP من القائمة","Please select a COMP from the list"):mgT("مفيش رصيد COMP متاح للخصم منه","No available COMP credit to deduct from");$("am_comp").focus();return}
   if((st=="Attend on Official Holiday"||st=="Official Holiday")&&!holName){er.textContent=mgT("لازم تكتب اسم الإجازة الرسمية","Please enter the official holiday name");$("am_hol").focus();return}
   if(st=="Sick Leave"&&(!medObj||!medObj.data)){er.textContent=mgT("لازم ترفق التقرير الطبي","Please attach the medical report");return}
   if((st=="Early Leave "||st=="Late Attend")&&!apv){er.textContent=mgT("لازم تختار مين اللي وافقلك","Please select who approved this");$("am_apv").focus();return}
@@ -2663,7 +2696,7 @@ function attModal(dk,isEdit){
   const ciVal=needT?$("am_ci").value.trim():(st=="Day Off"?"off":st=="COMP"?"Comp":"");
   const coVal=needT?$("am_co").value.trim():(st=="Day Off"?"off":st=="COMP"?"Comp":"");
   const recObj={st,ci:ciVal,co:coVal,note:brs.join(", "),by:me.u,at:Date.now()};
-  if(st=="COMP")recObj.compFor=compFor;
+  if(st=="COMP"){recObj.compFor=compFor;if(!compId.startsWith("legacy:"))recObj.compId=compId;}
   if(st=="Attend on Official Holiday"||st=="Official Holiday")recObj.holName=holName;
   if(st=="Sick Leave")recObj.med=medObj;
   if(st=="Early Leave "||st=="Late Attend"){
