@@ -2078,7 +2078,7 @@ function cmRepV(a){if(!S.m.cm)S.m.cm=[];
  if($("cmx"))$("cmx").onclick=()=>{cmq="";cmb=rbr;cmf=rf;cmt=rto;cmExport()}}
 
 /* one-time refresh of cached copies (old service worker / cache) when a new version is loaded */
-try{const MGV=window.__MGV="v42";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);
+try{const MGV=window.__MGV="v43";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);
  Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
  .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(()=>location.reload()).catch(()=>{})}}catch(e){}
 /* ===== v9: warn before closing the page while still signed in ===== */
@@ -2485,32 +2485,68 @@ caseCheck=function(){_attCaseCheck();attCheck()};
 function attAdjModal(empU){
  if(!me||!sup())return;
  const uObj=attUser(empU),bal=attCalcBal(empU,new Date().getFullYear());
- open(`<h2>⚖️ ${me.r=="owner"?mgT("تعديل الرصيد (سنوي / COMP)","Adjust Balance (Annual / COMP)"):mgT("تعديل رصيد COMP","Adjust COMP Balance")} — ${esc(nm(empU))}</h2>
+ const supEmps=me.r=="sup"?U.filter(x=>(x.r=="sup"||x.r=="agent")&&!x.off&&!isTU(x.u)):[];
+ open(`<h2>⚖️ ${me.r=="owner"?mgT("تعديل الرصيد (سنوي / COMP)","Adjust Balance (Annual / COMP)"):mgT("تعديل رصيد COMP","Adjust COMP Balance")}${me.r=="owner"?" — "+esc(nm(empU)):""}</h2>
   <div class="f" style="margin-top:10px">
+   ${me.r=="sup"?`<label>${mgT("الموظف","Employee")}<select id="ab_emp">${supEmps.map(x=>`<option value="${esc(x.u)}" ${empU==x.u?"selected":""}>${esc(nm(x.u))}</option>`).join("")}</select></label>`:""}
    ${me.r=="owner"?`<label>${mgT("خطة الرصيد السنوي","Annual Leave Plan")}<select id="ab_pl"><option value="21" ${bal.plan==21?"selected":""}>21 ${mgT("يوم / سنة (1.75/شهر)","days/yr (1.75/mo)")}</option><option value="30" ${bal.plan==30?"selected":""}>30 ${mgT("يوم / سنة (2.5/شهر)","days/yr (2.5/mo)")}</option></select></label>`:""}
    <div class="row" style="margin:0">
     <label>${mgT("النوع","Type")}<select id="ab_tp">${me.r=="owner"?`<option value="ann">${mgT("رصيد سنوي (Annual)","Annual Leave")}</option>`:""}<option value="comp">COMP</option></select></label>
     <label>${mgT("العملية","Action")}<select id="ab_op"><option value="1">+ ${mgT("إضافة","Add")}</option><option value="-1">- ${mgT("سحب / خصم","Deduct")}</option></select></label>
    </div>
-   <label>${mgT("عدد الأيام (مثلاً 1 أو 0.5)","Days (e.g. 1 or 0.5)")}<input id="ab_v" type="number" step="0.5" min="0" placeholder="0"></label>
-   <label>${mgT("السبب","Reason")}<input id="ab_rs" placeholder="${mgT("اكتب سبب الإضافة أو السحب","Enter reason")}"></label>
+   <div id="ab_crsw" style="display:none">
+    <label>${mgT("حالة إضافة الـ COMP (حالتين فقط)","COMP Add Reason (2 cases only)")}
+     <select id="ab_crs">
+      <option value="Deferred Day Off">${mgT("أوف متأجل (Deferred Day Off)","Deferred Day Off (أوف متأجل)")}</option>
+      <option value="Full Day">${mgT("تطبيق (Full Day)","Full Day (تطبيق)")}</option>
+     </select>
+    </label>
+    <div class="row" style="margin:8px 0 0">
+     <label>${mgT("تاريخ اليوم (اختياري)","Day Date (optional)")}<input id="ab_cd" type="date" value="${attTodayK()}"></label>
+     <label>${mgT("ملاحظة (اختياري)","Note (optional)")}<input id="ab_cn" placeholder="${mgT("تفاصيل إضافية إن وجدت","Optional note")}"></label>
+    </div>
+   </div>
+   <label><span id="ab_vlb">${mgT("عدد الأيام (مثلاً 1 أو 0.5)","Days (e.g. 1 or 0.5)")}</span><input id="ab_v" type="number" step="0.5" min="0" placeholder="0"></label>
+   <label id="ab_rsw">${mgT("السبب","Reason")}<input id="ab_rs" placeholder="${mgT("اكتب سبب الإضافة أو السحب","Enter reason")}"></label>
    <div class="row" style="margin:6px 0 0"><button class="btn g" id="x">${L("cancel")}</button><button class="btn gr" id="sv">${L("save")}</button></div>
   </div>`);
+ const syncComp=()=>{
+  const isCompAdd=$("ab_tp").value=="comp"&&+$("ab_op").value===1;
+  $("ab_crsw").style.display=isCompAdd?"block":"none";
+  $("ab_rsw").style.display=isCompAdd?"none":"grid";
+  $("ab_v").step=isCompAdd?"1":"0.5";
+  $("ab_v").min=isCompAdd?"1":"0";
+  $("ab_vlb").textContent=isCompAdd?mgT("عدد الأيام (يوم كامل فقط)","Days (Full day only)"):mgT("عدد الأيام (مثلاً 1 أو 0.5)","Days (e.g. 1 or 0.5)");
+  if(isCompAdd&&!(parseFloat($("ab_v").value)>=1))$("ab_v").value="1";
+ };
+ $("ab_tp").onchange=syncComp;$("ab_op").onchange=syncComp;syncComp();
  $("x").onclick=close;
  $("sv").onclick=()=>{
+  const tU=$("ab_emp")?$("ab_emp").value:empU,tObj=attUser(tU);
   let changed=false;
-  if($("ab_pl")&&+$("ab_pl").value!=uObj.bal.plan){uObj.bal.plan=+$("ab_pl").value;changed=true}
-  const v=parseFloat($("ab_v").value)||0,tp=$("ab_tp").value,op=+$("ab_op").value,rs=$("ab_rs").value.trim();
+  if($("ab_pl")&&+$("ab_pl").value!=tObj.bal.plan){tObj.bal.plan=+$("ab_pl").value;changed=true}
+  const v=parseFloat($("ab_v").value)||0,tp=$("ab_tp").value,op=+$("ab_op").value;
   if(v>0){
-   if(!rs){$("ab_rs").focus();$("ab_rs").style.borderColor="var(--red)";return}
+   const isCompAdd=tp=="comp"&&op===1;
+   let rs="",extra={};
+   if(isCompAdd){
+    if(!Number.isInteger(v)||v<1){$("ab_v").focus();$("ab_v").style.borderColor="var(--red)";return}
+    const crs=$("ab_crs").value,cd=$("ab_cd").value,cn=$("ab_cn").value.trim();
+    const lbl=crs=="Deferred Day Off"?"Deferred Day Off — أوف متأجل":"Full Day — تطبيق";
+    rs=lbl+(cd?" ("+cd+")":"")+(cn?" • "+cn:"");
+    extra={compType:crs,compDate:cd||""};
+   }else{
+    rs=$("ab_rs").value.trim();
+    if(!rs){$("ab_rs").focus();$("ab_rs").style.borderColor="var(--red)";return}
+   }
    const delta=Math.round(v*op*100)/100;
-   if(tp=="ann"){if(me.r!="owner")return;uObj.bal.annAdj=Math.round(((+uObj.bal.annAdj||0)+delta)*100)/100;}
-   else uObj.bal.compAdj=Math.round(((+uObj.bal.compAdj||0)+delta)*100)/100;
-   uObj.bal.log.push({id:"b"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),d:Date.now(),by:me.u,tp,delta,rs});
-   alog("edit",`Balance ${tp} ${delta>0?"+":""}${delta} (${empU}): ${rs}`);
+   if(tp=="ann"){if(me.r!="owner")return;tObj.bal.annAdj=Math.round(((+tObj.bal.annAdj||0)+delta)*100)/100;}
+   else tObj.bal.compAdj=Math.round(((+tObj.bal.compAdj||0)+delta)*100)/100;
+   tObj.bal.log.push(Object.assign({id:"b"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),d:Date.now(),by:me.u,tp,delta,rs},extra));
+   alog("edit",`Balance ${tp} ${delta>0?"+":""}${delta} (${tU}): ${rs}`);
    changed=true;
   }
-  if(changed){attCheckLimits(empU);save()}
+  if(changed){attCheckLimits(tU);save()}
   close();render();
  };
 }
