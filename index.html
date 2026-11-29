@@ -2037,7 +2037,7 @@ function cmRepV(a){if(!S.m.cm)S.m.cm=[];
  if($("cmx"))$("cmx").onclick=()=>{cmq="";cmb=rbr;cmf=rf;cmt=rto;cmExport()}}
 
 /* one-time refresh of cached copies (old service worker / cache) when a new version is loaded */
-try{const MGV=window.__MGV="v27";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);
+try{const MGV=window.__MGV="v28";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);
  Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
  .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(()=>location.reload()).catch(()=>{})}}catch(e){}
 /* ===== v9: warn before closing the page while still signed in ===== */
@@ -2257,6 +2257,7 @@ function attV(a){
    <b style="text-align:center;flex:2">📅 ${esc(P.label)}</b>
    <button class="btn g s" id="at_next">▶</button>
    ${me.r=="owner"?`<select id="at_emp" style="flex:1">${emps.map(x=>`<option value="${esc(x.u)}" ${attEmp==x.u?"selected":""}>${esc(nm(x.u))}</option>`).join("")}</select>`:""}
+   ${me.r=="owner"?`<button class="btn g" id="at_imp">⬆ ${mgT("رفع شيتات قديمة","Import Old Sheets")}</button>`:""}
    <button class="btn gr" id="at_xls">🔒 ${mgT("تحميل Excel مشفّر","Download Encrypted Excel")}</button>
   </div>
   <div class="row" style="margin:0;gap:8px">
@@ -2296,6 +2297,7 @@ function attV(a){
  if($("at_emp"))$("at_emp").onchange=e=>{attEmp=e.target.value;render()};
  $("at_msv").onclick=()=>{uObj.meta={code:$("at_code").value.trim(),name:$("at_name").value.trim(),sec:$("at_sec").value.trim()||"Customer Service"};save();mgToast("✅",mgT("تم حفظ البيانات","Saved"),"",[[mgT("تمام","OK"),()=>{}]])};
  if($("at_tog"))$("at_tog").onclick=()=>{attShowFilled=!attShowFilled;render()};
+ if($("at_imp"))$("at_imp").onclick=()=>attImport(uObj);
  $("at_xls").onclick=()=>attExport(P,uObj);
  a.querySelectorAll("[data-af],[data-ak]").forEach(el=>el.onclick=ev=>{ev.stopPropagation();attModal(el.dataset.af||el.dataset.ak,false)});
  a.querySelectorAll("[data-ae]").forEach(el=>el.onclick=ev=>{ev.stopPropagation();attModal(el.dataset.ae,true)});
@@ -2488,6 +2490,167 @@ async function attExport(P,uObj){
   a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);
  }catch(e){console.error(e);mgToast("⚠️",mgT("تعذر إنشاء الملف","Could not build file"),String(e&&e.message||e),[[mgT("تمام","OK"),()=>{}]])}
  finally{if(btn){btn.disabled=false;btn.textContent="🔒 "+mgT("تحميل Excel مشفّر","Download Encrypted Excel")}}
+}
+
+
+function attParseDate(v){
+ if(v==null||v==="")return null;
+ const s=String(v).trim();
+ if(/^\d{5}(\.\d+)?$/.test(s)){
+  const n=Math.floor(+s);
+  if(n>30000&&n<70000){
+   const d=new Date(Math.round((n-25569)*864e5));
+   return`${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,"0")}-${String(d.getUTCDate()).padStart(2,"0")}`;
+  }
+ }
+ let m=s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+ if(m)return`${m[1]}-${m[2].padStart(2,"0")}-${m[3].padStart(2,"0")}`;
+ m=s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
+ if(m){let y=m[3];if(y.length==2)y="20"+y;const a=+m[1],b=+m[2];let dd=a,mm=b;if(b>12&&a<=12){mm=a;dd=b}return`${y}-${String(mm).padStart(2,"0")}-${String(dd).padStart(2,"0")}`}
+ return null;
+}
+function attParseTime(v){
+ if(v==null||v==="")return"";
+ const s=String(v).trim();
+ if(/^\d*(\.\d+)?$/.test(s)&&s!==""){
+  const f=+s;
+  if(f>=0&&f<1){
+   const mins=Math.round(f*1440)%1440;
+   return`${String(Math.floor(mins/60)).padStart(2,"0")}:${String(mins%60).padStart(2,"0")}`;
+  }
+ }
+ const m=s.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+ if(m)return`${m[1].padStart(2,"0")}:${m[2]}`;
+ return s;
+}
+function attNormSt(v){
+ const s=String(v||"").trim();if(!s)return"";
+ const low=s.toLowerCase();
+ const hit=ATT_ST.find(x=>x.trim().toLowerCase()==low);
+ return hit||s;
+}
+function attNormNote(v){
+ const s=String(v||"").trim();if(!s)return"";
+ const low=s.toLowerCase();
+ if(low=="rehab"||low=="reh")return"Rehab";
+ if(low=="triumph"||low=="tri")return"Triumph";
+ if(low=="ho"||low=="head office")return"HO";
+ return s;
+}
+async function attParseXlsxSheets(buf){
+ const u8=new Uint8Array(buf);
+ if(u8.length>8&&u8[0]==0xD0&&u8[1]==0xCF&&u8[2]==0x11&&u8[3]==0xE0)throw new Error("ENCRYPTED");
+ const ps=mgUnzip(u8),dec=new TextDecoder();
+ const readTxt=async p=>{if(!p)return"";const d=p.m==8?await mgPipe(p.d,DecompressionStream):p.d;return dec.decode(d)};
+ const ssTxt=await readTxt(ps.find(x=>x.n=="xl/sharedStrings.xml"));
+ const ss=[];
+ if(ssTxt){const doc=new DOMParser().parseFromString(ssTxt,"text/xml");doc.querySelectorAll("si").forEach(si=>{let t="";si.querySelectorAll("t").forEach(n=>t+=n.textContent||"");ss.push(t)})}
+ const colIdx=r=>{let n=0,m=String(r||"").match(/^[A-Z]+/i);if(!m)return -1;for(const ch of m[0].toUpperCase())n=n*26+(ch.charCodeAt(0)-64);return n-1};
+ const sheets=ps.filter(x=>/^xl\/worksheets\/sheet\d+\.xml$/.test(x.n));
+ const out=[];
+ for(const sh of sheets){
+  const sdoc=new DOMParser().parseFromString(await readTxt(sh),"text/xml"),rows=[];
+  sdoc.querySelectorAll("sheetData > row").forEach(row=>{const arr=[];
+   row.querySelectorAll("c").forEach(c=>{const idx=colIdx(c.getAttribute("r")),t=c.getAttribute("t");let val="";
+    if(t=="s"){const v=c.querySelector("v");val=v?(ss[+v.textContent]||""):""}
+    else if(t=="inlineStr"){c.querySelectorAll("t").forEach(n=>val+=n.textContent||"")}
+    else{const v=c.querySelector("v");val=v?(v.textContent||""):""}
+    if(idx>=0)arr[idx]=val;else arr.push(val)});
+   if(arr.some(v=>String(v||"").trim()))rows.push(arr)});
+  if(rows.length>=2)out.push(rows);
+ }
+ return out;
+}
+function attExtractFromRows(rows){
+ let hIdx=-1,iDate=-1,iSec=-1,iCi=-1,iCo=-1,iSt=-1,iNt=-1;
+ for(let r=0;r<Math.min(rows.length,8);r++){
+  const hdr=rows[r].map(h=>String(h||"").trim().toLowerCase());
+  const f=re=>hdr.findIndex(h=>re.test(h));
+  const d=f(/^date$|تاريخ/),st=f(/^status$|الحال/),ci=f(/check\s*in|حضور/);
+  if(d>=0&&(st>=0||ci>=0)){
+   hIdx=r;iDate=d;iSec=f(/^section$|قسم/);iCi=ci;iCo=f(/check\s*out|انصراف/);iSt=st;iNt=f(/^note$|ملاحظ|branch|فرع/);
+   break;
+  }
+ }
+ if(hIdx<0)return null;
+ const meta={};
+ const hRow=rows[hIdx];
+ if(hRow[0]&&/^\d{3,}$/.test(String(hRow[0]).trim()))meta.code=String(hRow[0]).trim();
+ if(hRow[1]&&!/^date$/i.test(String(hRow[1]).trim()))meta.name=String(hRow[1]).trim();
+ const days={};
+ for(let r=hIdx+1;r<rows.length;r++){
+  const row=rows[r];
+  const dk=attParseDate(row[iDate]);if(!dk)continue;
+  const st=attNormSt(iSt>=0?row[iSt]:""),ci=attParseTime(iCi>=0?row[iCi]:""),co=attParseTime(iCo>=0?row[iCo]:""),note=attNormNote(iNt>=0?row[iNt]:"");
+  if(!st&&!ci&&!co)continue;
+  const finSt=st||((/^off$/i.test(ci)||/^off$/i.test(co))?"Day Off":(/^comp$/i.test(ci))?"COMP":"Attend");
+  if(iSec>=0&&row[iSec]&&!meta.sec)meta.sec=String(row[iSec]).trim();
+  days[dk]={st:finSt,ci,co,note,by:me.u,at:Date.now(),imp:1};
+ }
+ return{meta,days};
+}
+function attImport(uObj){
+ if(!me||me.r!="owner")return;
+ const inp=document.createElement("input");inp.type="file";inp.accept=".xlsx,.csv";inp.multiple=true;
+ inp.onchange=async()=>{
+  const files=[...(inp.files||[])];if(!files.length)return;
+  const found={},metaAll={};let encCnt=0,okFiles=0;
+  for(const f of files){
+   try{
+    const sheetLists=/\.xlsx$/i.test(f.name)?await attParseXlsxSheets(await f.arrayBuffer()):[cuParseCsv(await f.text())];
+    let hit=false;
+    for(const rows of sheetLists){
+     const res=attExtractFromRows(rows);
+     if(res&&Object.keys(res.days).length){
+      hit=true;
+      Object.assign(found,res.days);
+      if(res.meta.code&&!metaAll.code)metaAll.code=res.meta.code;
+      if(res.meta.name&&!metaAll.name)metaAll.name=res.meta.name;
+      if(res.meta.sec&&!metaAll.sec)metaAll.sec=res.meta.sec;
+     }
+    }
+    if(hit)okFiles++;
+   }catch(e){
+    if(e&&e.message=="ENCRYPTED")encCnt++;
+    else console.error(f.name,e);
+   }
+  }
+  const keys=Object.keys(found).sort();
+  if(!keys.length){
+   msg(encCnt?mgT("الملف مشفّر بباسورد. افتحه في Excel واعمل Save As بدون باسورد أو نزّله من Google Sheets كـ xlsx وارفعه تاني.","This file is password-encrypted. Save a copy without password or download from Google Sheets as .xlsx and upload again."):mgT("ملقيتش بيانات حضور في الملفات المختارة. اتأكد إن الشيت فيه أعمدة Date و Status.","No attendance rows found in the selected file(s). Make sure the sheet has Date and Status columns."),mgT("رفع شيتات الحضور","Import Attendance Sheets"));
+   return;
+  }
+  const rec=uObj.days||{};
+  const newKeys=keys.filter(k=>!(rec[k]&&rec[k].st));
+  const dupKeys=keys.filter(k=>rec[k]&&rec[k].st);
+  open(`<h2>📥 ${mgT("معاينة رفع شيتات الحضور","Attendance Import Preview")}</h2>
+  <div class="f" style="margin-top:10px;gap:8px">
+   <small style="color:var(--mut)">${mgT("الموظف","Employee")}: <b>${esc(nm(attEmp))}</b> • ${mgT("ملفات مقروءة","Files read")}: <b>${okFiles}/${files.length}</b> • ${mgT("الفترة","Range")}: <b>${keys[0]} → ${keys[keys.length-1]}</b></small>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+    <div class="st" style="--c:var(--grn);margin:0"><b>${newKeys.length}</b><span>${mgT("يوم جديد هيُضاف","New days to add")}</span></div>
+    <div class="st" style="--c:var(--amb);margin:0"><b>${dupKeys.length}</b><span>${mgT("يوم مسجّل قبل كده","Already on system")}</span></div>
+   </div>
+   ${dupKeys.length?`<label style="display:flex;flex-direction:row;align-items:center;gap:8px;color:var(--ink)"><input type="checkbox" id="ai_ov" style="width:auto"> ${mgT("استبدال الأيام المسجلة مسبقًا ببيانات الشيت","Overwrite already saved days with sheet data")}</label>`:""}
+   ${encCnt?`<small style="color:var(--amb)">⚠ ${mgT("تم تخطي "+encCnt+" ملف مشفّر بباسورد","Skipped "+encCnt+" password-encrypted file(s)")}</small>`:""}
+   <div class="row" style="margin:6px 0 0"><button class="btn g" id="x">${L("cancel")}</button><button class="btn gr" id="go">✓ ${mgT("تأكيد الرفع","Confirm Import")}</button></div>
+  </div>`);
+  $("x").onclick=close;
+  $("go").onclick=()=>{
+   const ovw=!!($("ai_ov")&&$("ai_ov").checked);
+   let added=0,updated=0;
+   keys.forEach(k=>{
+    if(rec[k]&&rec[k].st){if(ovw){rec[k]=found[k];updated++}}
+    else{rec[k]=found[k];added++}
+   });
+   if(metaAll.code&&!uObj.meta.code)uObj.meta.code=metaAll.code;
+   if(metaAll.name&&!uObj.meta.name)uObj.meta.name=metaAll.name;
+   if(metaAll.sec&&!uObj.meta.sec)uObj.meta.sec=metaAll.sec;
+   alog("edit",`Attendance import (${attEmp}): +${added}${updated?" / upd "+updated:""}`);
+   save();close();render();
+   mgToast("✅",mgT("تم رفع شيتات الحضور","Attendance imported"),mgT(`تمت إضافة ${added} يوم`+(updated?` وتحديث ${updated} يوم`:""),`Added ${added} day(s)`+(updated?`, updated ${updated}`:"")),[[mgT("تمام","OK"),()=>{}]]);
+  };
+ };
+ inp.click();
 }
 
 render();dbInit();sesRestore();
