@@ -2078,7 +2078,7 @@ function cmRepV(a){if(!S.m.cm)S.m.cm=[];
  if($("cmx"))$("cmx").onclick=()=>{cmq="";cmb=rbr;cmf=rf;cmt=rto;cmExport()}}
 
 /* one-time refresh of cached copies (old service worker / cache) when a new version is loaded */
-try{const MGV=window.__MGV="v44";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);
+try{const MGV=window.__MGV="v45";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);
  Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
  .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(()=>location.reload()).catch(()=>{})}}catch(e){}
 /* ===== v9: warn before closing the page while still signed in ===== */
@@ -2322,10 +2322,10 @@ function attStats(P,rec){
  const totalDays=Object.values(cnt).reduce((a,b)=>a+b,0);
  return{cnt,rehab,tri,ho,totH:Math.round(totH*100)/100,attTotal,vacTotal,half,totalDays};
 }
-function attCalcBal(u,yr){
- const uObj=attUser(u),b=uObj.bal,plan=(b.plan==30?30:21),Y=yr||new Date().getFullYear();
+function attCalcBal(u,yr,refDate){
+ const uObj=attUser(u),b=uObj.bal,plan=(b.plan==30?30:21),nowD=new Date(),Y=yr||nowD.getFullYear();
  const mRate=Math.round((plan/12)*100)/100;
- const nowD=new Date(),mElapsed=(Y<nowD.getFullYear())?12:(Y>nowD.getFullYear()?1:(nowD.getMonth()+1));
+ const mElapsed=(refDate&&refDate.getFullYear()==Y)?(refDate.getMonth()+1):((Y<nowD.getFullYear())?12:(Y>nowD.getFullYear()?1:(nowD.getMonth()+1)));
  const accrued=Math.round((plan/12)*mElapsed*100)/100;
  let annUsed=0,compEarned=0,compUsed=0;
  Object.entries(uObj.days||{}).forEach(([dk,r])=>{
@@ -2337,7 +2337,8 @@ function attCalcBal(u,yr){
   if(r.st=="Attend on Official Holiday")compEarned+=1;
   if(r.st=="COMP")compUsed+=1;
  });
- const annAdj=+b.annAdj||0,compAdj=+b.compAdj||0;
+ const annAdj=(b.annAdjY&&b.annAdjY[Y]!=null)?(+b.annAdjY[Y]||0):(Y==nowD.getFullYear()?(+b.annAdj||0):0);
+ const compAdj=+b.compAdj||0;
  const annTotal=Math.round((plan+annAdj)*100)/100;
  const annAccTotal=Math.round((accrued+annAdj)*100)/100;
  const annRemYear=Math.round((annTotal-annUsed)*100)/100;
@@ -2375,8 +2376,8 @@ function attSendMsg(toUsers,text){
  MG.d[id]=m;
  fetch(DB.url+"/d/mg/"+id+".json",{method:"PUT",body:JSON.stringify(m)}).catch(()=>{});
 }
-function attCheckLimits(empU){
- const bal=attCalcBal(empU,new Date().getFullYear()),db=attDB();
+function attCheckLimits(empU,yr){
+ const bal=attCalcBal(empU,yr||new Date().getFullYear()),db=attDB();
  const overAcc=bal.annUsed>bal.annAccTotal,overYr=bal.annUsed>bal.annTotal,overComp=bal.compBal<0;
  const pushAl=(kind,msgAr,msgEn)=>{
   const exists=db.alerts.find(a=>a.emp==empU&&a.kind==kind&&!a.supAck&&!a.ownAck);
@@ -2504,9 +2505,9 @@ function attCheck(){
 const _attCaseCheck=caseCheck;
 caseCheck=function(){_attCaseCheck();attCheck()};
 
-function attAdjModal(empU){
+function attAdjModal(empU,yr){
  if(!me||!sup())return;
- const uObj=attUser(empU),bal=attCalcBal(empU,new Date().getFullYear());
+ const uObj=attUser(empU),Y=yr||new Date().getFullYear(),bal=attCalcBal(empU,Y);
  const supEmps=me.r=="sup"?U.filter(x=>(x.r=="sup"||x.r=="agent")&&!x.off&&!isTU(x.u)):[];
  open(`<h2>⚖️ ${me.r=="owner"?mgT("تعديل الرصيد (سنوي / COMP)","Adjust Balance (Annual / COMP)"):mgT("تعديل رصيد COMP","Adjust COMP Balance")}${me.r=="owner"?" — "+esc(nm(empU)):""}</h2>
   <div class="f" style="margin-top:10px">
@@ -2562,20 +2563,20 @@ function attAdjModal(empU){
     if(!rs){$("ab_rs").focus();$("ab_rs").style.borderColor="var(--red)";return}
    }
    const delta=Math.round(v*op*100)/100;
-   if(tp=="ann"){if(me.r!="owner")return;tObj.bal.annAdj=Math.round(((+tObj.bal.annAdj||0)+delta)*100)/100;}
+   if(tp=="ann"){if(me.r!="owner")return;if(!tObj.bal.annAdjY)tObj.bal.annAdjY={};const curA=tObj.bal.annAdjY[Y]!=null?(+tObj.bal.annAdjY[Y]||0):(Y==new Date().getFullYear()?(+tObj.bal.annAdj||0):0);tObj.bal.annAdjY[Y]=Math.round((curA+delta)*100)/100;if(Y==new Date().getFullYear())tObj.bal.annAdj=tObj.bal.annAdjY[Y];}
    else tObj.bal.compAdj=Math.round(((+tObj.bal.compAdj||0)+delta)*100)/100;
    tObj.bal.log.push(Object.assign({id:"b"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),d:Date.now(),by:me.u,tp,delta,rs},extra));
    alog("edit",`Balance ${tp} ${delta>0?"+":""}${delta} (${tU}): ${rs}`);
    changed=true;
   }
-  if(changed){attCheckLimits(tU);save()}
+  if(changed){attCheckLimits(tU,Y);save()}
   close();render();
  };
 }
 
 function attV(a){
  if(!attEmp||me.r!="owner")attEmp=me.u;
- const uObj=attUser(attEmp),td=attTodayK(),isCust=attCustCan()&&attCustOn,P=isCust?attCustomPeriod(attCustDate||td,attCustMode):attPeriod(attOff),rec=uObj.days,st=attStats(P,rec),bal=attCalcBal(attEmp,P.en.getFullYear());
+ const uObj=attUser(attEmp),td=attTodayK(),isCust=attCustCan()&&attCustOn,P=isCust?attCustomPeriod(attCustDate||td,attCustMode):attPeriod(attOff),rec=uObj.days,st=attStats(P,rec),nowD0=new Date(),inCur=!isCust&&nowD0>=P.st&&nowD0<=P.en,balYr=isCust?P.st.getFullYear():(inCur?nowD0.getFullYear():P.st.getFullYear()),balRef=isCust?P.st:(inCur?nowD0:null),bal=attCalcBal(attEmp,balYr,balRef);
  const unfilled=P.days.filter(x=>!(rec[x.k]&&rec[x.k].st));
  const filled=P.days.filter(x=>rec[x.k]&&rec[x.k].st);
  const emps=me.r=="owner"?U.filter(x=>(x.r=="owner"||x.r=="sup"||x.r=="agent")&&!x.off&&!isTU(x.u)):[me];
@@ -2689,7 +2690,7 @@ function attV(a){
  if($("at_cclr"))$("at_cclr").onclick=()=>{attCustOn=false;render()};
  if($("at_emp"))$("at_emp").onchange=e=>{attEmp=e.target.value;render()};
  $("at_msv").onclick=()=>{uObj.meta={code:$("at_code").value.trim(),name:$("at_name").value.trim(),sec:$("at_sec").value.trim()||"Customer Service"};save();mgToast("✅",mgT("تم حفظ البيانات","Saved"),"",[[mgT("تمام","OK"),()=>{}]])};
- if($("at_adj"))$("at_adj").onclick=()=>attAdjModal(attEmp);
+ if($("at_adj"))$("at_adj").onclick=()=>attAdjModal(attEmp,bal.Y);
  if($("at_blg"))$("at_blg").onclick=()=>{attShowLog=!attShowLog;render()};
  if($("at_ptog"))$("at_ptog").onclick=()=>{attShowPend=!attShowPend;render()};
  if($("at_tog"))$("at_tog").onclick=()=>{attShowFilled=!attShowFilled;render()};
