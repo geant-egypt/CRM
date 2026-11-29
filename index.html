@@ -2189,7 +2189,7 @@ function showUpdateSplash(){
   document.body.appendChild(p);
  }catch(e){}
 }
-try{const MGV=window.__MGV="v57";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v58";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -2784,8 +2784,6 @@ function attV(a){
   </div>
   <div class="stats" style="margin:0">
    <div class="st" style="--c:${bal.annRemNow<0?"var(--red)":"var(--grn)"}"><b>${bal.annRemNow}</b><span>${bal.hire&&bal.hire.t===0?mgT(`أقل من 6 شهور خدمة — الاستحقاق من ${attFmtD(bal.hire.six)}`,`Under 6 months — eligible from ${attFmtD(bal.hire.six)}`):bal.hire&&bal.hire.t===15?mgT(`المستحق (15 يوم بعد 6 شهور — لحد ${attFmtD(bal.hire.one)})`,`Entitled (15 days after 6 months — until ${attFmtD(bal.hire.one)})`):mgT(`المستحق حتى شهر ${bal.mElapsed} (${bal.mRate}/شهر)`,`Accrued to mo ${bal.mElapsed} (${bal.mRate}/mo)`)}</span></div>
-   <div class="st" style="--c:${bal.annRemYear<0?"var(--red)":"var(--grn)"}"><b>${bal.annRemYear} / ${bal.annTotal}</b><span>${bal.hire&&(bal.hire.t===0||bal.hire.t===15)?mgT(`المتبقي السنوي (أول سنة: ${bal.base})`,`Yearly Rem (first year: ${bal.base})`):mgT(`المتبقي السنوي (خطة ${bal.plan})`,`Yearly Rem (${bal.plan}/yr)`)}</span></div>
-   <div class="st" style="--c:var(--amb)"><b>${bal.annUsed}</b><span>${mgT("المستهلك (سنوي + نص يوم)","Used (Annual + Half Day)")}</span></div>
    <div class="st" style="--c:${bal.compBal<0?"var(--red)":"var(--grn)"}"><b>${bal.compBal}</b><span>COMP (+${bal.compEarned+bal.compAdj} / -${bal.compUsed})</span></div>
   </div>
   ${attShowLog&&(uObj.bal.log||[]).length?(()=>{const cp=attCompPool(uObj,null);return`<div class="atx" id="at_lw" style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px">${[...uObj.bal.log].map((l,i)=>({l,i})).reverse().slice(0,25).map(({l,i})=>{const pid=l.id||("log:"+l.d+"_"+i),pi=l.tp=="comp"&&l.delta>0?cp.find(x=>x.id==pid):null,stB=pi?(pi.rem>0?` <span class="tag done">${mgT("متبقي","Rem")} ${pi.rem}/${pi.total}</span>`:` <span class="tag lo">${mgT("تم استخدامه","Used")}</span>`):"";return`<div style="font-size:13px;padding:3px 0;border-bottom:1px solid var(--line)"><b>${l.tp=="ann"?"Annual":"COMP"} ${l.delta>0?"+"+l.delta:l.delta}</b> • ${esc(l.rs)}${stB} <small style="color:var(--mut)">(${esc(attWho(l.by))} • ${fdt(l.d)})</small></div>`}).join("")}</div>`})():""}
