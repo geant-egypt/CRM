@@ -2028,7 +2028,7 @@ function cmRepV(a){if(!S.m.cm)S.m.cm=[];
  if($("cmx"))$("cmx").onclick=()=>{cmq="";cmb=rbr;cmf=rf;cmt=rto;cmExport()}}
 
 /* one-time refresh of cached copies (old service worker / cache) when a new version is loaded */
-try{const MGV="v20";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);
+try{const MGV=window.__MGV="v21";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);
  Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
  .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(()=>location.reload()).catch(()=>{})}}catch(e){}
 /* ===== v9: warn before closing the page while still signed in ===== */
@@ -2263,13 +2263,35 @@ sp.animate([{opacity:1},{opacity:1,offset:.3},{opacity:0}],{duration:900,fill:"f
 setTimeout(function(){p.classList.add("bgo")},1150);
 setTimeout(function(){p.remove();if(real)real.style.visibility=""},1720);
 }</script>
-<script>if("serviceWorker"in navigator){(function(){var pend=false;
+<script>(function(){var pend=false,checking=false;
 function busy(){try{if(typeof ov!="undefined"&&ov&&ov.classList.contains("on"))return true}catch(e){}var a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))}
-function swUpd(){if(pend)return;pend=true;var t=setInterval(function(){if(!busy()){clearInterval(t);location.reload()}},3000)}
-navigator.serviceWorker.addEventListener("message",function(e){if(e.data&&e.data.t=="upd")swUpd()});
-function chk(){try{fetch("index.html").catch(function(){})}catch(e){}}
-window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").then(function(r){setTimeout(chk,4000);setInterval(function(){try{r.update()}catch(e){}chk()},600000)}).catch(function(e){console.warn("SW",e)})});
-document.addEventListener("visibilitychange",function(){if(document.visibilityState=="visible")chk()});addEventListener("online",chk)})()}</script>
+function doReload(key){
+ try{if(sessionStorage.getItem("g-rld")==key)return;sessionStorage.setItem("g-rld",key)}catch(e){}
+ Promise.resolve()
+  .then(function(){return "serviceWorker"in navigator?navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}):0})
+  .then(function(){return window.caches?caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}):0})
+  .finally(function(){location.reload()});
+}
+function swUpd(key){if(pend)return;pend=true;if(!busy()){doReload(key||"sw");return}var t=setInterval(function(){if(!busy()){clearInterval(t);doReload(key||"sw")}},1500)}
+function chk(now){
+ if(checking||pend)return;checking=true;
+ fetch("index.html?_="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(txt){
+  checking=false;if(!txt)return;
+  var m=txt.match(/MGV\s*=\s*(?:window\.__MGV\s*=\s*)?"([^"]+)"/);
+  var remoteVer=m?m[1]:"",localVer=window.__MGV||"";
+  var sig=remoteVer?("v:"+remoteVer):("l:"+txt.length);
+  if((remoteVer&&localVer&&remoteVer!==localVer)||(!remoteVer&&Math.abs(txt.length-document.documentElement.outerHTML.length)>200)){
+   if(now&&!busy())doReload(sig);else swUpd(sig);
+  }
+ }).catch(function(){checking=false});
+}
+chk(true);
+if("serviceWorker"in navigator){
+ navigator.serviceWorker.addEventListener("message",function(e){if(e.data&&e.data.t=="upd")swUpd("sw")});
+ window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(r){try{r.update()}catch(e){}setInterval(function(){try{r.update()}catch(e){}chk(false)},300000)}).catch(function(e){console.warn("SW",e)})});
+}
+document.addEventListener("visibilitychange",function(){if(document.visibilityState=="visible")chk(false)});
+addEventListener("online",function(){chk(false)})})()</script>
 <script>(function(){
 var isDesk=function(){return window.matchMedia&&matchMedia("(min-width:641px) and (pointer:fine)").matches};
 var z=document.createElement("div");z.id="fsx-zone";
