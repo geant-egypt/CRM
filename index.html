@@ -2617,7 +2617,7 @@ function attAdjModal(empU,yr){
 function attV(a){
  if(!attEmp||me.r!="owner")attEmp=me.u;
  const uObj=attUser(attEmp),td=attTodayK(),isCust=attCustCan()&&attCustOn,P=isCust?attCustomPeriod(attCustDate||td,attCustMode):attPeriod(attOff),rec=uObj.days,st=attStats(P,rec),nowD0=new Date(),inCur=!isCust&&nowD0>=P.st&&nowD0<=P.en,balYr=isCust?P.st.getFullYear():(inCur?nowD0.getFullYear():P.st.getFullYear()),balRef=isCust?P.st:(inCur?nowD0:null),bal=attCalcBal(attEmp,balYr,balRef);
- const unfilled=P.days.filter(x=>!(rec[x.k]&&rec[x.k].st));
+ const unfilledAll=P.days.filter(x=>!(rec[x.k]&&rec[x.k].st)),unfilled=unfilledAll.filter(x=>x.k<=td);
  const filled=P.days.filter(x=>rec[x.k]&&rec[x.k].st);
  const emps=me.r=="owner"?U.filter(x=>(x.r=="owner"||x.r=="sup"||x.r=="agent")&&!x.off&&!isTU(x.u)):[me];
  const myAlerts=(attDB().alerts||[]).filter(al=>me.r=="owner"?!al.ownAck:(!al.supAck&&!al.supIgn));
@@ -2691,11 +2691,11 @@ function attV(a){
    <h3 style="margin:0;flex:1">📝 ${mgT("الأيام اللي لسه متعملتش","Unfilled Days")} (${unfilled.length})</h3>
    <button class="btn g s" id="at_ptog">${attShowPend?mgT("إخفاء","Hide"):mgT("عرض","Show")}</button>
   </div>
-  ${attShowPend?`<div class="atx" id="at_pw"><p style="margin:0 0 10px;color:var(--mut);font-size:13px">${mgT("أي يوم بتسجّله بيختفي تلقائيًا من هنا.","Once a day is saved, it disappears from this list.")}</p>
+  ${attShowPend?`<div class="atx" id="at_pw"><p style="margin:0 0 10px;color:var(--mut);font-size:13px">${mgT("بيظهر هنا اليوم الحالي وأي يوم قديم لسه متسجلش، وأي يوم بتسجّله بيختفي تلقائيًا.","Shows today and any past day not saved yet. Once a day is saved, it disappears from this list.")}</p>
   <div id="at_pend">${unfilled.map(x=>{
    const isDue=x.k<=td;
    return`<div class="tk" data-ak="${x.k}" style="${isDue?"border-inline-start:5px solid var(--amb);padding-inline-start:8px":""}"><div class="t"><b>${x.disp}</b> <small style="display:inline;margin-inline-start:6px">${x.wd}</small>${isDue?` <span class="tag prog">${x.k==td?mgT("اليوم","Today"):mgT("مطلوب","Pending")}</span>`:""}</div><button class="btn s" data-af="${x.k}">+ ${mgT("تسجيل","Fill")}</button></div>`;
-  }).join("")||`<div class="empty">✅ ${mgT("كل أيام الفترة متسجلة بالكامل!","All days in this cycle are filled!")}</div>`}</div></div>`:""}
+  }).join("")||`<div class="empty">✅ ${mgT("كل الأيام لحد النهارده متسجلة!","All days up to today are filled!")}</div>`}</div></div>`:""}
  </div>
  ${visConfs.length?`<div class="box">
   <div class="row" style="margin:0 0 8px;align-items:center">
