@@ -508,6 +508,18 @@ html[dir=rtl] .mgchip>span{padding:5px 5px 5px 14px}
  .mgsend{width:100%;justify-content:center}
 }
 @media(prefers-reduced-motion:reduce){.mgform,.mgchip,.mgav,.mgseg i,.mgsend svg{animation:none!important;transition:none!important}}
+
+/* ===== Attendance: employee name under the header title + tenure card ===== */
+header .pgt .pgs{display:block;font-size:12.5px;font-weight:600;line-height:1.25;opacity:.92;margin-top:1px;max-width:60vw;overflow:hidden;text-overflow:ellipsis}
+header .pgt.pg2{border-radius:20px;padding:5px 22px 6px}
+.st.tn{grid-column:span 2}
+.st.tn b{font-size:20px;line-height:1.4;overflow-wrap:anywhere}
+@media(max-width:640px){
+ header .pgt .pgs{font-size:10.5px;max-width:56vw}
+ header .pgt.pg2{padding:2px 14px 3px;border-radius:14px}
+ .shell main .st.tn{grid-column:1/-1}
+ .shell main .st.tn b{font-size:18px}
+}
 </style>
 </head>
 <body>
@@ -2177,7 +2189,7 @@ function showUpdateSplash(){
   document.body.appendChild(p);
  }catch(e){}
 }
-try{const MGV=window.__MGV="v52";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v54";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -2429,6 +2441,23 @@ function attTier(start,R){
  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(start||"");if(!m)return null;
  const y=+m[1],mo=+m[2]-1,d=+m[3],six=new Date(y,mo+6,d),one=new Date(y+1,mo,d);
  return{six,one,tier:R<six?0:(R<one?15:"full")};
+}
+function attTenure(start){
+ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(start||"");if(!m)return null;
+ const now=new Date(),n=new Date(now.getFullYear(),now.getMonth(),now.getDate()),s0=new Date(+m[1],+m[2]-1,+m[3]);
+ if(n<s0)return{y:0,m:0,d:0,s:s0,future:true};
+ let y=n.getFullYear()-s0.getFullYear(),mo=n.getMonth()-s0.getMonth(),d=n.getDate()-s0.getDate();
+ if(d<0){mo--;d+=new Date(n.getFullYear(),n.getMonth(),0).getDate()}
+ if(mo<0){y--;mo+=12}
+ return{y,m:mo,d,s:s0};
+}
+function attTenureTxt(t){
+ const ar=lang=="ar",P=[];
+ const w=(n,one,two,few,many)=>ar?(n==1?one:n==2?two:(n>=3&&n<=10)?n+" "+few:n+" "+many):n+" "+(n==1?one:many);
+ if(t.y)P.push(ar?w(t.y,"سنة","سنتين","سنين","سنة"):w(t.y,"year","years","years","years"));
+ if(t.m)P.push(ar?w(t.m,"شهر","شهرين","شهور","شهر"):w(t.m,"month","months","months","months"));
+ if(t.d||!P.length)P.push(ar?w(t.d,"يوم","يومين","أيام","يوم"):w(t.d,"day","days","days","days"));
+ return P.join(ar?" و ":", ");
 }
 function attFmtD(d){return String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear()}
 function attCalcBal(u,yr,refDate){
@@ -2695,6 +2724,7 @@ function attAdjModal(empU,yr){
 function attV(a){
  if(!attEmp||me.r!="owner")attEmp=me.u;
  const uObj=attUser(attEmp),td=attTodayK(),isCust=attCustCan()&&attCustOn,P=isCust?attCustomPeriod(attCustDate||td,attCustMode):attPeriod(attOff),rec=uObj.days,st=attStats(P,rec),nowD0=new Date(),inCur=!isCust&&nowD0>=P.st&&nowD0<=P.en,balYr=isCust?P.st.getFullYear():(inCur?nowD0.getFullYear():P.st.getFullYear()),balRef=isCust?P.st:(inCur?nowD0:null),bal=attCalcBal(attEmp,balYr,balRef);
+ {const pg=document.getElementById("pgt");if(pg){let sm=pg.querySelector(".pgs");if(!sm){sm=document.createElement("small");sm.className="pgs";pg.appendChild(sm)}sm.textContent=nm(attEmp)||uObj.meta.name||attEmp;pg.classList.add("pg2")}}
  const unfilledAll=P.days.filter(x=>!(rec[x.k]&&rec[x.k].st)),unfilled=unfilledAll.filter(x=>x.k<=td&&(!uObj.meta.start||x.k>=uObj.meta.start));
  const filled=P.days.filter(x=>rec[x.k]&&rec[x.k].st);
  const emps=me.r=="owner"?U.filter(x=>(x.r=="owner"||x.r=="sup"||x.r=="agent")&&!x.off&&!isTU(x.u)):[me];
@@ -2763,7 +2793,7 @@ function attV(a){
   <div class="st" style="--c:var(--amb)"><b>${st.cnt["Day Off"]}</b><span>Day Off</span></div>
   <div class="st" style="--c:var(--red)"><b>${st.rehab} / ${st.tri}${st.ho?" / "+st.ho:""}</b><span>Rehab / Triumph${st.ho?" / HO":""}</span></div>
   <div class="st" style="--c:var(--grn)"><b>${st.totH}</b><span>Total Hours</span></div>
-  <div class="st"><b>${unfilled.filter(x=>x.k<=td).length}</b><span>${mgT("أيام متأخرة لم تُسجّل","Unfilled up to today")}</span></div>
+  ${(()=>{const t=attTenure(uObj.meta.start);return t?`<div class="st tn" style="--c:var(--grn)"><b>${t.future?mgT("لسه مبدأش","Not started yet"):attTenureTxt(t)}</b><span>${mgT("مدة العمل بالشركة • من ","Time in company • since ")}${attFmtD(t.s)}</span></div>`:`<div class="st tn" style="--c:var(--mut)"><b>—</b><span>${mgT("حدد تاريخ البداية لعرض مدة العمل","Set Start Date to see time in company")}</span></div>`})()}
  </div>
  <div class="box">
   <div class="row" style="margin:0 0 ${attShowPend?"8":"0"}px;align-items:center">
