@@ -476,7 +476,7 @@ function nuApply(){if(!S.nu)S.nu=[];if(!S.ud)S.ud=[];if(!S.bin)S.bin=[];if(!S.al
  for(let i=U.length-1;i>=0;i--){const x=U[i];if(x._nu&&!S.nu.some(e=>e.u==x.u)){U.splice(i,1);ch=true}}
  S.nu.forEach(e=>{if(!U.some(x=>x.u==e.u)){U.push(Object.assign({},e,{n:Object.assign({},e.n),_nu:1},(S.uo&&S.uo[e.u])||{}));ch=true}});
  if(ch)AG.splice(0,AG.length,...[...U.filter(x=>x.r!="owner"&&x.r!="cco"),...U.filter(x=>x.r=="owner")].map(x=>x.u).filter(u=>!isTU(u)||SBX));
- if(me&&!U.some(x=>x.u==me.u)){me=null;try{sessionStorage.removeItem("g-me")}catch(e){}}}
+ if(me&&!U.some(x=>x.u==me.u)){me=null;try{sessionStorage.removeItem("g-me");localStorage.removeItem("g-me")}catch(e){}}}
 let S;try{S=JSON.parse(localStorage.getItem("gian-crm3"))}catch(e){}if(!S||!S.c)S={n:1,c:[],t:[],m:{short:[],resv:[],ho:[]}};if(!S.m)S.m={short:[],resv:[],ho:[]};if(!S.m.cm)S.m.cm=[];S.t.forEach(t=>{if(!t.ch)t.ch=["branch","call","social"][t.id%3]});if(!S.tn)S.tn=S.t.reduce((m,t)=>Math.max(m,t.no||0),0);S.t.slice().sort((a,b)=>a.d-b.d).forEach(t=>{if(!t.no)t.no=++S.tn});if(!S.ue)S.ue=[];if(!S.uo)S.uo={};if(!S.un)S.un={};nuApply();Object.entries(S.uo).forEach(([k,v])=>{const x=U.find(a=>a.u==k);if(x)Object.assign(x,v)});
 ["short","resv","ho"].forEach(k=>{if(!S.m[k])S.m[k]=[]});if(!S.cl)S.cl=[];
 const save=()=>{if(SBX)return;try{localStorage.setItem("gian-crm3",JSON.stringify(S))}catch(e){}if(typeof syncPush=="function")syncPush()};
@@ -492,15 +492,22 @@ const langBtn=`<button class="btn w s" id="lb">${lang=="ar"?"English":"عربي"
 const tkn=t=>"TK-"+String(t.no||t.id).padStart(4,"0");
 const vdTag=t=>t.vd=="valid"?`<span class="tag vrd">${TL("vOk")}</span>`:t.vd=="invalid"?`<span class="tag vgn">${TL("vNo")}</span>`:"";
 const tkRow=t=>`<div class="tk ${t.vd=="valid"?"vrd":t.vd=="invalid"?"vgn":""}" data-t="${t.id}"><div class="t"><span class="tno">${tkn(t)}</span>${esc(t.title)}<small>${esc(cu(t.cid).name)} • ${esc(cu(t.cid).phone||"—")} • ${CHL(t.ch)} • ${t.br||"—"} • ${nm(t.ag)} • ${fd(t.d)}</small></div><span class="tag ${t.pr}">${L(t.pr)}</span><span class="tag ${t.s}">${L(t.s)}</span>${vdTag(t)}${t.closed?`<span class="tag cx">${TL("tcClosed")}</span>`:t.cr?`<span class="tag" style="--c:var(--amb)">⏳</span>`:""}${cb(cu(t.cid).phone,1)}${me&&sup()?`<button class="btn g s" data-dt="${t.id}">${TL("det")}</button>`:""}</div>`;
+function appRefresh(){
+ try{if(typeof sesSave=="function")sesSave()}catch(e){}
+ Promise.resolve()
+  .then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
+  .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0)
+  .finally(()=>{const u=new URL(location.href);u.searchParams.set("r",Date.now());location.replace(u.toString())});
+}
 function render(){if(SBX&&!me){location.reload();return}
  document.body.style.background=document.documentElement.style.background="#fff";document.documentElement.lang=lang;document.body.classList.toggle("wide",!!me);document.documentElement.dir=lang=="ar"?"rtl":"ltr";document.title=L("app");
  const r=$("root"),lb=`<button class="btn w s" id="lb" aria-label="Language" title="Language"><span class="gl"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span></button>`;
  if(!me){
   navPinned=navOpen=navAnim=false;navUser=null;navQ="";
-  r.innerHTML=`<div class="lt">${lb}</div><div class="box lg"><span class="fg-logo fg-lg"><img src="${LOGO}" alt="Géant"></span><div class="f">
+  r.innerHTML=`<div class="lt">${lb} <button class="btn w s" id="rfb" title="${mgT("تحديث الصفحة","Refresh")}">↻ ${mgT("تحديث","Refresh")}</button></div><div class="box lg"><span class="fg-logo fg-lg"><img src="${LOGO}" alt="Géant"></span><div class="f">
   <label>${L("user")}<input id="u" autocomplete="username" autocapitalize="off"></label><label>${L("pass")}<input id="p" type="password" autocomplete="current-password"></label>
   <div class="err" id="er"></div><button class="btn" id="go">${L("login")}</button></div></div>`;
-  $("lb").onclick=langMenu;
+  $("lb").onclick=langMenu;if($("rfb"))$("rfb").onclick=appRefresh;
   const go=async()=>{const lv=$("u").value.trim().toLowerCase(),dv=lv.replace(/\D/g,""),id=lv=="test"?"0123456789":(dv.length>=6?dv:lv.replace(/\s+/g,".")),er=$("er");er.textContent="...";
  try{const pw=$("p").value||(isCcoId(id)?CCO_PW:"");await authIn(em(id),pw);const ro=await(await fetch(DBU+"/roles/"+AUTH.uid+".json")).json();if(!ro)throw 0;
   if(isTU(ro.u))sbxEnter(ro.u);else if(!DB.es){DB.url=DBU;dbStream();kickStream()}
@@ -515,10 +522,10 @@ function render(){if(SBX&&!me){location.reload();return}
  if(isCco())view="cu";
  if(view=="rep"){view="dash";arSub="rep"}if(view=="dash"&&me.r!="owner"&&!can("rep"))view="tk";if(view=="mgv"&&(me.r=="agent"||isCco()))view="tk";if(view=="perf")view=me.r=="owner"?"dash":"tk";if((view=="bin"||view=="log")&&me.r!="owner")view="tk";if(view=="apr"&&me.r!="owner")view="tk";if(view=="rq"&&me.r=="owner")view="home";if(view=="usr"&&me.r!="owner")view="tk";if(view=="att"&&!attCan())view="home";
  const tabs=isCco()?[["cu","cu"]]:["home","dash","tk","att","short","cm","resv","ho","rq","tpl","cu"].map(k=>[k,k]).filter(t=>(t[0]!="dash"||me.r=="owner"||can("rep"))&&(t[0]!="rq"||me.r!="owner")&&(t[0]!="att"||attCan()));if(!isCco()){if(me.r!="agent")tabs.push(["mgv","mgv"]);if(me.r=="owner")tabs.push(["apr","apr"],["usr","usr"],["bin","bin"],["log","log"]);tabs.push(["svy","svy"],["sch","sch"]);if(me.r!="agent")tabs.push(["svr","svr"]);}
- r.innerHTML=`<header><div class="hw"><div class="br"><button type="button" class="nvt${navPinned?" pin":""}" id="nvt" aria-label="${mgT("القائمة","Menu")}" aria-controls="snav" aria-expanded="${navOpen||navAnim}"><span class="nvb" aria-hidden="true"><i></i><i></i><i></i></span></button><span class="fg-logo hl"><img src="${LOGOH}" alt="Géant"></span></div><div class="top hb" style="direction:ltr">${lb}${isCco()?`<span class="me">${nm(me.u)}</span>`:`<button class="btn w s" id="pf" title="${TL("prof")}">${nm(me.u)}<span class="pfr"> (${L("role")[me.r]})</span> ✎${S.ue.some(q=>q.u==me.u)?" ⏳":""}</button>`}<button class="btn w s" id="sw">${mgT("تبديل المستخدم","Switch user")}</button><button class="btn w s" id="lo">${L("logout")}</button></div></div><div class="onl" id="onl"></div><h1 class="pgt" id="pgt">${TL(view)}</h1></header><div class="shell${navOpen||navAnim?"":" nvc"}"><nav id="snav" class="nv${me.r=='owner'?' nv2':''}"><input type="search" id="nvq" class="nv-q" placeholder="🔍 ${mgT("بحث في التابات...","Search tabs...")}" value="${esc(navQ)}" autocomplete="off">${tabs.map(t=>{const kq=esc(((X.ar[t[1]]||D.ar[t[1]]||"")+" "+(X.en[t[1]]||D.en[t[1]]||"")+" "+t[0]).toLowerCase());return LK[t[0]]?`<a data-q="${kq}" href="${LK[t[0]]}" target="_blank" rel="noopener">${TL(t[1])} ↗</a>`:`<button data-q="${kq}" data-v="${t[0]}" class="${view==t[0]?"on":""}">${TL(t[1])}${t[0]=="mgv"?mgBadge():""}${t[0]=="apr"&&S.ue.length+S.cl.length+tcN()+rqN()?" ("+(S.ue.length+S.cl.length+tcN()+rqN())+")":""}</button>`}).join("")}</nav><main id="app" dir="${lang=="ar"?"rtl":"ltr"}"></main></div>${bnav(tabs)}`;
+ r.innerHTML=`<header><div class="hw"><div class="br"><button type="button" class="nvt${navPinned?" pin":""}" id="nvt" aria-label="${mgT("القائمة","Menu")}" aria-controls="snav" aria-expanded="${navOpen||navAnim}"><span class="nvb" aria-hidden="true"><i></i><i></i><i></i></span></button><span class="fg-logo hl"><img src="${LOGOH}" alt="Géant"></span></div><div class="top hb" style="direction:ltr">${lb}<button class="btn w s" id="rfb" title="${mgT("تحديث الصفحة","Refresh")}">↻ ${mgT("تحديث","Refresh")}</button>${isCco()?`<span class="me">${nm(me.u)}</span>`:`<button class="btn w s" id="pf" title="${TL("prof")}">${nm(me.u)}<span class="pfr"> (${L("role")[me.r]})</span> ✎${S.ue.some(q=>q.u==me.u)?" ⏳":""}</button>`}<button class="btn w s" id="sw">${mgT("تبديل المستخدم","Switch user")}</button><button class="btn w s" id="lo">${L("logout")}</button></div></div><div class="onl" id="onl"></div><h1 class="pgt" id="pgt">${TL(view)}</h1></header><div class="shell${navOpen||navAnim?"":" nvc"}"><nav id="snav" class="nv${me.r=='owner'?' nv2':''}"><input type="search" id="nvq" class="nv-q" placeholder="🔍 ${mgT("بحث في التابات...","Search tabs...")}" value="${esc(navQ)}" autocomplete="off">${tabs.map(t=>{const kq=esc(((X.ar[t[1]]||D.ar[t[1]]||"")+" "+(X.en[t[1]]||D.en[t[1]]||"")+" "+t[0]).toLowerCase());return LK[t[0]]?`<a data-q="${kq}" href="${LK[t[0]]}" target="_blank" rel="noopener">${TL(t[1])} ↗</a>`:`<button data-q="${kq}" data-v="${t[0]}" class="${view==t[0]?"on":""}">${TL(t[1])}${t[0]=="mgv"?mgBadge():""}${t[0]=="apr"&&S.ue.length+S.cl.length+tcN()+rqN()?" ("+(S.ue.length+S.cl.length+tcN()+rqN())+")":""}</button>`}).join("")}</nav><main id="app" dir="${lang=="ar"?"rtl":"ltr"}"></main></div>${bnav(tabs)}`;
   {const nv=r.querySelector(".shell .nv");if(nv)nv.scrollTop=window.__navY||0}
   {const sh=r.querySelector(".shell"),bt=$("nvt");if(bt){bt.onclick=navToggle;bt.ondblclick=navDbl}if(sh&&navAnim){navAnim=false;void sh.offsetWidth;sh.classList.add("nvc");if(bt)bt.setAttribute("aria-expanded","false")}}
-  $("lb").onclick=langMenu;if($("pf"))$("pf").onclick=profForm;$("sw").onclick=swUser;$("lo").onclick=()=>{presOff();alog("out","");save();me=null;try{sessionStorage.removeItem("g-me")}catch(e){}render();showSplash("out");mgClose()};
+  $("lb").onclick=langMenu;if($("rfb"))$("rfb").onclick=appRefresh;if($("pf"))$("pf").onclick=profForm;$("sw").onclick=swUser;$("lo").onclick=()=>{presOff();alog("out","");save();me=null;try{sessionStorage.removeItem("g-me");localStorage.removeItem("g-me")}catch(e){}render();showSplash("out")};
  {const nq=$("nvq"),nv=$("snav");if(nq&&nv){const fl=()=>{const s=navQ.trim().toLowerCase();nv.querySelectorAll("[data-q]").forEach(el=>{el.style.display=!s||el.dataset.q.includes(s)?"":"none"})};nq.oninput=e=>{navQ=e.target.value;fl()};nq.onkeydown=e=>{if(e.key=="Enter"){const hit=[...nv.querySelectorAll("[data-q]")].find(el=>el.style.display!="none");if(hit){navQ="";hit.click()}}else if(e.key=="Escape"&&navQ){e.stopPropagation();navQ="";nq.value="";fl()}};fl()}}
  r.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{view=b.dataset.v;navQ="";if(navOpen&&!navPinned){navOpen=false;navAnim=true}render()});bindBN(tabs);
  const a=$("app");
@@ -1129,7 +1136,7 @@ function doKick(t){if(!me)return;const u=me.u;
  const b=kbRead();b[u]=Date.now();try{localStorage.setItem(KB,JSON.stringify(b))}catch(e){}
  if(DB.url){try{fetch(DB.url+"/pres/"+u+".json",{method:"DELETE"})}catch(e){}}
  else{const p=presRead();delete p[u];presWrite(p)}
- me=null;banU=u;try{sessionStorage.removeItem("g-me")}catch(e){}
+ me=null;banU=u;try{sessionStorage.removeItem("g-me");localStorage.removeItem("g-me")}catch(e){}
  const o=$("ov");if(o)o.classList.remove("on");
  render();banTick()}
 function kickChk(){if(!me)return false;
@@ -1319,7 +1326,7 @@ const _dash=dash;dash=function(a){_dash(a);const lb=t=>`<label style="font-size:
  a.insertAdjacentHTML("afterbegin",`<div class="row">${lb(TL("fromD"))}<input type="date" id="df" value="${df}"></label>${lb(TL("toD"))}<input type="date" id="dto" value="${dto}"></label>${lb(TL("branch"))}<select id="dbr">${[["",TL("all")],...BR.map(b=>[b,b])].map(([k,t])=>`<option value="${k}" ${dbr==k?"selected":""}>${t}</option>`).join("")}</select></label></div>`);
  $("df").onchange=e=>{df=e.target.value;render()};$("dto").onchange=e=>{dto=e.target.value;render()};$("dbr").onchange=e=>{dbr=e.target.value;render()}};
 ["pointerdown","keydown","touchstart"].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true,capture:true}));
-setInterval(()=>{if(me&&Date.now()-lastAct>IDLE){alog("auto","");save();presOff();me=null;try{sessionStorage.removeItem("g-me")}catch(e){}close();pnClear();render();const e=$("er");if(e)e.textContent=TL("idleMsg")}},15000);
+setInterval(()=>{if(me&&Date.now()-lastAct>IDLE){alog("auto","");save();presOff();me=null;try{sessionStorage.removeItem("g-me");localStorage.removeItem("g-me")}catch(e){}close();pnClear();render();const e=$("er");if(e)e.textContent=TL("idleMsg")}},15000);
 function sbxEnter(tu){SBX=true;if(DB.es){try{DB.es.close()}catch(e){}DB.es=null}
  S={n:1,tn:0,c:[],t:[],m:{short:[],resv:[],ho:[]},cl:[],ue:[],uo:{},un:{},ud:[],bin:[],al:[],pn:[],nu:[{u:tu,r:"agent",n:{ar:"تجربة",en:"Test"},ph:tu}]};
  nuApply();
@@ -2071,7 +2078,7 @@ function cmRepV(a){if(!S.m.cm)S.m.cm=[];
  if($("cmx"))$("cmx").onclick=()=>{cmq="";cmb=rbr;cmf=rf;cmt=rto;cmExport()}}
 
 /* one-time refresh of cached copies (old service worker / cache) when a new version is loaded */
-try{const MGV=window.__MGV="v38";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);
+try{const MGV=window.__MGV="v40";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);
  Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
  .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(()=>location.reload()).catch(()=>{})}}catch(e){}
 /* ===== v9: warn before closing the page while still signed in ===== */
@@ -2148,16 +2155,17 @@ function cmExport(){if(!me||me.r!="owner")return;const l=cmList().slice().sort((
  const lab=(cmb?cmStore(cmb):"ALL")+((cmf||cmt)?" "+(cmf||"…")+" to "+(cmt||"…"):"");
  try{mgDownload("Cashier Mistakes - "+lab+".xlsx",cmXlsx(l))}catch(e){console.error(e);mgToast("⚠️",mgT("تعذر إنشاء الملف","Could not build the file"),String(e&&e.message||e),[[mgT("تمام","OK"),()=>{}]])}}
 /* keep the login across refresh (per tab, cleared on logout / idle / tab close) */
-function sesSave(){try{if(me&&!SBX&&AUTH.rt)sessionStorage.setItem("g-me",JSON.stringify({rt:AUTH.rt,uid:AUTH.uid,ts:Date.now(),v:view}))}catch(e){}}
+function sesClear(){try{sessionStorage.removeItem("g-me");localStorage.removeItem("g-me")}catch(e){}}
+function sesSave(){try{if(me&&!SBX&&AUTH.rt){const p=JSON.stringify({t:AUTH.t,exp:AUTH.exp,rt:AUTH.rt,uid:AUTH.uid,ts:Date.now(),v:view});sessionStorage.setItem("g-me",p);localStorage.setItem("g-me",p)}}catch(e){}}
 setInterval(sesSave,5000);addEventListener("pagehide",sesSave);
-const SES_MAX=60000;/* refresh within 1 minute keeps you logged in */
+const SES_MAX=30*60000;/* refresh keeps you logged in up to 30 min */
 async function sesRestore(){
- let d=null;try{d=JSON.parse(sessionStorage.getItem("g-me")||"null")}catch(e){}
+ let d=null;try{d=JSON.parse(sessionStorage.getItem("g-me")||localStorage.getItem("g-me")||"null")}catch(e){}
  if(!d||!d.rt||!d.uid||me||SBX)return;
- if(Date.now()-(d.ts||0)>SES_MAX){try{sessionStorage.removeItem("g-me")}catch(e){}return}
+ if(Date.now()-(d.ts||0)>SES_MAX){sesClear();return}
  const rt=$("root");if(rt)rt.style.visibility="hidden";
  try{
-  AUTH.rt=d.rt;AUTH.uid=d.uid;AUTH.exp=0;AUTH.t="";
+  AUTH.rt=d.rt;AUTH.uid=d.uid;AUTH.t=d.t||"";AUTH.exp=d.exp||0;
   await authTok();if(!AUTH.t)throw 0;
   const ro=await(await fetch(DBU+"/roles/"+AUTH.uid+".json")).json();if(!ro||isTU(ro.u))throw 0;
   if(!DB.es){DB.url=DBU;dbStream();kickStream()}
@@ -2165,8 +2173,8 @@ async function sesRestore(){
   reU();const x=U.find(a=>a.u==ro.u);if(!x||x.off||banLeft(x.u)>0)throw 0;
   if(me)return;
   (S.nu||[]).forEach(e=>delete e.p);Object.values(S.uo||{}).forEach(e=>delete e.p);(S.ue||[]).forEach(q=>q.ch&&delete q.ch.p);
-  me=x;view=d.v||"home";lastAct=Date.now();render()
- }catch(e){AUTH.t="";AUTH.rt="";AUTH.uid="";AUTH.exp=0;try{sessionStorage.removeItem("g-me")}catch(x){}}
+  me=x;view=d.v||"home";lastAct=Date.now();sesSave();render()
+ }catch(e){AUTH.t="";AUTH.rt="";AUTH.uid="";AUTH.exp=0;sesClear()}
  finally{if(rt)rt.style.visibility=""}}
 /* ===== Requests tab: annual leave / day off / unpaid leave / shift. Each week (Sun-Sat) closes the Wednesday before it at 12:00 PM Cairo time ===== */
 Object.assign(X.ar,{rq:"الطلبات"});Object.assign(X.en,{rq:"Requests"});
