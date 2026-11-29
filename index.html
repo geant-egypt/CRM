@@ -1834,7 +1834,7 @@ logV=function(a){_mgLogV(a);if(!me||me.r!="owner")return;
   if(!n){er.textContent=mgT("مفيش سجلات في الفترة دي","No entries in this range");return}
   if(!confirm(mgT("هتمسح "+n+" سجل من "+new Date(a1).toLocaleString("ar-EG")+" إلى "+new Date(b1).toLocaleString("ar-EG")+"؟ مفيش رجوع.","Delete "+n+" entries from "+new Date(a1).toLocaleString("en-GB")+" to "+new Date(b1).toLocaleString("en-GB")+"? This cannot be undone.")))return;
   S.al=S.al.filter(r=>!(r.d>=a1&&r.d<=b1));alog("clr",n+" • "+new Date(a1).toLocaleString("en-GB")+" → "+new Date(b1).toLocaleString("en-GB"));save();render()}};
-function mgClose(){setTimeout(()=>{try{window.close()}catch(e){}setTimeout(()=>{if(window.closed)return;if(_bkTouch)bkArm();else location.replace("about:blank")},300)},1300)}
+function mgClose(){setTimeout(()=>{try{window.close()}catch(e){}setTimeout(()=>{if(window.closed)return;if(_bkTouch)bkArm();else location.replace("about:blank")},300)},2050)}
 
 /* ===== v10: report fields (department → section) + one Excel report per branch ===== */
 const RH=Object.assign({"deps": {"FMCG": ["BEVERAGE", "DAIRY PRO.", "DELICATESS", "DPH", "FROZEN FOO", "GROCERY", "ULT.FRESH"], "FRESH_FOOD": ["BAKERY", "BUTCHERY", "DAIRY COU.", "DELICA.COU", "FISHERY", "FRU&VEGETA", "PASTRY"], "GM": ["APPLIANCES", "HIFI SOUND", "HOUSE.H.G", "MOBILITY", "OFFICE AU.", "CAMP.GARDE", "CAR", "DIY", "HOUSE EQU.", "HOUSEWARE", "LIBRARY", "LUGGAGE", "STATIONERY", "TOYS", "ACCESSORIE", "BABY", "HOME LINEN"], "Home_Delivery": ["H.D Call Center", "Insta Shop", "Cashier", "Picker", "Driver", "HD Back Office", "General"], "Front_End": ["CCO"], "Customer_Service": ["Customer Service"], "General_Suggestion": ["General & Suggestion"], "Security": ["Security"], "Warehouse": ["Warehouse"]}, "types": ["Thanks", "Complain", "Suggestion"], "hd": ["Call Center", "Insta", "Shop & Drop"], "ch": ["Store Complaint", "Call Center", "Social Media"], "reasons": ["Bad attitude from staff", "Bad Quality", "Cashier Mistake", "items not found", "double paid", "Staff mistakes", "H.D Charge", "HD.Delay", "HD.Missing Items", "HD.No answer C.C", "HD.Orders mistakes", "HD.Other", "High Prices", "Payment Method", "Process", "Products Availability", "Promotion Availability", "Service Level", "System Down", "Thanks", "Wrong Prices", "Wrong Section Code", "Damage Items", "Expire", "Near Expire", "Wrong Product", "Customer Mistake", "Hygiene"], "st": ["Closed", "Pending"], "vl": ["Valid", "Not Valid"]},{store:{REH:"REHAB",TRI:"TRIUMPH"},chn:{branch:"Store Complaint",call:"Call Center",social:"Social Media"}});
@@ -2036,7 +2036,7 @@ function cmRepV(a){if(!S.m.cm)S.m.cm=[];
  if($("cmx"))$("cmx").onclick=()=>{cmq="";cmb=rbr;cmf=rf;cmt=rto;cmExport()}}
 
 /* one-time refresh of cached copies (old service worker / cache) when a new version is loaded */
-try{const MGV=window.__MGV="v23";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);
+try{const MGV=window.__MGV="v24";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);
  Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
  .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(()=>location.reload()).catch(()=>{})}}catch(e){}
 /* ===== v9: warn before closing the page while still signed in ===== */
@@ -2245,18 +2245,43 @@ if(!out){
  }
  return;
 }
-if(!R){p.className="zo";document.body.appendChild(p);setTimeout(function(){p.classList.add("out")},1450);setTimeout(function(){p.remove()},2050);return}
+var coverFrost=function(){
+ if(rm)return;
+ var fg=document.createElement("div");fg.id="spl-fg";document.body.appendChild(fg);
+ var fa=fg.animate([{opacity:0},{opacity:1,offset:.38},{opacity:0}],{duration:900,easing:"cubic-bezier(.22,1,.36,1)",fill:"forwards"});
+ fa.onfinish=function(){fg.remove()};
+};
+if(!R){
+ document.body.appendChild(p);
+ coverFrost();
+ p.animate([{opacity:0},{opacity:1}],{duration:420,easing:"ease-out",fill:"forwards"});
+ box.animate([{transform:"scale(4.6)",opacity:0},{transform:"scale(1)",opacity:1}],{duration:620,easing:"cubic-bezier(.22,1,.36,1)",fill:"forwards"});
+ sp.animate([{opacity:0},{opacity:1,offset:.3},{opacity:1,offset:.82},{opacity:0}],{duration:1100,delay:250,fill:"forwards"});
+ setTimeout(function(){
+  box.animate([{transform:"scale(1)",opacity:1},{transform:"scale(.55)",opacity:0}],{duration:520,easing:"cubic-bezier(.4,0,.2,1)",fill:"forwards"});
+  var pa=p.animate([{opacity:1},{opacity:0}],{duration:480,easing:"ease-out",fill:"forwards"});
+  pa.onfinish=function(){p.remove()};
+ },1380);
+ return;
+}
 var real=document.querySelector(".lg .fg-logo")||document.querySelector(".lg img");if(real)real.style.visibility="hidden";
 var cw=Math.min(vw*.62,300),ch=cw*R.h/R.w;if(ch>vh*.5){ch=vh*.5;cw=ch*R.w/R.h}
 var sc=cw/R.w,cy=vh/2-14,dx=vw/2-(R.l+R.w/2),dy=cy-(R.t+R.h/2);
+var fillSc=Math.min(Math.max(vw/R.w,vh/R.h)*1.15,sc*4.6);
 p.className="fl";box.style.left=R.l+"px";box.style.top=R.t+"px";box.style.width=R.w+"px";box.style.height=R.h+"px";
 sp.style.top=(cy+ch/2+18)+"px";
-var T0="translate(0px,0px) scale(1)",TC="translate("+dx+"px,"+dy+"px) scale("+sc+")";
+var T0="translate3d(0px,0px,0) scale(1)",TC="translate3d("+dx+"px,"+dy+"px,0) scale("+sc+")",TF="translate3d("+dx+"px,"+dy+"px,0) scale("+fillSc+")";
+p.style.backgroundColor="rgba(255,255,255,0)";
 document.body.appendChild(p);
-box.animate([{transform:TC,offset:0,easing:"ease-in-out"},{transform:TC,offset:.38,easing:"cubic-bezier(.4,0,.2,1)"},{transform:T0}],{duration:1700,fill:"forwards"});
-sp.animate([{opacity:1},{opacity:1,offset:.3},{opacity:0}],{duration:900,fill:"forwards"});
-setTimeout(function(){p.classList.add("bgo")},1150);
-setTimeout(function(){p.remove();if(real)real.style.visibility=""},1720);
+coverFrost();
+p.animate([{backgroundColor:"rgba(255,255,255,0)"},{backgroundColor:"#ffffff"}],{duration:480,delay:180,easing:"ease-out",fill:"forwards"});
+box.animate([{transform:TF,opacity:0},{transform:TC,opacity:1}],{duration:640,easing:"cubic-bezier(.22,1,.36,1)",fill:"forwards"});
+sp.animate([{opacity:0},{opacity:1,offset:.3},{opacity:1,offset:.78},{opacity:0}],{duration:1050,delay:220,fill:"forwards"});
+setTimeout(function(){
+ p.animate([{backgroundColor:"#ffffff"},{backgroundColor:"rgba(255,255,255,0)"}],{duration:450,easing:"ease-out",fill:"forwards"});
+ var aOut=box.animate([{transform:TC,opacity:1},{transform:T0,opacity:1}],{duration:640,easing:"cubic-bezier(.22,1,.36,1)",fill:"forwards"});
+ aOut.onfinish=function(){p.remove();if(real)real.style.visibility=""};
+},1280);
 }</script>
 <script>(function(){var pend=false,checking=false;
 function busy(){try{if(typeof ov!="undefined"&&ov&&ov.classList.contains("on"))return true}catch(e){}var a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))}
