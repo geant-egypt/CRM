@@ -436,7 +436,7 @@ header .pgt.pgan{animation:none}
 <script>
 const D={
 ar:{app:"Géant",sub:"إدارة خدمة العملاء",user:"اسم المستخدم",pass:"كلمة المرور",login:"دخول",logout:"خروج",bad:"اسم المستخدم أو كلمة المرور غير صحيحة",demo:"",
-dash:"التحليلات",tk:"التذاكر",cu:"العملاء",perf:"أداء الفريق",newTk:"شكوى جديدة",newCu:"إضافة عميل",new:"جديدة",prog:"قيد التنفيذ",done:"تم الحل",hi:"عالية",mid:"متوسطة",lo:"منخفضة",
+dash:"التحليلات والتقارير",tk:"التذاكر",cu:"العملاء",perf:"أداء الفريق",newTk:"شكوى جديدة",newCu:"إضافة عميل",new:"جديدة",prog:"قيد التنفيذ",done:"تم الحل",hi:"عالية",mid:"متوسطة",lo:"منخفضة",
 late:"متأخرة (+2 يوم)",total:"إجمالي التذاكر",rate:"معدل الحل",ins:"ملخص تحليلي",trend:"آخر 7 أيام (أحمر: وارد، أخضر: تم حله)",dist:"توزيع الحالات",work:"حمل العمل على الفريق (المفتوحة)",prio:"التذاكر المفتوحة حسب الأولوية",recent:"آخر التذاكر",
 status:"الحالة",assignee:"المسؤول",priority:"الأولوية",notes:"الملاحظات",noNote:"لا توجد ملاحظات بعد",addNote:"ملاحظة جديدة",save:"حفظ التغييرات",close:"إغلاق",cancel:"إلغاء",create:"إضافة الشكوى",saveCu:"حفظ العميل",
 search:"ابحث بعنوان التذكرة أو اسم العميل",allS:"كل الحالات",allA:"كل الموظفين",noTk:"لا توجد تذاكر مطابقة. جرّب تغيير البحث أو أضف تذكرة جديدة.",noCu:"لا يوجد عملاء. أضف أول عميل.",
@@ -445,7 +445,7 @@ opened:"فُتحت",resolved:"تم حلها",open:"مفتوحة",avg:"متوسط
 i_rate:(r,t)=>`تم حل ${r}% من التذاكر (${t} تذكرة).`,i_late:n=>n?`يوجد ${n} تذكرة متأخرة وتحتاج تدخّل.`:"لا توجد تذاكر متأخرة.",i_hi:n=>n?`${n} تذكرة عالية الأولوية ما زالت مفتوحة.`:"لا توجد تذاكر عالية الأولوية مفتوحة.",i_top:(a,n)=>`أعلى حمل حالياً على ${a} (${n} تذكرة مفتوحة).`,i_best:(a,n)=>`الأكثر حلاً: ${a} (${n} تذكرة).`,
 fill:"اكتب عنوان المشكلة",fillN:"اكتب الاسم"},
 en:{app:"Géant",sub:"Customer Service Department",user:"Username",pass:"Password",login:"Sign in",logout:"Sign out",bad:"Wrong username or password",demo:"",
-dash:"Analytics",tk:"Tickets",cu:"Customers",perf:"Team performance",newTk:"New complaint",newCu:"Add customer",new:"New",prog:"In progress",done:"Resolved",hi:"High",mid:"Medium",lo:"Low",
+dash:"Analytics & Reports",tk:"Tickets",cu:"Customers",perf:"Team performance",newTk:"New complaint",newCu:"Add customer",new:"New",prog:"In progress",done:"Resolved",hi:"High",mid:"Medium",lo:"Low",
 late:"Overdue (2+ days)",total:"Total tickets",rate:"Resolution rate",ins:"Insights",trend:"Last 7 days (red: received, green: resolved)",dist:"Status split",work:"Team workload (open)",prio:"Open tickets by priority",recent:"Latest tickets",
 status:"Status",assignee:"Assigned to",priority:"Priority",notes:"Notes",noNote:"No notes yet",addNote:"New note",save:"Save changes",close:"Close",cancel:"Cancel",create:"Add complaint",saveCu:"Save customer",
 search:"Search by ticket title or customer name",allS:"All statuses",allA:"All agents",noTk:"No matching tickets. Change the search or add a new ticket.",noCu:"No customers yet. Add the first one.",
@@ -513,8 +513,8 @@ function render(){if(SBX&&!me){location.reload();return}
  }
  if(navUser!==me.u)navLoad();
  if(isCco())view="cu";
- if(view=="dash"&&me.r!="owner")view="tk";if(view=="mgv"&&(me.r=="agent"||isCco()))view="tk";if(view=="perf")view=me.r=="owner"?"dash":"tk";if(view=="rep"&&!can("rep"))view="tk";if((view=="bin"||view=="log")&&me.r!="owner")view="tk";if(view=="apr"&&me.r!="owner")view="tk";if(view=="rq"&&me.r=="owner")view="home";if(view=="usr"&&me.r!="owner")view="tk";if(view=="att"&&!attCan())view="home";
- const tabs=isCco()?[["cu","cu"]]:["home","dash","tk","att","short","cm","resv","ho","rq","tpl","cu"].map(k=>[k,k]).filter(t=>(t[0]!="dash"||me.r=="owner")&&(t[0]!="rq"||me.r!="owner")&&(t[0]!="att"||attCan()));if(!isCco()){if(can("rep"))tabs.push(["rep","rep"]);if(me.r!="agent")tabs.push(["mgv","mgv"]);if(me.r=="owner")tabs.push(["apr","apr"],["usr","usr"],["bin","bin"],["log","log"]);tabs.push(["svy","svy"],["sch","sch"]);if(me.r!="agent")tabs.push(["svr","svr"]);}
+ if(view=="rep"){view="dash";arSub="rep"}if(view=="dash"&&me.r!="owner"&&!can("rep"))view="tk";if(view=="mgv"&&(me.r=="agent"||isCco()))view="tk";if(view=="perf")view=me.r=="owner"?"dash":"tk";if((view=="bin"||view=="log")&&me.r!="owner")view="tk";if(view=="apr"&&me.r!="owner")view="tk";if(view=="rq"&&me.r=="owner")view="home";if(view=="usr"&&me.r!="owner")view="tk";if(view=="att"&&!attCan())view="home";
+ const tabs=isCco()?[["cu","cu"]]:["home","dash","tk","att","short","cm","resv","ho","rq","tpl","cu"].map(k=>[k,k]).filter(t=>(t[0]!="dash"||me.r=="owner"||can("rep"))&&(t[0]!="rq"||me.r!="owner")&&(t[0]!="att"||attCan()));if(!isCco()){if(me.r!="agent")tabs.push(["mgv","mgv"]);if(me.r=="owner")tabs.push(["apr","apr"],["usr","usr"],["bin","bin"],["log","log"]);tabs.push(["svy","svy"],["sch","sch"]);if(me.r!="agent")tabs.push(["svr","svr"]);}
  r.innerHTML=`<header><div class="hw"><div class="br"><button type="button" class="nvt${navPinned?" pin":""}" id="nvt" aria-label="${mgT("القائمة","Menu")}" aria-controls="snav" aria-expanded="${navOpen||navAnim}"><span class="nvb" aria-hidden="true"><i></i><i></i><i></i></span></button><span class="fg-logo hl"><img src="${LOGOH}" alt="Géant"></span></div><div class="top hb" style="direction:ltr">${lb}${isCco()?`<span class="me">${nm(me.u)}</span>`:`<button class="btn w s" id="pf" title="${TL("prof")}">${nm(me.u)}<span class="pfr"> (${L("role")[me.r]})</span> ✎${S.ue.some(q=>q.u==me.u)?" ⏳":""}</button>`}<button class="btn w s" id="sw">${mgT("تبديل المستخدم","Switch user")}</button><button class="btn w s" id="lo">${L("logout")}</button></div></div><div class="onl" id="onl"></div><h1 class="pgt" id="pgt">${TL(view)}</h1></header><div class="shell${navOpen||navAnim?"":" nvc"}"><nav id="snav" class="nv${me.r=='owner'?' nv2':''}"><input type="search" id="nvq" class="nv-q" placeholder="🔍 ${mgT("بحث في التابات...","Search tabs...")}" value="${esc(navQ)}" autocomplete="off">${tabs.map(t=>{const kq=esc(((X.ar[t[1]]||D.ar[t[1]]||"")+" "+(X.en[t[1]]||D.en[t[1]]||"")+" "+t[0]).toLowerCase());return LK[t[0]]?`<a data-q="${kq}" href="${LK[t[0]]}" target="_blank" rel="noopener">${TL(t[1])} ↗</a>`:`<button data-q="${kq}" data-v="${t[0]}" class="${view==t[0]?"on":""}">${TL(t[1])}${t[0]=="mgv"?mgBadge():""}${t[0]=="apr"&&S.ue.length+S.cl.length+tcN()+rqN()?" ("+(S.ue.length+S.cl.length+tcN()+rqN())+")":""}</button>`}).join("")}</nav><main id="app" dir="${lang=="ar"?"rtl":"ltr"}"></main></div>${bnav(tabs)}`;
   {const nv=r.querySelector(".shell .nv");if(nv)nv.scrollTop=window.__navY||0}
   {const sh=r.querySelector(".shell"),bt=$("nvt");if(bt){bt.onclick=navToggle;bt.ondblclick=navDbl}if(sh&&navAnim){navAnim=false;void sh.offsetWidth;sh.classList.add("nvc");if(bt)bt.setAttribute("aria-expanded","false")}}
@@ -522,12 +522,24 @@ function render(){if(SBX&&!me){location.reload();return}
  {const nq=$("nvq"),nv=$("snav");if(nq&&nv){const fl=()=>{const s=navQ.trim().toLowerCase();nv.querySelectorAll("[data-q]").forEach(el=>{el.style.display=!s||el.dataset.q.includes(s)?"":"none"})};nq.oninput=e=>{navQ=e.target.value;fl()};nq.onkeydown=e=>{if(e.key=="Enter"){const hit=[...nv.querySelectorAll("[data-q]")].find(el=>el.style.display!="none");if(hit){navQ="";hit.click()}}else if(e.key=="Escape"&&navQ){e.stopPropagation();navQ="";nq.value="";fl()}};fl()}}
  r.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{view=b.dataset.v;navQ="";if(navOpen&&!navPinned){navOpen=false;navAnim=true}render()});bindBN(tabs);
  const a=$("app");
- if(view=="home")home(a);else if(view=="dash")dash(a);else if(view=="tk")tks(a);else if(view=="cu")cus(a);else if(view=="rep")rep(a);else if(view=="cm")cmV(a);else if(view=="att")attV(a);else if(MOD[view])mod(a);else if(LK[view])ext(a);else if(view=="tpl")tplV(a);else if(view=="rq")rqV(a);else if(view=="apr")aprV(a);else if(view=="usr")usrV(a);else if(view=="bin")binV(a);else if(view=="log")logV(a);else if(view=="mgv")mgV(a);else perf(a);
+ if(view=="home")home(a);else if(view=="dash")arView(a);else if(view=="tk")tks(a);else if(view=="cu")cus(a);else if(view=="cm")cmV(a);else if(view=="att")attV(a);else if(MOD[view])mod(a);else if(LK[view])ext(a);else if(view=="tpl")tplV(a);else if(view=="rq")rqV(a);else if(view=="apr")aprV(a);else if(view=="usr")usrV(a);else if(view=="bin")binV(a);else if(view=="log")logV(a);else if(view=="mgv")mgV(a);else perf(a);
  a.querySelectorAll("[data-t]").forEach(e=>e.onclick=()=>tkOpen(e.dataset.t));
  a.querySelectorAll("[data-c]").forEach(e=>e.onclick=()=>cuView(e.dataset.c));
  if(S.un[me.u]){const k=S.un[me.u];a.insertAdjacentHTML("afterbegin",`<div class="box" style="border-inline-start:6px solid var(--${k=="ok"?"grn":"red"})"><div class="row" style="margin:0"><span>${TL(k=="ok"?"nOk":"nRej")}</span><button class="btn g s" id="nx">OK</button></div></div>`);$("nx").onclick=()=>{delete S.un[me.u];save();render()}}
 }
 const late=t=>t.s!="done"&&now-t.d>2*day,opn=l=>l.filter(t=>t.s!="done");
+let arSub="an";
+function arView(a){
+ if(arSub=="an"&&me.r!="owner")arSub="rep";
+ a.innerHTML=`<div class="row" style="margin-bottom:10px;gap:8px">
+  ${me.r=="owner"?`<button class="btn ${arSub=="an"?"":"g"}" id="ar_an">📊 ${mgT("التحليلات","Analytics")}</button>`:""}
+  ${can("rep")?`<button class="btn ${arSub=="rep"?"":"g"}" id="ar_rep">📈 ${mgT("التقارير","Reports")}</button>`:""}
+ </div><div id="ar_body"></div>`;
+ if($("ar_an"))$("ar_an").onclick=()=>{arSub="an";render()};
+ if($("ar_rep"))$("ar_rep").onclick=()=>{arSub="rep";render()};
+ const b=$("ar_body");
+ if(arSub=="rep")rep(b);else dash(b);
+}
 function dash(a){
  const l=mine().filter(dflt),n=k=>l.filter(t=>t.s==k).length,tot=l.length,dn=n("done"),rate=tot?Math.round(dn/tot*100):0,lt=l.filter(late).length;
  const days=[...Array(7)].map((_,i)=>{const s=new Date(now-(6-i)*day).setHours(0,0,0,0);return{s,c:l.filter(t=>t.d>=s&&t.d<s+day).length,r:l.filter(t=>t.r&&t.r>=s&&t.r<s+day).length}}),mx=Math.max(1,...days.map(d=>Math.max(d.c,d.r)));
@@ -797,7 +809,7 @@ function clk(){return new Date().toLocaleTimeString(typeof lang!=="undefined"&&l
 setInterval(function(){var e=document.getElementById("hclk");if(e)e.textContent=clk()},1000);
 
 const HUBI={att:"🕒",cm:"💵",dash:"📊",tk:"💬",short:"📦",svy:"📝",svr:"📋",resv:"💰",ho:"🔁",sch:"📅",rq:"📨",tpl:"📄",cu:"👥",rep:"📈",mgv:"✉️",perf:"🏆",apr:"✅",usr:"🔑",bin:"🗑️",log:"🧾"};
-function hubTabs(){const t=["dash","tk","att","short","cm","resv","ho","rq","tpl"].filter(k=>(k!="dash"||me.r=="owner")&&(k!="rq"||me.r!="owner")&&(k!="att"||attCan()));if(can("rep"))t.push("rep");if(me.r!="agent")t.push("mgv");if(me.r=="owner")t.push("apr","usr","bin","log");t.push("svy","sch");if(me.r!="agent")t.push("svr");return t}
+function hubTabs(){const t=["dash","tk","att","short","cm","resv","ho","rq","tpl"].filter(k=>(k!="dash"||me.r=="owner"||can("rep"))&&(k!="rq"||me.r!="owner")&&(k!="att"||attCan()));if(me.r!="agent")t.push("mgv");if(me.r=="owner")t.push("apr","usr","bin","log");t.push("svy","sch");if(me.r!="agent")t.push("svr");return t}
 function hubInfo(k){
  const ms=new Date(new Date().getFullYear(),new Date().getMonth(),1).getTime();
  if(k=="dash"){const l=mine().filter(dflt),dn=l.filter(t=>t.s=="done").length;return{n:(l.length?Math.round(dn/l.length*100):0)+"%",s:mgT("نسبة الإغلاق","Resolution rate"),x:l.filter(late).length?"⚠ "+l.filter(late).length+" "+mgT("متأخرة","late"):"",c:"grn"}}
@@ -863,7 +875,11 @@ const MOD={short:{f:[["branch","br"],["cust","cust"],["item","text"],["emp","tex
 resv:{f:[["cust","cust"],["product","text"],["qty","num"],["branch","br"],["due","dt"]],st:["res","rdy","del"],main:"product",shared:1},
 ho:{f:[["to","agent"],["branch","br"],["subject","text"],["det","area"],["due","dt"]],st:["pend","rcv"],main:"subject",shared:1}};
 Object.assign(X.ar,{cnp:"Name & Phone No. — اسم ورقم العميل",item:"What is the item Not Available? — ما هو المنتج الغير متوفر؟",emp:"Employee In charge — الموظف المسئول"});Object.assign(X.en,{cnp:"Name & Phone No. — اسم ورقم العميل",item:"What is the item Not Available? — ما هو المنتج الغير متوفر؟",emp:"Employee In charge — الموظف المسئول"});
-const dtf=v=>!v?"":String(v).length>10?fdt(new Date(v).getTime()):v;
+function dpSameDayStr(ms){const d=new Date(ms||Date.now());return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function dpDueMs(v,baseMs){if(!v)return null;const s=String(v).trim();
+ if(/^\d{2}:\d{2}$/.test(s)){const[hh,mm]=s.split(":").map(Number);const d=new Date(baseMs||Date.now());d.setHours(hh,mm,0,0);return d.getTime()}
+ const t=new Date(s).getTime();return isNaN(t)?null:t}
+const dtf=(v,baseMs)=>{if(!v)return"";const s=String(v).trim();if(/^\d{2}:\d{2}$/.test(s)){const ms=dpDueMs(s,baseMs);return (lang=="ar"?"نفس اليوم ":"Same day ")+(ms?new Date(ms).toLocaleTimeString(lang=="ar"?"ar-EG":"en-GB",{hour:"2-digit",minute:"2-digit"}):s)}return s.length>10?fdt(new Date(s).getTime()):s};
 const fv=(r,x)=>{const v=r.f[x[0]];return x[1]=="cust"?cu(v).name:x[1]=="agent"?nm(v):x[1]=="dt"?dtf(v):v};
 const dpIsClosed=r=>!!(r&&r.closed);
 function dpArcSave(it,delD,delBy){if(!it||it.closed)return;if(!S.dpDel)S.dpDel=[];const id=it.id;const rec=Object.assign({},JSON.parse(JSON.stringify(it)),{_delD:delD||Date.now(),_delBy:delBy||(me&&me.u)||""});const idx=S.dpDel.findIndex(x=>x&&x.id==id);if(idx>-1)S.dpDel[idx]=rec;else S.dpDel.push(rec)}
@@ -1038,7 +1054,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)pnCheck()}
 Object.assign(X.ar,{resv:"Deposit",feed:"الحالات المفتوحة",feedE:"لا توجد حالات مفتوحة",clCase:"Close case",clPend:"في انتظار موافقة المدير",clDue:"حان الموعد",clAsk:"هتقفل الحالة دي؟ هتتبعت للمدير للموافقة، وبعد الموافقة بتتمسح من عند الجميع.",clAskO:"هتقفل الحالة دي؟ هتتمسح نهائيًا من عند الجميع.",clYes:"تأكيد القفل",clReq:"طلبات قفل الحالات",clBy:"طلب القفل من",clNew:"طلب قفل جديد",clOpenA:"فتح الموافقات",overdue:"متأخرة",online:"أونلاين",noOnl:"لا أحد غيرك",dueL:"الموعد"});
 Object.assign(X.en,{resv:"Deposit",feed:"Open cases",feedE:"No open cases",clCase:"Close case",clPend:"Waiting for owner approval",clDue:"Time is up",clAsk:"Close this case? It goes to the owner for approval, then it is deleted for everyone.",clAskO:"Close this case? It will be deleted for everyone.",clYes:"Confirm close",clReq:"Case closing requests",clBy:"Requested by",clNew:"New close request",clOpenA:"Open approvals",overdue:"Overdue",online:"Online",noOnl:"No one else",dueL:"Due"});
 
-const caseAt=r=>{const v=r.f&&r.f.due;return v&&String(v).length>10?new Date(v).getTime():null};
+const caseAt=r=>{const v=r.f&&r.f.due;return v?dpDueMs(v,r.d):null};
 const caseIc={ho:"🔁",resv:"💰"};
 function caseFeed(a){const w=a.firstElementChild;if(!w)return;
  const o=[];["ho","resv"].forEach(k=>S.m[k].forEach(r=>{if(k=="resv"&&dpIsClosed(r))return;o.push({k,r,at:caseAt(r)})}));
@@ -1409,16 +1425,31 @@ function mForm(ed){
  if(view!="resv")return mForm0();
  dpNums();
  const r=(typeof ed=="number"||typeof ed=="string")?S.m.resv.find(x=>x.id==ed):null,c=r?cu(r.f.cust):{name:"",phone:""};
+ const baseMs=r?r.d:Date.now(),curDue=String((r&&r.f.due)||"").trim();
+ const initSame=/^\d{2}:\d{2}$/.test(curDue);
+ const initDt=initSame?"":(curDue||lcl(Math.ceil((baseMs+36e5)/36e5)*36e5));
+ const initTm=initSame?curDue:"";
  let items=r?dpItems(r).map(x=>({...x,u:x.u!=null?x.u:(x.q?Math.round(x.v/x.q*100)/100:x.v)})):[{p:"",q:1,u:"",v:""}];
  open(`<h2>${r?dpD("تعديل حجز","Edit deposit")+" #"+r.no:TL("resv")}</h2><div class="f" style="margin-top:10px">
 <label>${TL("cust")}<input id="d_c" value="${esc(r?c.name:"")}"></label>
 <label>${L("phone")}<input id="d_p" inputmode="tel" value="${esc(r?c.phone||"":"")}"></label>
 <label>${TL("branch")}${sel("d_br",[["",TL("pickB")],...BR.map(b=>[b,b])],r?r.f.branch:"")}</label>
-<label>${TL("dlvD")}<input id="d_due" type="datetime-local" value="${esc(r&&r.f.due||"")}"></label>
+<div>
+ <small style="color:var(--mut);display:block;margin-bottom:4px">${TL("dlvD")} *</small>
+ <div class="mgpk" style="margin:0 0 6px">
+  <label><input type="radio" name="d_dm" value="dt" ${initSame?"":"checked"}> ${dpD("تاريخ وساعة","Date & Time")}</label>
+  <label><input type="radio" name="d_dm" value="same" ${initSame?"checked":""}> ${dpD("نفس اليوم الساعة...","Same day at...")}</label>
+ </div>
+ <input id="d_due_dt" type="datetime-local" value="${esc(initDt)}" style="display:${initSame?"none":"block"}">
+ <input id="d_due_tm" type="time" value="${esc(initTm)}" style="display:${initSame?"block":"none"}">
+</div>
 <div><small style="color:var(--mut)">${dpD("المنتجات المحجوزة (الاسم / الكمية / السعر / القيمة)","Reserved items (name / qty / price / value)")}</small><div id="dpl" style="margin-top:6px"></div><button class="btn g s" type="button" id="d_add">+ ${dpD("إضافة منتج","Add item")}</button></div>
 <label>${TL("vpaid")}<input id="d_paid" type="number" min="0" value="${esc(r&&r.f.vpaid||"")}"></label>
 <div id="d_sum" style="font-size:15px"></div>
 <div class="row" style="margin:0"><button class="btn g" id="x">${L("cancel")}</button><button class="btn" id="sv">${L("save")}</button></div></div>`);
+ const syncDm=()=>{const same=(md.querySelector('input[name="d_dm"]:checked')||{}).value=="same";
+  $("d_due_dt").style.display=same?"none":"block";$("d_due_tm").style.display=same?"block":"none"};
+ md.querySelectorAll('input[name="d_dm"]').forEach(el=>el.onchange=syncDm);
  const calc=()=>{const it=dpRead(),t=it.reduce((s,x)=>s+x.v,0),p=+$("d_paid").value||0;document.querySelectorAll(".dpi").forEach((d,i)=>{d.querySelector(".iv").value=it[i].v||""});$("d_sum").innerHTML=`${dpD("الإجمالي","Total")}: <b>${dpFm(t)}</b> · ${dpD("المتبقي","Remaining")}: <b style="color:${t-p>0?"var(--red)":"var(--grn)"}">${dpFm(t-p)}</b>`};
  const draw=()=>{$("dpl").innerHTML=dpRows(items);calc()};draw();
  $("dpl").oninput=calc;$("d_paid").oninput=calc;
@@ -1427,11 +1458,14 @@ function mForm(ed){
  $("x").onclick=close;
  $("sv").onclick=()=>{
   const bad=id=>{$(id).focus();$(id).style.borderColor="var(--red)"};
+  const same=(md.querySelector('input[name="d_dm"]:checked')||{}).value=="same";
+  const dueVal=same?$("d_due_tm").value.trim():$("d_due_dt").value.trim();
+  const dueEl=same?"d_due_tm":"d_due_dt";
   const nmv=$("d_c").value.trim(),br=$("d_br").value,its=dpRead().filter(x=>x.p),t=its.reduce((s,x)=>s+x.v,0),p=+$("d_paid").value||0;
-  if(!nmv)return bad("d_c");if(!br)return bad("d_br");
+  if(!nmv)return bad("d_c");if(!br)return bad("d_br");if(!dueVal)return bad(dueEl);
   if(!its.length){const e=document.querySelector(".dpi .ip");if(e){e.focus();e.style.borderColor="var(--red)"}return}
   if(t>0&&p>t)return bad("d_paid");
-  const f={cust:getCust(nmv,$("d_p").value),product:its.map(x=>x.p).join("، "),qty:its.reduce((s,x)=>s+(x.q||0),0),branch:br,due:$("d_due").value,vtot:t,vpaid:p,vrem:t-p};
+  const f={cust:getCust(nmv,$("d_p").value),product:its.map(x=>x.p).join("، "),qty:its.reduce((s,x)=>s+(x.q||0),0),branch:br,due:dueVal,vtot:t,vpaid:p,vrem:t-p};
   if(r){r.f=Object.assign({},r.f,f);r.items=its;(r.ed=r.ed||[]).push({u:me.u,d:Date.now()});alog("edit",TL("resv")+" #"+r.no+" "+f.product)}
   else{S.m.resv.push({id:S.n++,no:dpNext(),ag:me.u,d:Date.now(),s:"res",f,items:its,notes:[],ed:[]});alog("new",TL("resv")+" "+f.product)}
   save();close();render()}}
@@ -1447,7 +1481,7 @@ function mView(id,delFlag){
  const dr=(k,v)=>`<div><small style="color:var(--mut)">${k}</small><div>${v||"—"}</div></div>`,td="padding:5px 8px;border:1px solid var(--bd,#ddd)";
  open(`<h2>#${r.no||""} ${esc(c.name)} ${isDel?`<span class="tag hi">${mgT("محذوف","Deleted")}</span>`:isCl?`<span class="tag cx">${TL("tcClosed")}</span>`:""}</h2><small style="color:var(--mut)">${nm(r.ag)} · ${fdt(r.d)}</small>
 <div class="f" style="margin-top:10px">
-${dr(L("phone"),esc(c.phone||"")+" "+cb(c.phone))}${dr(TL("branch"),esc(r.f.branch||""))}${dr(TL("dlvD"),esc(dtf(r.f.due)))}
+${dr(L("phone"),esc(c.phone||"")+" "+cb(c.phone))}${dr(TL("branch"),esc(r.f.branch||""))}${dr(TL("dlvD"),esc(dtf(r.f.due,r.d)))}
 <div><small style="color:var(--mut)">${dpD("المنتجات","Items")} (${it.length})</small><div class="scroll"><table style="width:100%;border-collapse:collapse;margin-top:4px"><tr><th style="${td}">${TL("product")}</th><th style="${td}">${dpD("الكمية","Qty")}</th><th style="${td}">${dpD("القيمة","Value")}</th></tr>${it.map(x=>`<tr><td style="${td}">${esc(x.p)}</td><td style="${td}">${dpFm(x.q)}</td><td style="${td}">${dpFm(x.v)}</td></tr>`).join("")}</table></div></div>
 ${dr(TL("vtot"),dpFm(tot))}${dr(TL("vpaid"),dpFm(paid))}<div><small style="color:var(--mut)">${TL("vrem")}</small><div style="font-weight:700;color:${rem>0?"var(--red)":"var(--grn)"}">${dpFm(rem)}</div></div>
 ${isCl&&r.closed?dr(TL("tcClosed"),fdt(r.closed)+(r.closedBy?" · "+nm(r.closedBy):"")):""}
@@ -2037,7 +2071,7 @@ function cmRepV(a){if(!S.m.cm)S.m.cm=[];
  if($("cmx"))$("cmx").onclick=()=>{cmq="";cmb=rbr;cmf=rf;cmt=rto;cmExport()}}
 
 /* one-time refresh of cached copies (old service worker / cache) when a new version is loaded */
-try{const MGV=window.__MGV="v32";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);
+try{const MGV=window.__MGV="v34";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);
  Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
  .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(()=>location.reload()).catch(()=>{})}}catch(e){}
 /* ===== v9: warn before closing the page while still signed in ===== */
