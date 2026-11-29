@@ -513,8 +513,8 @@ function render(){if(SBX&&!me){location.reload();return}
  }
  if(navUser!==me.u)navLoad();
  if(isCco())view="cu";
- if(view=="dash"&&me.r!="owner")view="tk";if(view=="mgv"&&(me.r=="agent"||isCco()))view="tk";if(view=="perf")view=me.r=="owner"?"dash":"tk";if(view=="rep"&&!can("rep"))view="tk";if((view=="bin"||view=="log")&&me.r!="owner")view="tk";if(view=="apr"&&me.r!="owner")view="tk";if(view=="rq"&&me.r=="owner")view="home";if(view=="usr"&&me.r!="owner")view="tk";
- const tabs=isCco()?[["cu","cu"]]:["home","dash","tk","short","cm","resv","ho","rq","tpl","cu"].map(k=>[k,k]).filter(t=>(t[0]!="dash"||me.r=="owner")&&(t[0]!="rq"||me.r!="owner"));if(!isCco()){if(can("rep"))tabs.push(["rep","rep"]);if(me.r!="agent")tabs.push(["mgv","mgv"]);if(me.r=="owner")tabs.push(["apr","apr"],["usr","usr"],["bin","bin"],["log","log"]);tabs.push(["svy","svy"],["sch","sch"]);if(me.r!="agent")tabs.push(["svr","svr"]);}
+ if(view=="dash"&&me.r!="owner")view="tk";if(view=="mgv"&&(me.r=="agent"||isCco()))view="tk";if(view=="perf")view=me.r=="owner"?"dash":"tk";if(view=="rep"&&!can("rep"))view="tk";if((view=="bin"||view=="log")&&me.r!="owner")view="tk";if(view=="apr"&&me.r!="owner")view="tk";if(view=="rq"&&me.r=="owner")view="home";if(view=="usr"&&me.r!="owner")view="tk";if(view=="att"&&!attCan())view="home";
+ const tabs=isCco()?[["cu","cu"]]:["home","dash","tk","att","short","cm","resv","ho","rq","tpl","cu"].map(k=>[k,k]).filter(t=>(t[0]!="dash"||me.r=="owner")&&(t[0]!="rq"||me.r!="owner")&&(t[0]!="att"||attCan()));if(!isCco()){if(can("rep"))tabs.push(["rep","rep"]);if(me.r!="agent")tabs.push(["mgv","mgv"]);if(me.r=="owner")tabs.push(["apr","apr"],["usr","usr"],["bin","bin"],["log","log"]);tabs.push(["svy","svy"],["sch","sch"]);if(me.r!="agent")tabs.push(["svr","svr"]);}
  r.innerHTML=`<header><div class="hw"><div class="br"><button type="button" class="nvt${navPinned?" pin":""}" id="nvt" aria-label="${mgT("القائمة","Menu")}" aria-controls="snav" aria-expanded="${navOpen||navAnim}"><span class="nvb" aria-hidden="true"><i></i><i></i><i></i></span></button><span class="fg-logo hl"><img src="${LOGOH}" alt="Géant"></span></div><div class="top hb" style="direction:ltr">${lb}${isCco()?`<span class="me">${nm(me.u)}</span>`:`<button class="btn w s" id="pf" title="${TL("prof")}">${nm(me.u)}<span class="pfr"> (${L("role")[me.r]})</span> ✎${S.ue.some(q=>q.u==me.u)?" ⏳":""}</button>`}<button class="btn w s" id="sw">${mgT("تبديل المستخدم","Switch user")}</button><button class="btn w s" id="lo">${L("logout")}</button></div></div><div class="onl" id="onl"></div><h1 class="pgt" id="pgt">${TL(view)}</h1></header><div class="shell${navOpen||navAnim?"":" nvc"}"><nav id="snav" class="nv${me.r=='owner'?' nv2':''}"><input type="search" id="nvq" class="nv-q" placeholder="🔍 ${mgT("بحث في التابات...","Search tabs...")}" value="${esc(navQ)}" autocomplete="off">${tabs.map(t=>{const kq=esc(((X.ar[t[1]]||D.ar[t[1]]||"")+" "+(X.en[t[1]]||D.en[t[1]]||"")+" "+t[0]).toLowerCase());return LK[t[0]]?`<a data-q="${kq}" href="${LK[t[0]]}" target="_blank" rel="noopener">${TL(t[1])} ↗</a>`:`<button data-q="${kq}" data-v="${t[0]}" class="${view==t[0]?"on":""}">${TL(t[1])}${t[0]=="mgv"?mgBadge():""}${t[0]=="apr"&&S.ue.length+S.cl.length+tcN()+rqN()?" ("+(S.ue.length+S.cl.length+tcN()+rqN())+")":""}</button>`}).join("")}</nav><main id="app" dir="${lang=="ar"?"rtl":"ltr"}"></main></div>${bnav(tabs)}`;
   {const nv=r.querySelector(".shell .nv");if(nv)nv.scrollTop=window.__navY||0}
   {const sh=r.querySelector(".shell"),bt=$("nvt");if(bt){bt.onclick=navToggle;bt.ondblclick=navDbl}if(sh&&navAnim){navAnim=false;void sh.offsetWidth;sh.classList.add("nvc");if(bt)bt.setAttribute("aria-expanded","false")}}
@@ -522,7 +522,7 @@ function render(){if(SBX&&!me){location.reload();return}
  {const nq=$("nvq"),nv=$("snav");if(nq&&nv){const fl=()=>{const s=navQ.trim().toLowerCase();nv.querySelectorAll("[data-q]").forEach(el=>{el.style.display=!s||el.dataset.q.includes(s)?"":"none"})};nq.oninput=e=>{navQ=e.target.value;fl()};nq.onkeydown=e=>{if(e.key=="Enter"){const hit=[...nv.querySelectorAll("[data-q]")].find(el=>el.style.display!="none");if(hit){navQ="";hit.click()}}else if(e.key=="Escape"&&navQ){e.stopPropagation();navQ="";nq.value="";fl()}};fl()}}
  r.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{view=b.dataset.v;navQ="";if(navOpen&&!navPinned){navOpen=false;navAnim=true}render()});bindBN(tabs);
  const a=$("app");
- if(view=="home")home(a);else if(view=="dash")dash(a);else if(view=="tk")tks(a);else if(view=="cu")cus(a);else if(view=="rep")rep(a);else if(view=="cm")cmV(a);else if(MOD[view])mod(a);else if(LK[view])ext(a);else if(view=="tpl")tplV(a);else if(view=="rq")rqV(a);else if(view=="apr")aprV(a);else if(view=="usr")usrV(a);else if(view=="bin")binV(a);else if(view=="log")logV(a);else if(view=="mgv")mgV(a);else perf(a);
+ if(view=="home")home(a);else if(view=="dash")dash(a);else if(view=="tk")tks(a);else if(view=="cu")cus(a);else if(view=="rep")rep(a);else if(view=="cm")cmV(a);else if(view=="att")attV(a);else if(MOD[view])mod(a);else if(LK[view])ext(a);else if(view=="tpl")tplV(a);else if(view=="rq")rqV(a);else if(view=="apr")aprV(a);else if(view=="usr")usrV(a);else if(view=="bin")binV(a);else if(view=="log")logV(a);else if(view=="mgv")mgV(a);else perf(a);
  a.querySelectorAll("[data-t]").forEach(e=>e.onclick=()=>tkOpen(e.dataset.t));
  a.querySelectorAll("[data-c]").forEach(e=>e.onclick=()=>cuView(e.dataset.c));
  if(S.un[me.u]){const k=S.un[me.u];a.insertAdjacentHTML("afterbegin",`<div class="box" style="border-inline-start:6px solid var(--${k=="ok"?"grn":"red"})"><div class="row" style="margin:0"><span>${TL(k=="ok"?"nOk":"nRej")}</span><button class="btn g s" id="nx">OK</button></div></div>`);$("nx").onclick=()=>{delete S.un[me.u];save();render()}}
@@ -796,13 +796,14 @@ function langMenu(){open(`<h2>${lang=="ar"?"اللغة":"Language"}</h2><div cla
 function clk(){return new Date().toLocaleTimeString(typeof lang!=="undefined"&&lang=="ar"?"ar-EG":"en-US",{hour:"numeric",minute:"2-digit",second:"2-digit",hour12:true})}
 setInterval(function(){var e=document.getElementById("hclk");if(e)e.textContent=clk()},1000);
 
-const HUBI={cm:"💵",dash:"📊",tk:"💬",short:"📦",svy:"📝",svr:"📋",resv:"💰",ho:"🔁",sch:"📅",rq:"📨",tpl:"📄",cu:"👥",rep:"📈",mgv:"✉️",perf:"🏆",apr:"✅",usr:"🔑",bin:"🗑️",log:"🧾"};
-function hubTabs(){const t=["dash","tk","short","cm","resv","ho","rq","tpl"].filter(k=>(k!="dash"||me.r=="owner")&&(k!="rq"||me.r!="owner"));if(can("rep"))t.push("rep");if(me.r!="agent")t.push("mgv");if(me.r=="owner")t.push("apr","usr","bin","log");t.push("svy","sch");if(me.r!="agent")t.push("svr");return t}
+const HUBI={att:"🕒",cm:"💵",dash:"📊",tk:"💬",short:"📦",svy:"📝",svr:"📋",resv:"💰",ho:"🔁",sch:"📅",rq:"📨",tpl:"📄",cu:"👥",rep:"📈",mgv:"✉️",perf:"🏆",apr:"✅",usr:"🔑",bin:"🗑️",log:"🧾"};
+function hubTabs(){const t=["dash","tk","att","short","cm","resv","ho","rq","tpl"].filter(k=>(k!="dash"||me.r=="owner")&&(k!="rq"||me.r!="owner")&&(k!="att"||attCan()));if(can("rep"))t.push("rep");if(me.r!="agent")t.push("mgv");if(me.r=="owner")t.push("apr","usr","bin","log");t.push("svy","sch");if(me.r!="agent")t.push("svr");return t}
 function hubInfo(k){
  const ms=new Date(new Date().getFullYear(),new Date().getMonth(),1).getTime();
  if(k=="dash"){const l=mine().filter(dflt),dn=l.filter(t=>t.s=="done").length;return{n:(l.length?Math.round(dn/l.length*100):0)+"%",s:mgT("نسبة الإغلاق","Resolution rate"),x:l.filter(late).length?"⚠ "+l.filter(late).length+" "+mgT("متأخرة","late"):"",c:"grn"}}
  if(k=="tk"){const my=S.t.filter(t=>t.ag==me.u&&t.s!="done").length,all=opn(S.t.filter(t=>!t.closed)).length,lt=mine().filter(late).length;return{n:my,s:TL("myOpen"),x:(sup()?mgT("إجمالي المفتوحة: ","All open: ")+all:"")+(lt?(sup()?" • ":"")+"⚠ "+lt+" "+mgT("متأخرة","late"):""),c:"red",act:1}}
  if(k=="short"){const n=S.m.short.filter(r=>r.s!="av").length;return{n,s:mgT("Missing item مفتوحة","Open missing items"),c:"amb"}}
+ if(k=="att"){const p=attPendCnt();return{n:p,s:mgT("أيام لم تُسجّل في الفترة","Unfilled days this cycle"),c:p?"amb":"grn"}}
  if(k=="cm"){const l=(S.m.cm||[]).filter(r=>r.f.date>=lcl(ms).slice(0,10));return{n:l.length,s:mgT("خطأ كاشير هذا الشهر","Cashier mistakes this month"),x:l.length?mgT("الإجمالي: ","Total: ")+l.reduce((s,r)=>s+(+r.f.amt||0),0).toLocaleString("en-US",{maximumFractionDigits:2}):"",c:"red"}}
  if(k=="resv"){return{n:S.m.resv.filter(r=>!dpIsClosed(r)).length,s:mgT("إيداعات جارية","Active deposits"),c:"grn"}}
  if(k=="ho"){return{n:S.m.ho.filter(r=>r.f.to==me.u&&r.s=="pend").length,s:TL("myHo"),c:"red"}}
@@ -1148,7 +1149,7 @@ Object.assign(X.en,{usr:"Users",addU:"Add user",uNm:"Name",uPw:"Password",uNeed:
 const FB_NAME="geant-cs-crm-default-rtdb";
 const FB_CAND=["https://"+FB_NAME+".firebaseio.com","https://"+FB_NAME+".europe-west1.firebasedatabase.app","https://"+FB_NAME+".asia-southeast1.firebasedatabase.app"];
 const DB={url:"",st:"conn",pres:{},last:{},wt:{},fl:{},first:true,pend:false,ren:false,R:{},es:null};
-const SP=["rq","c","t","m.short","m.resv","m.ho","m.cm","pn","ue","uo","un","cl","tn","n","nu","ud","bin","al","tp","dpDel"];
+const SP=["rq","c","t","m.short","m.resv","m.ho","m.cm","pn","ue","uo","un","cl","tn","n","nu","ud","bin","al","tp","dpDel","att"];
 const sget=p=>p.split(".").reduce((o,k)=>o==null?o:o[k],S);
 const sset=(p,v)=>{const a=p.split(".");let o=S;while(a.length>1)o=o[a.shift()];o[a[0]]=v};
 const skey=p=>p.replace(".","_");
@@ -2036,7 +2037,7 @@ function cmRepV(a){if(!S.m.cm)S.m.cm=[];
  if($("cmx"))$("cmx").onclick=()=>{cmq="";cmb=rbr;cmf=rf;cmt=rto;cmExport()}}
 
 /* one-time refresh of cached copies (old service worker / cache) when a new version is loaded */
-try{const MGV=window.__MGV="v26";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);
+try{const MGV=window.__MGV="v27";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);
  Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
  .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(()=>location.reload()).catch(()=>{})}}catch(e){}
 /* ===== v9: warn before closing the page while still signed in ===== */
@@ -2192,6 +2193,303 @@ const _cc4=caseCheck;
 caseCheck=function(){_cc4();if(!me)return;
  RQ().forEach(q=>{if(me.r=="owner"&&q.s=="pend"&&q.u!=me.u&&nfNew("rq:"+q.id+":"+me.u))rqToast("📨",mgT("طلب جديد من ","New request from ")+esc(nm(q.u)),q,1);
   else if(q.u==me.u&&q.s!="pend"&&q.by&&q.by!=me.u&&Date.now()-(q.dec||0)<2*day&&nfNew("rqd:"+q.id+":"+q.s+":"+me.u))rqToast(q.s=="ok"?"✅":"❌",q.s=="ok"?mgT("تمت الموافقة على طلبك","Your request was approved"):mgT("تم رفض طلبك","Your request was rejected"),q,0)})};
+
+/* ===== Attendance tab (16th -> 15th cycle, unfilled days stay until filled then hide, owner-only edit for filled days, password-encrypted XLSX export) ===== */
+const ATT_SUP=false;/* غيّرها لـ true لما تحب تفعّلها للسوبر فايزر */
+const ATT_PW="Meno01150560001.#";
+const attCan=()=>!!me&&(me.r=="owner"||(ATT_SUP&&me.r=="sup"));
+Object.assign(X.ar,{att:"الحضور والانصراف"});Object.assign(X.en,{att:"Attendance"});
+const ATT_ST=["Attend","Day Off","Absent","Vacation (Annual)","COMP","Attend on Official Holiday","Un paid","Marriage Vacation","Death Vacation","Official Holiday","Sick Leave","Early Leave ","Late Attend","Half Day"];
+const ATT_NOTES=["","Rehab","Triumph","HO"];
+const ATT_OFF_ST=["Day Off","Absent","Vacation (Annual)","COMP","Un paid","Marriage Vacation","Death Vacation","Official Holiday","Sick Leave"];
+let attOff=0,attShowFilled=false,attEmp="";
+function attDB(){if(!S.att||typeof S.att!="object")S.att={u:{}};if(!S.att.u)S.att.u={};return S.att}
+function attUser(u){const d=attDB().u;if(!d[u]){const def=u=="owner"?{code:"10349",name:"Moamen Bahaa El Din",sec:"Customer Service"}:{code:"",name:(U.find(x=>x.u==u)?.n?.en)||u,sec:"Customer Service"};d[u]={meta:def,days:{}}}if(!d[u].days)d[u].days={};if(!d[u].meta)d[u].meta={code:"",name:u,sec:"Customer Service"};return d[u]}
+function attPeriod(off){
+ const n=new Date();let y=n.getFullYear(),m=n.getMonth();
+ if(n.getDate()<16)m--;
+ m+=off;
+ const st=new Date(y,m,16),en=new Date(y,m+1,15),days=[];
+ for(let d=new Date(st);d<=en;d.setDate(d.getDate()+1)){
+  const yy=d.getFullYear(),mm=String(d.getMonth()+1).padStart(2,"0"),dd=String(d.getDate()).padStart(2,"0");
+  days.push({k:`${yy}-${mm}-${dd}`,d:new Date(d),disp:`${dd}/${mm}/${yy}`,wd:d.toLocaleDateString("en-US",{weekday:"long"})});
+ }
+ const f=x=>`${String(x.getDate()).padStart(2,"0")}-${String(x.getMonth()+1).padStart(2,"0")}-${x.getFullYear()}`;
+ return{st,en,days,label:`${f(st)} till ${f(en)}`};
+}
+function attTodayK(){const n=new Date();return`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,"0")}-${String(n.getDate()).padStart(2,"0")}`}
+function attHrs(ci,co){
+ if(!ci||!co)return"";
+ const p=s=>{const m=String(s).trim().match(/^(\d{1,2}):(\d{2})$/);return m?+m[1]*60+ +m[2]:null};
+ const a=p(ci),b=p(co);if(a==null||b==null)return"";
+ let diff=b-a;if(diff<0)diff+=1440;
+ return Math.round((diff/60)*100)/100;
+}
+function attPendCnt(){
+ if(!me)return 0;
+ const u=attUser(me.u),P=attPeriod(0),td=attTodayK();
+ return P.days.filter(x=>x.k<=td&&!(u.days[x.k]&&u.days[x.k].st)).length;
+}
+function attStats(P,rec){
+ const cnt={};ATT_ST.forEach(s=>cnt[s]=0);
+ let rehab=0,tri=0,totH=0;
+ P.days.forEach(x=>{const r=rec[x.k];if(!r||!r.st)return;
+  if(r.st in cnt)cnt[r.st]++;
+  if(r.note=="Rehab")rehab++;else if(r.note=="Triumph")tri++;
+  const h=attHrs(r.ci,r.co);if(typeof h=="number")totH+=h;
+ });
+ const half=cnt["Half Day"]*0.5;
+ const attTotal=cnt["Attend"]+cnt["Late Attend"]+cnt["Early Leave "]+cnt["Attend on Official Holiday"];
+ const vacTotal=cnt["Vacation (Annual)"]+half;
+ const totalDays=Object.values(cnt).reduce((a,b)=>a+b,0);
+ return{cnt,rehab,tri,totH:Math.round(totH*100)/100,attTotal,vacTotal,half,totalDays};
+}
+function attV(a){
+ if(!attEmp||me.r!="owner")attEmp=me.u;
+ const uObj=attUser(attEmp),P=attPeriod(attOff),td=attTodayK(),rec=uObj.days,st=attStats(P,rec);
+ const unfilled=P.days.filter(x=>!(rec[x.k]&&rec[x.k].st));
+ const filled=P.days.filter(x=>rec[x.k]&&rec[x.k].st);
+ const emps=me.r=="owner"?U.filter(x=>(x.r=="owner"||x.r=="sup")&&!x.off&&!isTU(x.u)):[me];
+ a.innerHTML=`
+ <div class="box">
+  <div class="row" style="margin:0 0 10px;align-items:center">
+   <button class="btn g s" id="at_prev">◀</button>
+   <b style="text-align:center;flex:2">📅 ${esc(P.label)}</b>
+   <button class="btn g s" id="at_next">▶</button>
+   ${me.r=="owner"?`<select id="at_emp" style="flex:1">${emps.map(x=>`<option value="${esc(x.u)}" ${attEmp==x.u?"selected":""}>${esc(nm(x.u))}</option>`).join("")}</select>`:""}
+   <button class="btn gr" id="at_xls">🔒 ${mgT("تحميل Excel مشفّر","Download Encrypted Excel")}</button>
+  </div>
+  <div class="row" style="margin:0;gap:8px">
+   <label style="font-size:12px;color:var(--mut)">${mgT("الكود","Code")}<input id="at_code" value="${esc(uObj.meta.code||"")}" ${me.r!="owner"&&uObj.meta.code?"readonly":""}></label>
+   <label style="font-size:12px;color:var(--mut)">${mgT("الاسم في الشيت","Sheet Name")}<input id="at_name" value="${esc(uObj.meta.name||"")}" ${me.r!="owner"&&uObj.meta.name?"readonly":""}></label>
+   <label style="font-size:12px;color:var(--mut)">${mgT("القسم","Section")}<input id="at_sec" value="${esc(uObj.meta.sec||"Customer Service")}" ${me.r!="owner"?"readonly":""}></label>
+   <button class="btn g s" id="at_msv" style="align-self:flex-end">${L("save")}</button>
+  </div>
+ </div>
+ <div class="stats">
+  <div class="st" style="--c:var(--grn)"><b>${st.attTotal}</b><span>Attend</span></div>
+  <div class="st" style="--c:var(--amb)"><b>${st.cnt["Day Off"]}</b><span>Day Off</span></div>
+  <div class="st" style="--c:var(--red)"><b>${st.rehab} / ${st.tri}</b><span>Rehab / Triumph</span></div>
+  <div class="st" style="--c:var(--grn)"><b>${st.totH}</b><span>Total Hours</span></div>
+  <div class="st"><b>${unfilled.filter(x=>x.k<=td).length}</b><span>${mgT("أيام متأخرة لم تُسجّل","Unfilled up to today")}</span></div>
+ </div>
+ <div class="box">
+  <h3>📝 ${mgT("الأيام اللي لسه متعملتش","Unfilled Days")} (${unfilled.length})</h3>
+  <p style="margin:0 0 10px;color:var(--mut);font-size:13px">${mgT("أي يوم بتسجّله بيختفي تلقائيًا من هنا.","Once a day is saved, it disappears from this list.")}</p>
+  <div id="at_pend">${unfilled.map(x=>{
+   const isDue=x.k<=td;
+   return`<div class="tk" data-ak="${x.k}" style="${isDue?"border-inline-start:5px solid var(--amb);padding-inline-start:8px":""}"><div class="t"><b>${x.disp}</b> <small style="display:inline;margin-inline-start:6px">${x.wd}</small>${isDue?` <span class="tag prog">${x.k==td?mgT("اليوم","Today"):mgT("مطلوب","Pending")}</span>`:""}</div><button class="btn s" data-af="${x.k}">+ ${mgT("تسجيل","Fill")}</button></div>`;
+  }).join("")||`<div class="empty">✅ ${mgT("كل أيام الفترة متسجلة بالكامل!","All days in this cycle are filled!")}</div>`}</div>
+ </div>
+ ${me.r=="owner"?`<div class="box">
+  <div class="row" style="margin:0 0 8px;align-items:center">
+   <h3 style="margin:0;flex:1">🔒 ${mgT("الأيام المسجلة (تعديل المدير فقط)","Filled Days (Owner Edit Only)")} (${filled.length})</h3>
+   <button class="btn g s" id="at_tog">${attShowFilled?mgT("إخفاء","Hide"):mgT("عرض للتعديل","Show to edit")}</button>
+  </div>
+  ${attShowFilled?`<div id="at_done">${filled.map(x=>{
+   const r=rec[x.k],h=attHrs(r.ci,r.co);
+   return`<div class="tk" data-ae="${x.k}"><div class="t"><b>${x.disp}</b> (${x.wd})<small>${esc(r.ci||"—")} → ${esc(r.co||"—")}${h!==""?" • "+h+"h":""} ${r.note?"• "+esc(r.note):""}</small></div><span class="tag ${r.st=="Attend"?"done":r.st=="Day Off"?"lo":"prog"}">${esc(r.st)}</span><button class="btn g s" data-ae="${x.k}">✎ ${mgT("تعديل","Edit")}</button></div>`;
+  }).join("")||`<div class="empty">—</div>`}</div>`:""}
+ </div>`:""}`;
+ $("at_prev").onclick=()=>{attOff--;render()};
+ $("at_next").onclick=()=>{attOff++;render()};
+ if($("at_emp"))$("at_emp").onchange=e=>{attEmp=e.target.value;render()};
+ $("at_msv").onclick=()=>{uObj.meta={code:$("at_code").value.trim(),name:$("at_name").value.trim(),sec:$("at_sec").value.trim()||"Customer Service"};save();mgToast("✅",mgT("تم حفظ البيانات","Saved"),"",[[mgT("تمام","OK"),()=>{}]])};
+ if($("at_tog"))$("at_tog").onclick=()=>{attShowFilled=!attShowFilled;render()};
+ $("at_xls").onclick=()=>attExport(P,uObj);
+ a.querySelectorAll("[data-af],[data-ak]").forEach(el=>el.onclick=ev=>{ev.stopPropagation();attModal(el.dataset.af||el.dataset.ak,false)});
+ a.querySelectorAll("[data-ae]").forEach(el=>el.onclick=ev=>{ev.stopPropagation();attModal(el.dataset.ae,true)});
+}
+function attModal(dk,isEdit){
+ const uObj=attUser(attEmp),r=uObj.days[dk]||{};
+ if(r.st&&me.r!="owner")return;
+ const d=new Date(dk+"T00:00:00"),disp=`${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth()+1).padStart(2,"0")}/${d.getFullYear()}`,wd=d.toLocaleDateString("en-US",{weekday:"long"});
+ open(`<h2>📅 ${disp} (${wd})</h2><div class="f" style="margin-top:10px">
+  <label>Status<select id="am_st">${[["","—"],...ATT_ST.map(s=>[s,s])].map(([k,t])=>`<option value="${esc(k)}" ${(r.st||"")==k?"selected":""}>${esc(t)}</option>`).join("")}</select></label>
+  <div class="row" style="margin:0">
+   <label>Check In<input id="am_ci" value="${esc(r.ci||"")}" placeholder="16:00 or off"></label>
+   <label>Check Out<input id="am_co" value="${esc(r.co||"")}" placeholder="01:00 or off"></label>
+  </div>
+  <label>Note / Branch<select id="am_nt">${ATT_NOTES.map(n=>`<option value="${esc(n)}" ${(r.note||"")==n?"selected":""}>${n||"—"}</option>`).join("")}</select></label>
+  <div id="am_hr" style="font-size:13px;color:var(--mut)"></div>
+  <div class="row" style="margin:6px 0 0"><button class="btn g" id="x">${L("cancel")}</button><button class="btn gr" id="sv">${L("save")}</button>${isEdit&&me.r=="owner"?`<button class="btn g dl" id="am_clr">${mgT("مسح اليوم","Clear day")}</button>`:""}</div>
+ </div>`);
+ const updH=()=>{const h=attHrs($("am_ci").value,$("am_co").value);$("am_hr").textContent=h!==""?("Total Hours: "+h):""};
+ $("am_st").onchange=()=>{
+  const v=$("am_st").value;
+  if(v=="Day Off"){if(!$("am_ci").value)$("am_ci").value="off";if(!$("am_co").value)$("am_co").value="off";$("am_nt").value=""}
+  else if(v=="COMP"){if(!$("am_ci").value)$("am_ci").value="Comp";if(!$("am_co").value)$("am_co").value="Comp";$("am_nt").value=""}
+  else if(v=="Attend"&&($("am_ci").value=="off"||$("am_ci").value=="Comp")){$("am_ci").value="";$("am_co").value=""}
+  updH();
+ };
+ $("am_ci").oninput=updH;$("am_co").oninput=updH;updH();
+ $("x").onclick=close;
+ if($("am_clr"))$("am_clr").onclick=()=>{if(me.r!="owner")return;delete uObj.days[dk];alog("edit","Attendance clear "+dk);save();close();render()};
+ $("sv").onclick=()=>{
+  const st=$("am_st").value;if(!st){$("am_st").focus();$("am_st").style.borderColor="var(--red)";return}
+  uObj.days[dk]={st,ci:$("am_ci").value.trim(),co:$("am_co").value.trim(),note:$("am_nt").value,by:me.u,at:Date.now()};
+  alog("edit","Attendance "+dk+" "+st);save();close();render();
+ };
+}
+
+/* ---- Build Attendance XLSX matching the screenshot layout ---- */
+const ATT_STY=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/><numFmt numFmtId="165" formatCode="hh:mm"/></numFmts><fonts count="7"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF000000"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="12"/><color rgb="FF000000"/><name val="Calibri"/></font><font><b/><sz val="12"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="9"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF4A86E8"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD9E8FB"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF333333"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFCC0000"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF38761D"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF000000"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF6AA84F"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FF000000"/></left><right style="thin"><color rgb="FF000000"/></right><top style="thin"><color rgb="FF000000"/></top><bottom style="thin"><color rgb="FF000000"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="15"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="1" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="164" fontId="0" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="3" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="165" fontId="0" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="4" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="2" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="2" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="5" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="6" fillId="7" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="1" fillId="8" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="1" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="1" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+function attTimeFrac(s){const m=String(s||"").trim().match(/^(\d{1,2}):(\d{2})$/);return m?(+m[1]*60+ +m[2])/1440:null}
+function attBuildXlsx(P,uObj){
+ const rec=uObj.days||{},meta=uObj.meta||{},st=attStats(P,rec),rows=[];
+ const shName=(meta.name||"Attendance").replace(/[\\\/\?\*\[\]:]/g,"").slice(0,31)||"Attendance";
+ const hdr=[meta.code||"",meta.name||"","Date","Section","Weekday","Check In","Check out","Total Hours","Status","note","","","","","",""];
+ rows.push(`<row r="1" ht="34" customHeight="1">${hdr.map((h,i)=>mgS(1,i,h,i<2?2:1)).join("")}</row>`);
+ const sumLabels=ATT_ST;
+ const N=Math.max(P.days.length,16);
+ for(let i=0;i<N;i++){
+  const rn=i+2,x=P.days[i],r=x?(rec[x.k]||{}):{},c=[];
+  if(x){
+   const ciF=attTimeFrac(r.ci),coF=attTimeFrac(r.co),h=attHrs(r.ci,r.co);
+   c.push(mgN(rn,2,mgSerial(x.d.getTime()),3));
+   c.push(mgS(rn,3,meta.sec||"Customer Service",4));
+   c.push(`<c r="E${rn}" s="4" t="str"><f>TEXT(C${rn},"dddd")</f><v>${mgXe(x.wd)}</v></c>`);
+   c.push(ciF!=null?mgN(rn,5,ciF,5):mgS(rn,5,r.ci||"",4));
+   c.push(coF!=null?mgN(rn,6,coF,5):mgS(rn,6,r.co||"",4));
+   c.push(h!==""?mgF(rn,7,`IFERROR(IF(OR(F${rn}="",G${rn}=""),"",MOD(G${rn}-F${rn},1)*24),"")`,h,4):`<c r="H${rn}" s="4" t="str"><f>IFERROR(IF(OR(F${rn}="",G${rn}=""),"",MOD(G${rn}-F${rn},1)*24),"")</f><v/></c>`);
+   c.push(mgS(rn,8,r.st||"",r.st=="Day Off"?6:4));
+   c.push(mgS(rn,9,r.note||"",r.note=="Triumph"?7:r.note=="Rehab"?8:4));
+  }
+  if(i<sumLabels.length){
+   const lbl=sumLabels[i];
+   c.push(mgS(rn,10,lbl,9));
+   let fml=`COUNTIF(I:I,K${rn})`,val=st.cnt[lbl]||0;
+   if(i==0){fml=`COUNTIF(I:I,K2)+L14+L13+L7`;val=st.attTotal}
+   else if(i==3){fml=`COUNTIF(I:I,K5)+M15`;val=st.vacTotal}
+   c.push(mgF(rn,11,fml,val,10));
+   if(i==13)c.push(mgF(rn,12,`L15*0.5`,st.half,10));
+  }else if(i==14){
+   c.push(mgS(rn,10,"ToTal",11),mgF(rn,11,`SUM(L2:L15)`,st.totalDays,10));
+  }else if(i==15){
+   c.push(mgS(rn,10,"ToTal Hours",11),mgF(rn,11,`SUM(H:H)`,st.totH,10));
+  }
+  if(rn==2){c.push(mgS(2,13,"Rehab",12),mgS(2,14,"Triumph",13))}
+  else if(rn==3){c.push(mgF(3,13,`COUNTIF($J:$J,N2)`,st.rehab,10),mgF(3,14,`COUNTIF($J:$J,O2)`,st.tri,10))}
+  else if(rn==5){c.push(mgS(5,13,"TOTAL H",12))}
+  else if(rn==6){c.push(mgF(6,13,`SUM(H:H)`,st.totH,10))}
+  rows.push(`<row r="${rn}" ht="20" customHeight="1">${c.join("")}</row>`);
+ }
+ const cols=[10,22,13,18,13,11,11,12,18,13,26,10,5,11,11];
+ const ws=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView tabSelected="1" workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="20"/><cols>${cols.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${rows.join("")}</sheetData><autoFilter ref="A1:O1"/></worksheet>`;
+ const R='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n',NS="http://schemas.openxmlformats.org/";
+ return mgZip([
+  ["[Content_Types].xml",R+`<Types xmlns="${NS}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
+  ["_rels/.rels",R+`<Relationships xmlns="${NS}package/2006/relationships"><Relationship Id="rId1" Type="${NS}officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+  ["xl/workbook.xml",R+`<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${NS}officeDocument/2006/relationships"><sheets><sheet name="${mgXe(shName)}" sheetId="1" r:id="rId1"/></sheets><calcPr fullCalcOnLoad="1"/></workbook>`],
+  ["xl/_rels/workbook.xml.rels",R+`<Relationships xmlns="${NS}package/2006/relationships"><Relationship Id="rId1" Type="${NS}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${NS}officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+  ["xl/styles.xml",ATT_STY],["xl/worksheets/sheet1.xml",ws]
+ ]);
+}
+
+/* ---- Pure WebCrypto ECMA-376 Agile Encryption + OLE2 CFBF wrapper for password-protected .xlsx ---- */
+async function attEncryptXlsx(plainU8,password){
+ const subtle=crypto.subtle;
+ const cat=(...a)=>{let n=0;a.forEach(x=>n+=x.length);const o=new Uint8Array(n);let p=0;a.forEach(x=>{o.set(x,p);p+=x.length});return o};
+ const b64=u=>{let s="";for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s)};
+ const u32le=v=>new Uint8Array([v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255]);
+ const sha512=async u=>new Uint8Array(await subtle.digest("SHA-512",u));
+ const aesEnc=async(keyBytes,iv,data)=>{
+  const padLen=16-(data.length%16),padded=padLen==16?data:cat(data,new Uint8Array(padLen));
+  const k=await subtle.importKey("raw",keyBytes,{name:"AES-CBC"},false,["encrypt"]);
+  const enc=new Uint8Array(await subtle.encrypt({name:"AES-CBC",iv},k,padded));
+  return enc.subarray(0,padded.length);
+ };
+ const hmac512=async(keyBytes,data)=>{
+  const k=await subtle.importKey("raw",keyBytes,{name:"HMAC",hash:"SHA-512"},false,["sign"]);
+  return new Uint8Array(await subtle.sign("HMAC",k,data));
+ };
+ const spin=100000;
+ const keyDataSalt=crypto.getRandomValues(new Uint8Array(16));
+ const pwSalt=crypto.getRandomValues(new Uint8Array(16));
+ const packageKey=crypto.getRandomValues(new Uint8Array(32));
+ const verifierInput=crypto.getRandomValues(new Uint8Array(16));
+ const hmacKey=crypto.getRandomValues(new Uint8Array(64));
+ const pwBytes=new Uint8Array(password.length*2);
+ for(let i=0;i<password.length;i++){const c=password.charCodeAt(i);pwBytes[i*2]=c&255;pwBytes[i*2+1]=(c>>>8)&255}
+ let h=await sha512(cat(pwSalt,pwBytes));
+ for(let i=0;i<spin;i++)h=await sha512(cat(u32le(i),h));
+ const derivePwKey=async blk=>(await sha512(cat(h,new Uint8Array(blk)))).subarray(0,32);
+ const kVerIn=await derivePwKey([0xfe,0xa7,0xd2,0x76,0x3b,0x4b,0x9e,0x79]);
+ const kVerVal=await derivePwKey([0xd7,0xaa,0x0f,0x6d,0x30,0x61,0x34,0x4e]);
+ const kKeyVal=await derivePwKey([0x14,0x6e,0x0b,0xe7,0xab,0xac,0xd0,0xd6]);
+ const encVerIn=await aesEnc(kVerIn,pwSalt,verifierInput);
+ const encVerVal=await aesEnc(kVerVal,pwSalt,await sha512(verifierInput));
+ const encKeyVal=await aesEnc(kKeyVal,pwSalt,packageKey);
+ const segs=[cat(u32le(plainU8.length),new Uint8Array(4))];
+ for(let i=0,seg=0;i<plainU8.length;i+=4096,seg++){
+  const chunk=plainU8.subarray(i,Math.min(i+4096,plainU8.length));
+  const iv=(await sha512(cat(keyDataSalt,u32le(seg)))).subarray(0,16);
+  segs.push(await aesEnc(packageKey,iv,chunk));
+ }
+ const encPkg=cat(...segs);
+ const ivHmacKey=(await sha512(cat(keyDataSalt,new Uint8Array([0x5f,0xb2,0xad,0x01,0x0c,0xb9,0xe1,0xf6])))).subarray(0,16);
+ const ivHmacVal=(await sha512(cat(keyDataSalt,new Uint8Array([0xa0,0x67,0x7f,0x02,0xb2,0x2c,0x84,0x33])))).subarray(0,16);
+ const encHmacKey=await aesEnc(packageKey,ivHmacKey,hmacKey);
+ const encHmacVal=await aesEnc(packageKey,ivHmacVal,await hmac512(hmacKey,encPkg));
+ let xml=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><encryption xmlns="http://schemas.microsoft.com/office/2006/encryption" xmlns:p="http://schemas.microsoft.com/office/2006/keyEncryptor/password" xmlns:c="http://schemas.microsoft.com/office/2006/keyEncryptor/certificate"><keyData saltSize="16" blockSize="16" keyBits="256" hashSize="64" cipherAlgorithm="AES" cipherChaining="ChainingModeCBC" hashAlgorithm="SHA512" saltValue="${b64(keyDataSalt)}"/><dataIntegrity encryptedHmacKey="${b64(encHmacKey)}" encryptedHmacValue="${b64(encHmacVal)}"/><keyEncryptors><keyEncryptor uri="http://schemas.microsoft.com/office/2006/keyEncryptor/password"><p:encryptedKey spinCount="${spin}" saltSize="16" blockSize="16" keyBits="256" hashSize="64" cipherAlgorithm="AES" cipherChaining="ChainingModeCBC" hashAlgorithm="SHA512" saltValue="${b64(pwSalt)}" encryptedVerifierHashInput="${b64(encVerIn)}" encryptedVerifierHashValue="${b64(encVerVal)}" encryptedKeyValue="${b64(encKeyVal)}"/></keyEncryptor></keyEncryptors></encryption>`;
+ while(xml.length<4096)xml+=" ";
+ const encInfo=cat(new Uint8Array([4,0,4,0,0x40,0,0,0]),new TextEncoder().encode(xml));
+ return attCfbf([["EncryptionInfo",encInfo],["EncryptedPackage",encPkg]]);
+}
+function attCfbf(streams){
+ const S=512,nS=u=>Math.ceil(u.length/S);
+ const s1=nS(streams[0][1]),s2=nS(streams[1][1]);
+ const totalData=1+s1+s2;/* dir(1) + stream0 + stream1 */
+ const fatSects=Math.ceil((totalData+1)/128);
+ const totalSects=fatSects+totalData;
+ const out=new Uint8Array((1+totalSects)*S),dv=new DataView(out.buffer);
+ /* Header */
+ [0xD0,0xCF,0x11,0xE0,0xA1,0xB1,0x1A,0xE1].forEach((b,i)=>out[i]=b);
+ dv.setUint16(24,0x003E,true);dv.setUint16(26,0x0003,true);dv.setUint16(28,0xFFFE,true);
+ dv.setUint16(30,9,true);dv.setUint16(32,6,true);
+ dv.setUint32(44,fatSects,true);
+ dv.setUint32(48,fatSects,true);/* first dir sector */
+ dv.setUint32(56,4096,true);/* mini stream cutoff */
+ dv.setUint32(60,0xFFFFFFFE,true);dv.setUint32(68,0xFFFFFFFE,true);
+ for(let i=0;i<109;i++)dv.setUint32(76+i*4,i<fatSects?i:0xFFFFFFFF,true);
+ /* FAT */
+ const fat=new Uint32Array(fatSects*128);fat.fill(0xFFFFFFFF);
+ for(let i=0;i<fatSects;i++)fat[i]=0xFFFFFFFD;
+ const dirSec=fatSects,st0Sec=dirSec+1,st1Sec=st0Sec+s1;
+ fat[dirSec]=0xFFFFFFFE;
+ for(let i=0;i<s1;i++)fat[st0Sec+i]=(i==s1-1)?0xFFFFFFFE:(st0Sec+i+1);
+ for(let i=0;i<s2;i++)fat[st1Sec+i]=(i==s2-1)?0xFFFFFFFE:(st1Sec+i+1);
+ new Uint8Array(out.buffer,S,fat.byteLength).set(new Uint8Array(fat.buffer));
+ /* Directory (3 entries: Root, EncryptionInfo, EncryptedPackage) */
+ const dOff=(1+dirSec)*S;
+ const wrDir=(idx,name,type,start,size,left,right,child)=>{
+  const o=dOff+idx*128;
+  for(let i=0;i<name.length;i++)dv.setUint16(o+i*2,name.charCodeAt(i),true);
+  dv.setUint16(o+64,(name.length+1)*2,true);
+  out[o+66]=type;out[o+67]=1;/* black */
+  dv.setUint32(o+68,left,true);dv.setUint32(o+72,right,true);dv.setUint32(o+76,child,true);
+  dv.setUint32(o+116,start,true);dv.setUint32(o+120,size,true);
+ };
+ wrDir(0,"Root Entry",5,0xFFFFFFFE,0,0xFFFFFFFF,0xFFFFFFFF,1);
+ wrDir(1,streams[0][0],2,st0Sec,streams[0][1].length,0xFFFFFFFF,2,0xFFFFFFFF);
+ wrDir(2,streams[1][0],2,st1Sec,streams[1][1].length,0xFFFFFFFF,0xFFFFFFFF,0xFFFFFFFF);
+ out.set(streams[0][1],(1+st0Sec)*S);
+ out.set(streams[1][1],(1+st1Sec)*S);
+ return out;
+}
+async function attExport(P,uObj){
+ if(!attCan())return;
+ const btn=$("at_xls");if(btn){btn.disabled=true;btn.textContent="⏳ ..."}
+ try{
+  const plain=attBuildXlsx(P,uObj);
+  const enc=await attEncryptXlsx(plain,ATT_PW);
+  const fn=`Attendance ${(uObj.meta.name||me.u).trim()} ${P.label}.xlsx`;
+  const u=URL.createObjectURL(new Blob([enc],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})),a=document.createElement("a");
+  a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);
+ }catch(e){console.error(e);mgToast("⚠️",mgT("تعذر إنشاء الملف","Could not build file"),String(e&&e.message||e),[[mgT("تمام","OK"),()=>{}]])}
+ finally{if(btn){btn.disabled=false;btn.textContent="🔒 "+mgT("تحميل Excel مشفّر","Download Encrypted Excel")}}
+}
+
 render();dbInit();sesRestore();
 </script>
 <script>(function(){function f(){var h=document.querySelector("header");document.documentElement.style.setProperty("--hh",(h?h.offsetHeight:0)+"px")}addEventListener("resize",f);new MutationObserver(f).observe(document.getElementById("root"),{childList:true,subtree:true});addEventListener("load",f);f()})()</script>
