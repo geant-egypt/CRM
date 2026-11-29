@@ -2071,7 +2071,7 @@ function cmRepV(a){if(!S.m.cm)S.m.cm=[];
  if($("cmx"))$("cmx").onclick=()=>{cmq="";cmb=rbr;cmf=rf;cmt=rto;cmExport()}}
 
 /* one-time refresh of cached copies (old service worker / cache) when a new version is loaded */
-try{const MGV=window.__MGV="v34";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);
+try{const MGV=window.__MGV="v35";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);
  Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
  .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(()=>location.reload()).catch(()=>{})}}catch(e){}
 /* ===== v9: warn before closing the page while still signed in ===== */
@@ -2525,7 +2525,7 @@ function attV(a){
    <button class="btn g s" id="at_next">▶</button>
    ${me.r=="owner"?`<select id="at_emp" style="flex:1">${emps.map(x=>`<option value="${esc(x.u)}" ${attEmp==x.u?"selected":""}>${esc(nm(x.u))}</option>`).join("")}</select>`:""}
    ${me.r=="owner"?`<button class="btn g" id="at_imp">⬆ ${mgT("رفع شيتات قديمة","Import Old Sheets")}</button>`:""}
-   <button class="btn gr" id="at_xls">🔒 ${mgT("تحميل Excel مشفّر","Download Encrypted Excel")}</button>
+   <button class="btn gr" id="at_xls">📊 ${mgT("تحميل Excel","Download Excel")}</button>
   </div>
   <div class="row" style="margin:0;gap:8px">
    <label style="font-size:12px;color:var(--mut)">${mgT("الكود","Code")}<input id="at_code" value="${esc(uObj.meta.code||"")}" ${me.r!="owner"&&uObj.meta.code?"readonly":""}></label>
@@ -2612,7 +2612,24 @@ function attV(a){
 
 function attModal(dk,isEdit){
  const uObj=attUser(attEmp),r=uObj.days[dk]||{};
- if(r.st&&me.r!="owner")return;
+ if(r.st&&me.r!="owner"){
+  if(!ATT_SUP)return;
+  const askPw=()=>{
+   open(`<h2>🔒 ${mgT("حماية تعديل يوم مسجّل","Edit Protection")}</h2>
+   <div class="f" style="margin-top:10px">
+    <label>${mgT("أدخل كلمة مرور التعديل","Enter edit password")}<input id="ap_pw" type="password" autocomplete="off"></label>
+    <div class="err" id="ap_er"></div>
+    <div class="row" style="margin:6px 0 0"><button class="btn g" id="x">${L("cancel")}</button><button class="btn gr" id="ap_ok">${L("confirm")||mgT("تأكيد","Confirm")}</button></div>
+   </div>`);
+   $("x").onclick=close;
+   const ch=()=>{if($("ap_pw").value===ATT_PW)attModalOpen(dk,isEdit,uObj,r);else $("ap_er").textContent=mgT("كلمة المرور غير صحيحة","Wrong password")};
+   $("ap_ok").onclick=ch;$("ap_pw").onkeydown=e=>{if(e.key=="Enter")ch()};
+  };
+  askPw();return;
+ }
+ attModalOpen(dk,isEdit,uObj,r);
+}
+function attModalOpen(dk,isEdit,uObj,r){
  const d=new Date(dk+"T00:00:00"),disp=`${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth()+1).padStart(2,"0")}/${d.getFullYear()}`,wd=d.toLocaleDateString("en-US",{weekday:"long"});
  const ATT_PRES=["Attend","Attend on Official Holiday","Early Leave ","Late Attend","Half Day"];
  const curNotes=String(r.note||"").split(/[,،]+/).map(s=>s.trim()).filter(Boolean);
@@ -2902,12 +2919,11 @@ async function attExport(P,uObj){
  const btn=$("at_xls");if(btn){btn.disabled=true;btn.textContent="⏳ ..."}
  try{
   const plain=attBuildXlsx(P,uObj);
-  const enc=await attEncryptXlsx(plain,ATT_PW);
   const fn=`Attendance ${(uObj.meta.name||me.u).trim()} ${P.label}.xlsx`;
-  const u=URL.createObjectURL(new Blob([enc],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})),a=document.createElement("a");
+  const u=URL.createObjectURL(new Blob([plain],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})),a=document.createElement("a");
   a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);
  }catch(e){console.error(e);mgToast("⚠️",mgT("تعذر إنشاء الملف","Could not build file"),String(e&&e.message||e),[[mgT("تمام","OK"),()=>{}]])}
- finally{if(btn){btn.disabled=false;btn.textContent="🔒 "+mgT("تحميل Excel مشفّر","Download Encrypted Excel")}}
+ finally{if(btn){btn.disabled=false;btn.textContent="📊 "+mgT("تحميل Excel","Download Excel")}}
 }
 
 
