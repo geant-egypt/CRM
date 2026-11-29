@@ -2677,7 +2677,7 @@ function attV(a){
    <div class="st" style="--c:var(--amb)"><b>${bal.annUsed}</b><span>${mgT("المستهلك (سنوي + نص يوم)","Used (Annual + Half Day)")}</span></div>
    <div class="st" style="--c:${bal.compBal<0?"var(--red)":"var(--grn)"}"><b>${bal.compBal}</b><span>COMP (+${bal.compEarned+bal.compAdj} / -${bal.compUsed})</span></div>
   </div>
-  ${attShowLog&&(uObj.bal.log||[]).length?(()=>{const cp=attCompPool(uObj,null);return`<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px">${[...uObj.bal.log].map((l,i)=>({l,i})).reverse().slice(0,25).map(({l,i})=>{const pid=l.id||("log:"+l.d+"_"+i),pi=l.tp=="comp"&&l.delta>0?cp.find(x=>x.id==pid):null,stB=pi?(pi.rem>0?` <span class="tag done">${mgT("متبقي","Rem")} ${pi.rem}/${pi.total}</span>`:` <span class="tag lo">${mgT("تم استخدامه","Used")}</span>`):"";return`<div style="font-size:13px;padding:3px 0;border-bottom:1px solid var(--line)"><b>${l.tp=="ann"?"Annual":"COMP"} ${l.delta>0?"+"+l.delta:l.delta}</b> • ${esc(l.rs)}${stB} <small style="color:var(--mut)">(${esc(nm(l.by))} • ${fdt(l.d)})</small></div>`}).join("")}</div>`})():""}
+  ${attShowLog&&(uObj.bal.log||[]).length?(()=>{const cp=attCompPool(uObj,null);return`<div class="atx" id="at_lw" style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px">${[...uObj.bal.log].map((l,i)=>({l,i})).reverse().slice(0,25).map(({l,i})=>{const pid=l.id||("log:"+l.d+"_"+i),pi=l.tp=="comp"&&l.delta>0?cp.find(x=>x.id==pid):null,stB=pi?(pi.rem>0?` <span class="tag done">${mgT("متبقي","Rem")} ${pi.rem}/${pi.total}</span>`:` <span class="tag lo">${mgT("تم استخدامه","Used")}</span>`):"";return`<div style="font-size:13px;padding:3px 0;border-bottom:1px solid var(--line)"><b>${l.tp=="ann"?"Annual":"COMP"} ${l.delta>0?"+"+l.delta:l.delta}</b> • ${esc(l.rs)}${stB} <small style="color:var(--mut)">(${esc(nm(l.by))} • ${fdt(l.d)})</small></div>`}).join("")}</div>`})():""}
  </div>
  <div class="stats">
   <div class="st" style="--c:var(--grn)"><b>${st.attTotal}</b><span>Attend</span></div>
@@ -2691,29 +2691,29 @@ function attV(a){
    <h3 style="margin:0;flex:1">📝 ${mgT("الأيام اللي لسه متعملتش","Unfilled Days")} (${unfilled.length})</h3>
    <button class="btn g s" id="at_ptog">${attShowPend?mgT("إخفاء","Hide"):mgT("عرض","Show")}</button>
   </div>
-  ${attShowPend?`<p style="margin:0 0 10px;color:var(--mut);font-size:13px">${mgT("أي يوم بتسجّله بيختفي تلقائيًا من هنا.","Once a day is saved, it disappears from this list.")}</p>
+  ${attShowPend?`<div class="atx" id="at_pw"><p style="margin:0 0 10px;color:var(--mut);font-size:13px">${mgT("أي يوم بتسجّله بيختفي تلقائيًا من هنا.","Once a day is saved, it disappears from this list.")}</p>
   <div id="at_pend">${unfilled.map(x=>{
    const isDue=x.k<=td;
    return`<div class="tk" data-ak="${x.k}" style="${isDue?"border-inline-start:5px solid var(--amb);padding-inline-start:8px":""}"><div class="t"><b>${x.disp}</b> <small style="display:inline;margin-inline-start:6px">${x.wd}</small>${isDue?` <span class="tag prog">${x.k==td?mgT("اليوم","Today"):mgT("مطلوب","Pending")}</span>`:""}</div><button class="btn s" data-af="${x.k}">+ ${mgT("تسجيل","Fill")}</button></div>`;
-  }).join("")||`<div class="empty">✅ ${mgT("كل أيام الفترة متسجلة بالكامل!","All days in this cycle are filled!")}</div>`}</div>`:""}
+  }).join("")||`<div class="empty">✅ ${mgT("كل أيام الفترة متسجلة بالكامل!","All days in this cycle are filled!")}</div>`}</div></div>`:""}
  </div>
  ${visConfs.length?`<div class="box">
   <div class="row" style="margin:0 0 8px;align-items:center">
    <h3 style="margin:0;flex:1">⏱ ${mgT("تأكيدات الانصراف المبكر والتأخير","Early Leave & Late Attend Confirmations")} (${pendConfs.length} ${mgT("معلّق","pending")} / ${visConfs.length})</h3>
    <button class="btn g s" id="at_ctog">${attShowConf||pendConfs.length?mgT("إخفاء","Hide"):mgT("عرض","Show")}</button>
   </div>
-  ${(attShowConf||pendConfs.length)?visConfs.slice(0,40).map(({u,dk,r})=>`<div class="tk cs">
+  ${(attShowConf||pendConfs.length)?`<div class="atx" id="at_cw">${visConfs.slice(0,40).map(({u,dk,r})=>`<div class="tk cs">
    <div class="t"><b>${esc(nm(u))}</b> • ${esc(r.st.trim())} (${dk})<small>${esc(r.ci||"—")} → ${esc(r.co||"—")} • ${mgT("الموافق","Approver")}: <b>${esc(nm(r.apv))}</b>${r.apvNote?" • "+esc(r.apvNote):""}${r.apvAt?" • "+fdt(r.apvAt):""}</small></div>
    ${r.apvSt=="ok"?`<span class="tag done">✅ ${mgT("مؤكّد","Confirmed")}</span>`:r.apvSt=="rej"?`<span class="tag hi">✕ ${mgT("مرفوض","Rejected")}</span>`:`<span class="tag prog">⏳ ${mgT("بانتظار التأكيد","Pending")}</span>`}
    ${r.apvSt=="pend"&&(r.apv==me.u||me.r=="owner")?`<button class="btn gr s" data-cf="${esc(u)}|${dk}|ok">✓ ${mgT("تأكيد","Confirm")}</button><button class="btn g s dl" data-cf="${esc(u)}|${dk}|rej">✕ ${mgT("رفض","Reject")}</button>`:""}
-  </div>`).join(""):""}
+  </div>`).join("")}</div>`:""}
  </div>`:""}
  ${me.r=="owner"?`<div class="box">
   <div class="row" style="margin:0 0 8px;align-items:center">
    <h3 style="margin:0;flex:1">🏥 ${mgT("أرشيف التقارير الطبية (للـ HR)","Medical Reports Archive (HR)")} (${allMeds.length})</h3>
    <button class="btn g s" id="at_mtog">${attShowMed?mgT("إخفاء","Hide"):mgT("عرض الأرشيف","Show archive")}</button>
   </div>
-  ${attShowMed?(allMeds.map(({u,dk,r})=>`<div class="tk cs"><div class="t"><b>${esc(nm(u))}</b> • ${dk}<small>${esc(r.med.name||"Medical Report")} • ${fdt(r.med.d||r.at)}</small></div><button class="btn gr s" data-vm="${esc(u)}|${dk}">👁 ${mgT("عرض / تحميل","View / Download")}</button></div>`).join("")||`<div class="empty">—</div>`):""}
+  ${attShowMed?`<div class="atx" id="at_mw">${(allMeds.map(({u,dk,r})=>`<div class="tk cs"><div class="t"><b>${esc(nm(u))}</b> • ${dk}<small>${esc(r.med.name||"Medical Report")} • ${fdt(r.med.d||r.at)}</small></div><button class="btn gr s" data-vm="${esc(u)}|${dk}">👁 ${mgT("عرض / تحميل","View / Download")}</button></div>`).join("")||`<div class="empty">—</div>`)}</div>`:""}
  </div>
  <div class="box">
   <div class="row" style="margin:0 0 8px;align-items:center">
@@ -2735,11 +2735,11 @@ function attV(a){
  if($("at_emp"))$("at_emp").onchange=e=>{attEmp=e.target.value;render()};
  $("at_msv").onclick=()=>{uObj.meta={code:$("at_code").value.trim(),name:$("at_name").value.trim(),sec:$("at_sec").value.trim()||"Customer Service"};save();mgToast("✅",mgT("تم حفظ البيانات","Saved"),"",[[mgT("تمام","OK"),()=>{}]])};
  if($("at_adj"))$("at_adj").onclick=()=>attAdjModal(attEmp,bal.Y);
- if($("at_blg"))$("at_blg").onclick=()=>{attShowLog=!attShowLog;render()};
- if($("at_ptog"))$("at_ptog").onclick=()=>{attShowPend=!attShowPend;render()};
- if($("at_tog"))$("at_tog").onclick=()=>{attShowFilled=!attShowFilled;render()};
- if($("at_mtog"))$("at_mtog").onclick=()=>{attShowMed=!attShowMed;render()};
- if($("at_ctog"))$("at_ctog").onclick=()=>{attShowConf=!attShowConf;render()};
+ if($("at_blg"))$("at_blg").onclick=()=>attTog("at_lw",()=>{attShowLog=!attShowLog},()=>attShowLog&&(uObj.bal.log||[]).length);
+ if($("at_ptog"))$("at_ptog").onclick=()=>attTog("at_pw",()=>{attShowPend=!attShowPend},()=>attShowPend);
+ if($("at_tog"))$("at_tog").onclick=()=>attTog("at_done",()=>{attShowFilled=!attShowFilled},()=>attShowFilled);
+ if($("at_mtog"))$("at_mtog").onclick=()=>attTog("at_mw",()=>{attShowMed=!attShowMed},()=>attShowMed);
+ if($("at_ctog"))$("at_ctog").onclick=()=>attTog("at_cw",()=>{attShowConf=!attShowConf},()=>attShowConf||pendConfs.length);
  if($("at_imp"))$("at_imp").onclick=()=>attImport(uObj);
  $("at_xls").onclick=()=>attExport(P,uObj);
  a.querySelectorAll("[data-alak]").forEach(b=>b.onclick=()=>{const[id,act]=b.dataset.alak.split(":");attAlertAct(id,act)});
@@ -2749,6 +2749,24 @@ function attV(a){
  a.querySelectorAll("[data-ae]").forEach(el=>el.onclick=ev=>{ev.stopPropagation();if(ev.target.closest("[data-vm]"))return;attModal(el.dataset.ae,true)});
 }
 
+/* Attendance: animated show/hide that keeps the scroll position (no jump to top) */
+function attTog(id,flip,will){
+ const y=window.scrollY,el=document.getElementById(id),rm=window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches;
+ flip();const show=!!will();
+ const back=()=>{try{window.scrollTo({top:y,behavior:"instant"})}catch(e){window.scrollTo(0,y)}};
+ if(el&&!show&&!rm){
+  el.style.overflow="hidden";el.style.height=el.offsetHeight+"px";void el.offsetHeight;
+  el.style.transition="height .26s ease,opacity .2s ease";el.style.height="0px";el.style.opacity="0";
+  setTimeout(()=>{render();back()},270);return;
+ }
+ render();back();
+ const n=document.getElementById(id);
+ if(n&&!el&&show&&!rm){
+  const h=n.scrollHeight;n.style.overflow="hidden";n.style.height="0px";n.style.opacity="0";void n.offsetHeight;
+  n.style.transition="height .3s ease,opacity .25s ease";n.style.height=h+"px";n.style.opacity="1";
+  setTimeout(()=>{n.style.height="";n.style.overflow="";n.style.opacity="";n.style.transition=""},320);
+ }
+}
 function attModal(dk,isEdit){
  const uObj=attUser(attEmp),r=uObj.days[dk]||{};
  if(r.st&&me.r!="owner"){
