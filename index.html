@@ -456,6 +456,58 @@ header .pgt.pgan{animation:none}
  .mgpk{display:flex;flex-wrap:wrap;gap:6px}
  select{max-width:100%}
 }
+
+/* ===== Messages: new message / task form ===== */
+.mgform{animation:mgUp .45s cubic-bezier(.2,.8,.2,1) both}
+@keyframes mgUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes mgPop{0%{transform:scale(.6)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes mgChip{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}
+.mgsub{display:flex;align-items:center;justify-content:space-between;margin:12px 0 8px;font-size:12.5px;font-weight:700;letter-spacing:.3px;color:var(--mut);text-transform:uppercase}
+.mgsub em{font-style:normal;color:var(--grn);font-weight:700;text-transform:none}
+.mgchips{display:flex;flex-wrap:wrap;gap:8px}
+.mgchip,.mgseg label{position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mgchip input,.mgseg input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.mgchip{animation:mgChip .38s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*45ms)}
+.mgchip>span{display:inline-flex;align-items:center;gap:8px;padding:5px 14px 5px 5px;border-radius:99px;border:1.5px solid var(--line);background:color-mix(in srgb,var(--card) 70%,#000);transition:transform .18s ease,background .2s,border-color .2s,box-shadow .2s,color .2s;user-select:none}
+.mgchip:hover>span{transform:translateY(-2px);border-color:var(--red)}
+.mgchip:active>span{transform:scale(.96)}
+.mgchip b{font-size:13.5px;font-weight:700;line-height:1.2}
+.mgchip small{font-size:11px;color:var(--mut);padding:1px 8px;border-radius:99px;background:#ffffff12;transition:background .2s,color .2s}
+.mgav{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:800 13px/1 Cairo,Tahoma,sans-serif;font-style:normal;background:#ffffff14;color:var(--ink);transition:background .2s,color .2s}
+.mgchip input:checked+span{background:linear-gradient(135deg,var(--red),var(--red2));border-color:transparent;color:#fff;box-shadow:0 6px 16px #d7202c55}
+.mgchip input:checked+span small{background:#ffffff2b;color:#fff}
+.mgchip input:checked+span .mgav{background:#fff;color:var(--red);animation:mgPop .35s ease}
+.mgchip.all input:checked+span{background:linear-gradient(135deg,#3fa530,var(--grn));box-shadow:0 6px 16px #2f8a2255}
+.mgchip.all input:checked+span .mgav{color:var(--grn)}
+.mgchip input:focus-visible+span,.mgseg input:focus-visible+span{outline:2px solid var(--grn);outline-offset:2px}
+.mgseg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mgseg label span{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;padding:10px 14px;border-radius:16px;border:1.5px solid var(--line);background:color-mix(in srgb,var(--card) 70%,#000);transition:transform .18s ease,border-color .2s,background .2s,box-shadow .2s}
+.mgseg label span i{grid-row:1/3;font-style:normal;font-size:22px;transition:transform .3s}
+.mgseg label span b{font-size:14px;line-height:1.2}
+.mgseg label span small{font-size:11.5px;color:var(--mut)}
+.mgseg label:hover span{transform:translateY(-2px)}
+.mgseg input:checked+span{border-color:var(--grn);background:linear-gradient(135deg,#2f8a2226,#2f8a2208);box-shadow:0 6px 16px #2f8a2230}
+.mgseg input:checked+span i{animation:mgPop .4s ease}
+.mgform .mgta{margin-top:14px;min-height:110px;padding:12px 14px;border-radius:18px;border:1.5px solid var(--line);background:color-mix(in srgb,var(--card) 60%,#000);line-height:1.6;resize:none;transition:border-color .2s,box-shadow .2s}
+.mgform .mgta:focus{outline:0;border-color:var(--grn);box-shadow:0 0 0 4px #2f8a2226}
+.mgfoot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;flex-wrap:wrap}
+.mgfoot .err{flex:1;min-width:140px;min-height:0;margin:0}
+.mgsend{display:inline-flex;align-items:center;gap:8px;padding:9px 26px;font-weight:700;font-size:15px;background:linear-gradient(135deg,#3fa530,var(--grn));box-shadow:0 8px 20px #2f8a2255;transition:transform .15s ease,box-shadow .2s;overflow:hidden}
+.mgsend:hover{transform:translateY(-2px);box-shadow:0 12px 24px #2f8a2266}
+.mgsend:active{transform:scale(.96)}
+.mgsend svg{transition:transform .25s}
+.mgsend:hover svg{transform:translate(2px,-2px)}
+.mgsend.fly svg{animation:mgFly .6s ease}
+@keyframes mgFly{0%{transform:none;opacity:1}55%{transform:translate(26px,-22px) scale(.7);opacity:0}56%{transform:translate(-26px,22px) scale(.7);opacity:0}100%{transform:none;opacity:1}}
+html[dir=rtl] .mgchip>span{padding:5px 5px 5px 14px}
+@media(max-width:640px){
+ .mgchips{gap:6px}
+ .mgchip b{font-size:13px}
+ .mgseg{gap:8px}
+ .mgseg label span{padding:9px 10px}
+ .mgsend{width:100%;justify-content:center}
+}
+@media(prefers-reduced-motion:reduce){.mgform,.mgchip,.mgav,.mgseg i,.mgsend svg{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -1649,20 +1701,29 @@ function mgSend(){const x=$("mgx").value.trim(),k=(document.querySelector('input
  document.querySelectorAll("#mgto input[data-u]:checked").forEach(c=>to[c.dataset.u]=1);
  if(!Object.keys(to).length){er.textContent=mgT("اختار حد تبعتله","Choose who to send to");return}
  if(!x){er.textContent=mgT("اكتب الرسالة","Write the message");$("mgx").focus();return}
- const tot=U.filter(a=>a.u!=me.u&&!a.off&&!isTU(a.u)).length,id=Date.now().toString(36)+Math.random().toString(36).slice(2,6),
+ const tot=U.filter(a=>a.u!=me.u&&!a.off&&!isTU(a.u)&&a.r!="cco").length,id=Date.now().toString(36)+Math.random().toString(36).slice(2,6),
   m={id,f:me.u,k,x,d:Date.now(),to};if(Object.keys(to).length==tot)m.all=1;
  er.textContent="...";MG.d[id]=m;
  fetch(DB.url+"/d/mg/"+id+".json",{method:"PUT",body:JSON.stringify(m)}).then(r=>{if(!r.ok)throw 0;er.textContent="";$("mgx").value="";
-   document.querySelectorAll("#mgto input").forEach(c=>c.checked=false);mgPaint()})
+   document.querySelectorAll("#mgto input").forEach(c=>c.checked=false);try{window.mgUpd&&window.mgUpd()}catch(e){}mgPaint()})
   .catch(()=>{delete MG.d[id];er.textContent=mgT("ماتبعتتش — اتأكد من الاتصال","Not sent — check your connection");mgPaint()})}
-function mgV(a){const us=me.r=="owner"?U.filter(x=>x.u!=me.u&&!x.off&&!isTU(x.u)):[me];
- a.innerHTML=`<div class="box"><h3>${mgT("رسالة / تاسك جديد","New message / task")}</h3>
- <div class="mgpk" id="mgto"><label><input type="checkbox" id="mgall"> <b>${mgT("كل الفريق","All team")}</b></label>${us.map(x=>`<label><input type="checkbox" data-u="${esc(x.u)}"> ${esc(nm(x.u))} <small style="color:var(--mut)">(${L("role")[x.r]})</small></label>`).join("")}</div>
- <div class="mgpk"><label><input type="radio" name="mgk" value="m" checked> 💬 ${mgT("رسالة (قراءة بس)","Message (read only)")}</label><label><input type="radio" name="mgk" value="t"> 📌 ${mgT("تاسك (لازم يرد بـ تم)","Task (must reply Done)")}</label></div>
+function mgV(a){const us=me.r=="owner"?U.filter(x=>x.u!=me.u&&!x.off&&!isTU(x.u)&&x.r!="cco"):[me];
+ a.innerHTML=`<div class="box mgform"><h3>${mgT("رسالة / تاسك جديد","New message / task")}</h3>
+ <div class="mgsub"><span>${mgT("إلى مين؟","Send to")}</span><em id="mgcnt"></em></div>
+ <div class="mgchips" id="mgto"><label class="mgchip all" style="--i:0"><input type="checkbox" id="mgall"><span><i class="mgav">★</i><b>${mgT("كل الفريق","All team")}</b></span></label>${us.map((x,n)=>`<label class="mgchip" style="--i:${n+1}"><input type="checkbox" data-u="${esc(x.u)}"><span><i class="mgav">${esc([...String(nm(x.u)).trim()][0]||"?").toUpperCase()}</i><b>${esc(nm(x.u))}</b><small>${L("role")[x.r]}</small></span></label>`).join("")}</div>
+ <div class="mgsub"><span>${mgT("النوع","Type")}</span></div>
+ <div class="mgseg"><label><input type="radio" name="mgk" value="m" checked><span><i>💬</i><b>${mgT("رسالة","Message")}</b><small>${mgT("قراءة بس","Read only")}</small></span></label><label><input type="radio" name="mgk" value="t"><span><i>📌</i><b>${mgT("تاسك","Task")}</b><small>${mgT("لازم يرد بـ تم","Must reply Done")}</small></span></label></div>
  <textarea id="mgx" class="mgta" rows="3" placeholder="${mgT("اكتب هنا...","Type here...")}"></textarea>
- <div class="err" id="mger"></div><div class="row" style="margin:8px 0 0"><button class="btn gr" id="mgs">${mgT("إرسال","Send")}</button></div></div>
- <div id="mglist"></div>${me.r=="owner"?`<div id="mgrep"></div>`:""}`;
+ <div class="mgfoot"><div class="err" id="mger"></div><button class="btn gr mgsend" id="mgs"><span>${mgT("إرسال","Send")}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg></button></div></div>
+  <div id="mglist"></div>${me.r=="owner"?`<div id="mgrep"></div>`:""}`;
  $("mgall").onchange=e=>document.querySelectorAll("#mgto input[data-u]").forEach(c=>c.checked=e.target.checked);
+ window.mgUpd=()=>{const n=document.querySelectorAll("#mgto input[data-u]:checked").length,t=document.querySelectorAll("#mgto input[data-u]").length,c=$("mgcnt"),al=$("mgall"),tx=$("mgx");
+  if(c)c.textContent=n?mgT(n+" مختار",n+" selected"):"";
+  if(al)al.checked=!!t&&n==t;
+  if(tx&&!tx.value)tx.style.height=""};
+ $("mgto").addEventListener("change",e=>{if(e.target&&e.target.id=="mgall")e.target.checked=e.target.checked;window.mgUpd()});
+ $("mgx").addEventListener("input",function(){this.style.height="auto";this.style.height=Math.min(this.scrollHeight,260)+"px"});
+ $("mgs").addEventListener("click",function(){const b=this;b.classList.remove("fly");void b.offsetWidth;b.classList.add("fly");setTimeout(()=>b.classList.remove("fly"),700)});
  $("mgs").onclick=mgSend;mgPaint();if(me.r=="owner")mgSeenLoad(mgPaint)}
 function mgPaint(){const A=$("mglist");if(!A||!me)return;const n=Date.now();
  const all=Object.values(MG.d||{}).filter(m=>m&&m.id&&m.f&&m.to);
@@ -2116,7 +2177,7 @@ function showUpdateSplash(){
   document.body.appendChild(p);
  }catch(e){}
 }
-try{const MGV=window.__MGV="v50";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v51";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
