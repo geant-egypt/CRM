@@ -2037,7 +2037,7 @@ function cmRepV(a){if(!S.m.cm)S.m.cm=[];
  if($("cmx"))$("cmx").onclick=()=>{cmq="";cmb=rbr;cmf=rf;cmt=rto;cmExport()}}
 
 /* one-time refresh of cached copies (old service worker / cache) when a new version is loaded */
-try{const MGV=window.__MGV="v29";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);
+try{const MGV=window.__MGV="v31";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);
  Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
  .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(()=>location.reload()).catch(()=>{})}}catch(e){}
 /* ===== v9: warn before closing the page while still signed in ===== */
@@ -2411,11 +2411,11 @@ caseCheck=function(){_attCaseCheck();attCheck()};
 function attAdjModal(empU){
  if(!me||!sup())return;
  const uObj=attUser(empU),bal=attCalcBal(empU,new Date().getFullYear());
- open(`<h2>⚖️ ${mgT("تعديل الرصيد (سنوي / COMP)","Adjust Balance (Annual / COMP)")} — ${esc(nm(empU))}</h2>
+ open(`<h2>⚖️ ${me.r=="owner"?mgT("تعديل الرصيد (سنوي / COMP)","Adjust Balance (Annual / COMP)"):mgT("تعديل رصيد COMP","Adjust COMP Balance")} — ${esc(nm(empU))}</h2>
   <div class="f" style="margin-top:10px">
    ${me.r=="owner"?`<label>${mgT("خطة الرصيد السنوي","Annual Leave Plan")}<select id="ab_pl"><option value="21" ${bal.plan==21?"selected":""}>21 ${mgT("يوم / سنة (1.75/شهر)","days/yr (1.75/mo)")}</option><option value="30" ${bal.plan==30?"selected":""}>30 ${mgT("يوم / سنة (2.5/شهر)","days/yr (2.5/mo)")}</option></select></label>`:""}
    <div class="row" style="margin:0">
-    <label>${mgT("النوع","Type")}<select id="ab_tp"><option value="ann">${mgT("رصيد سنوي (Annual)","Annual Leave")}</option><option value="comp">COMP</option></select></label>
+    <label>${mgT("النوع","Type")}<select id="ab_tp">${me.r=="owner"?`<option value="ann">${mgT("رصيد سنوي (Annual)","Annual Leave")}</option>`:""}<option value="comp">COMP</option></select></label>
     <label>${mgT("العملية","Action")}<select id="ab_op"><option value="1">+ ${mgT("إضافة","Add")}</option><option value="-1">- ${mgT("سحب / خصم","Deduct")}</option></select></label>
    </div>
    <label>${mgT("عدد الأيام (مثلاً 1 أو 0.5)","Days (e.g. 1 or 0.5)")}<input id="ab_v" type="number" step="0.5" min="0" placeholder="0"></label>
@@ -2430,7 +2430,7 @@ function attAdjModal(empU){
   if(v>0){
    if(!rs){$("ab_rs").focus();$("ab_rs").style.borderColor="var(--red)";return}
    const delta=Math.round(v*op*100)/100;
-   if(tp=="ann")uObj.bal.annAdj=Math.round(((+uObj.bal.annAdj||0)+delta)*100)/100;
+   if(tp=="ann"){if(me.r!="owner")return;uObj.bal.annAdj=Math.round(((+uObj.bal.annAdj||0)+delta)*100)/100;}
    else uObj.bal.compAdj=Math.round(((+uObj.bal.compAdj||0)+delta)*100)/100;
    uObj.bal.log.push({d:Date.now(),by:me.u,tp,delta,rs});
    alog("edit",`Balance ${tp} ${delta>0?"+":""}${delta} (${empU}): ${rs}`);
@@ -2482,7 +2482,7 @@ function attV(a){
  <div class="box" style="border-top-color:var(--grn)">
   <div class="row" style="margin:0 0 8px;align-items:center">
    <h3 style="margin:0;flex:1">⚖️ ${mgT("رصيد الإجازات السنوية والـ COMP","Annual & COMP Balances")} (${bal.Y})</h3>
-   ${sup()?`<button class="btn s" id="at_adj">± ${mgT("إضافة / سحب رصيد","Add / Deduct")}</button>`:""}
+   ${sup()?`<button class="btn s" id="at_adj">± ${me.r=="owner"?mgT("إضافة / سحب رصيد","Add / Deduct"):mgT("إضافة / سحب COMP","Add / Deduct COMP")}</button>`:""}
    ${(uObj.bal.log||[]).length?`<button class="btn g s" id="at_blg">${attShowLog?mgT("إخفاء السجل","Hide log"):mgT("سجل الرصيد","Balance log")}</button>`:""}
   </div>
   <div class="stats" style="margin:0">
@@ -2559,27 +2559,37 @@ function attModal(dk,isEdit){
  const uObj=attUser(attEmp),r=uObj.days[dk]||{};
  if(r.st&&me.r!="owner")return;
  const d=new Date(dk+"T00:00:00"),disp=`${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth()+1).padStart(2,"0")}/${d.getFullYear()}`,wd=d.toLocaleDateString("en-US",{weekday:"long"});
+ const ATT_PRES=["Attend","Attend on Official Holiday","Early Leave ","Late Attend","Half Day"];
  const curNotes=String(r.note||"").split(/[,،]+/).map(s=>s.trim()).filter(Boolean);
- const customNote=curNotes.filter(x=>!ATT_BRANCHES.some(b=>b.toLowerCase()==x.toLowerCase())).join(", ");
  const approvers=U.filter(x=>(x.r=="owner"||x.r=="sup")&&!x.off&&!isTU(x.u));
  let medObj=r.med||null;
  open(`<h2>📅 ${disp} (${wd})</h2><div class="f" style="margin-top:10px">
   <label>Status<select id="am_st">${[["","—"],...ATT_ST.map(s=>[s,s])].map(([k,t])=>`<option value="${esc(k)}" ${(r.st||"")==k?"selected":""}>${esc(t)}</option>`).join("")}</select></label>
   <div id="am_half_h" style="display:none;color:var(--amb);font-size:13px;font-weight:600">ℹ️ ${mgT("الهاف داي بيخصم نص يوم (0.5) من رصيد السنوي.","Half Day deducts 0.5 day from Annual Leave balance.")}</div>
-  <div class="row" style="margin:0">
-   <label>Check In<input id="am_ci" value="${esc(r.ci||"")}" placeholder="16:00 or off"></label>
-   <label>Check Out<input id="am_co" value="${esc(r.co||"")}" placeholder="01:00 or off"></label>
+  <div id="am_w_time" class="row" style="margin:0;display:none">
+   <label>Check In<input id="am_ci" value="${esc(r.ci||"")}" placeholder="16:00"></label>
+   <label>Check Out<input id="am_co" value="${esc(r.co||"")}" placeholder="01:00"></label>
   </div>
-  <div>
-   <small style="color:var(--mut)">${mgT("الفروع / الأماكن (تقدر تختار أكتر من فرع)","Branches / Locations (select multiple)")}</small>
+  <div id="am_w_brs" style="display:none">
+   <small style="color:var(--mut)">${mgT("الفروع / الإدارة (تقدر تختار أكتر من واحد)","Branches / HO (select multiple)")}</small>
    <div class="mgpk" id="am_brs" style="margin:6px 0 4px">${ATT_BRANCHES.map(b=>`<label><input type="checkbox" data-br="${b}" ${curNotes.some(x=>x.toLowerCase()==b.toLowerCase())?"checked":""} style="width:auto"> <b>${b}</b></label>`).join("")}</div>
-   <input id="am_brx" value="${esc(customNote)}" placeholder="${mgT("مكان أو فرع إضافي (اختياري)","Extra branch / note (optional)")}">
   </div>
   <label id="am_w_comp" style="display:none">${mgT("ده COMP عن إيه؟ *","What is this COMP for? *")}<input id="am_comp" value="${esc(r.compFor||"")}" placeholder="${mgT("مثال: يوم عمل إضافي / بدل إجازة رسمية...","e.g. Extra working day / holiday...")}"></label>
   <label id="am_w_hol" style="display:none">${mgT("اسم الإجازة الرسمية *","Official Holiday Name *")}<input id="am_hol" value="${esc(r.holName||"")}" placeholder="${mgT("مثال: عيد الفطر / 6 أكتوبر...","e.g. Eid / 6th of October...")}"></label>
   <div id="am_w_med" style="display:none">
-   <label>🏥 ${mgT("إرفاق التقرير الطبي (صورة أو PDF) *","Attach Medical Report (Image or PDF) *")}<input id="am_med" type="file" accept="image/*,.pdf"></label>
+   <small style="color:var(--mut);display:block;margin-bottom:6px">🏥 ${mgT("التقرير الطبي (صورة أو PDF) *","Medical Report (Image or PDF) *")}</small>
+   <div class="row" style="margin:0 0 6px;gap:6px">
+    <button class="btn gr s" type="button" id="am_cam_btn">📷 ${mgT("تصوير بالكاميرا","Take Photo")}</button>
+    <button class="btn g s" type="button" id="am_file_btn">📎 ${mgT("اختيار ملف / صورة","Choose File / Image")}</button>
+   </div>
+   <input id="am_med" type="file" accept="image/*,.pdf" style="display:none">
+   <input id="am_cam" type="file" accept="image/*" capture="environment" style="display:none">
+   <div id="am_cam_box" style="display:none;margin:8px 0;text-align:center">
+    <video id="am_vid" autoplay playsinline style="width:100%;max-height:240px;border-radius:10px;background:#000;object-fit:cover"></video>
+    <div class="row" style="margin:6px 0 0"><button class="btn gr s" type="button" id="am_snap">📸 ${mgT("التقاط الصورة","Capture")}</button><button class="btn g s" type="button" id="am_cam_x">${L("cancel")}</button></div>
+   </div>
    <div id="am_med_st" style="font-size:12px;color:var(--grn);margin-top:4px">${medObj?("✓ "+esc(medObj.name||"Medical report attached")):""}</div>
+   <div id="am_med_pv" style="margin-top:6px">${medObj&&medObj.data&&!/pdf/i.test(medObj.type||medObj.name||"")?`<img src="${medObj.data}" style="max-width:100%;max-height:140px;border-radius:8px;border:1px solid var(--line)">`:""}</div>
   </div>
   <div id="am_w_apv" style="display:none;gap:8px">
    <label>${mgT("مين اللي وافقلك؟ *","Who approved this? *")}<select id="am_apv"><option value="">—</option>${approvers.map(x=>`<option value="${esc(x.u)}" ${(r.apv||"")==x.u?"selected":""}>${esc(nm(x.u))} (${L("role")[x.r]})</option>`).join("")}</select></label>
@@ -2590,30 +2600,56 @@ function attModal(dk,isEdit){
   <div class="row" style="margin:6px 0 0"><button class="btn g" id="x">${L("cancel")}</button><button class="btn gr" id="sv">${L("save")}</button>${isEdit&&me.r=="owner"?`<button class="btn g dl" id="am_clr">${mgT("مسح اليوم","Clear day")}</button>`:""}</div>
  </div>`);
  const syncUI=()=>{
-  const v=$("am_st").value;
+  const v=$("am_st").value,needT=ATT_PRES.includes(v);
+  $("am_w_time").style.display=needT?"flex":"none";
+  $("am_w_brs").style.display=needT?"block":"none";
   $("am_w_comp").style.display=v=="COMP"?"grid":"none";
   $("am_w_hol").style.display=(v=="Attend on Official Holiday"||v=="Official Holiday")?"grid":"none";
   $("am_w_med").style.display=v=="Sick Leave"?"block":"none";
   $("am_w_apv").style.display=(v=="Early Leave "||v=="Late Attend")?"grid":"none";
   $("am_half_h").style.display=v=="Half Day"?"block":"none";
-  const h=attHrs($("am_ci").value,$("am_co").value);$("am_hr").textContent=h!==""?("Total Hours: "+h):"";
+  const h=needT?attHrs($("am_ci").value,$("am_co").value):"";
+  $("am_hr").textContent=h!==""?("Total Hours: "+h):"";
  };
  $("am_st").onchange=()=>{
   const v=$("am_st").value;
-  if(v=="Day Off"){if(!$("am_ci").value)$("am_ci").value="off";if(!$("am_co").value)$("am_co").value="off";md.querySelectorAll("#am_brs input").forEach(c=>c.checked=false)}
-  else if(v=="COMP"){if(!$("am_ci").value)$("am_ci").value="Comp";if(!$("am_co").value)$("am_co").value="Comp";md.querySelectorAll("#am_brs input").forEach(c=>c.checked=false)}
-  else if(v=="Attend"&&($("am_ci").value=="off"||$("am_ci").value=="Comp")){$("am_ci").value="";$("am_co").value=""}
+  if(ATT_PRES.includes(v)&&($("am_ci").value=="off"||$("am_ci").value=="Comp")){$("am_ci").value="";$("am_co").value=""}
+  if(!ATT_PRES.includes(v))md.querySelectorAll("#am_brs input").forEach(c=>c.checked=false);
   syncUI();
  };
  $("am_ci").oninput=syncUI;$("am_co").oninput=syncUI;syncUI();
- $("am_med").onchange=async()=>{
-  const f=$("am_med").files&&$("am_med").files[0];if(!f)return;
+ let camStream=null;
+ const stopCam=()=>{if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null}if($("am_cam_box"))$("am_cam_box").style.display="none"};
+ const showMedPv=()=>{const pv=$("am_med_pv");if(!pv)return;pv.innerHTML=medObj&&medObj.data&&!/pdf/i.test(medObj.type||medObj.name||"")?`<img src="${medObj.data}" style="max-width:100%;max-height:140px;border-radius:8px;border:1px solid var(--line)">`:""};
+ const handleMedFile=async f=>{
+  if(!f)return;stopCam();
   $("am_med_st").textContent="⏳ ...";$("am_err").textContent="";
-  try{medObj=await attResizeImg(f);medObj.d=Date.now();$("am_med_st").textContent="✓ "+medObj.name}
-  catch(e){medObj=null;$("am_med_st").textContent="";$("am_err").textContent=e.message=="PDF_BIG"?mgT("ملف الـ PDF أكبر من 650 كيلوبايت، ارفعه كصورة أو صغّره.","PDF exceeds 650 KB. Upload as image or compress it."):mgT("تعذر قراءة الملف","Could not read file")}
+  try{medObj=await attResizeImg(f);medObj.d=Date.now();$("am_med_st").textContent="✓ "+medObj.name;showMedPv()}
+  catch(e){medObj=null;$("am_med_st").textContent="";showMedPv();$("am_err").textContent=e.message=="PDF_BIG"?mgT("ملف الـ PDF أكبر من 650 كيلوبايت، ارفعه كصورة أو صغّره.","PDF exceeds 650 KB. Upload as image or compress it."):mgT("تعذر قراءة الملف","Could not read file")}
  };
- $("x").onclick=close;
- if($("am_clr"))$("am_clr").onclick=()=>{if(me.r!="owner")return;delete uObj.days[dk];alog("edit","Attendance clear "+dk);save();close();render()};
+ $("am_file_btn").onclick=()=>$("am_med").click();
+ $("am_med").onchange=()=>{handleMedFile($("am_med").files&&$("am_med").files[0]);$("am_med").value=""};
+ $("am_cam").onchange=()=>{handleMedFile($("am_cam").files&&$("am_cam").files[0]);$("am_cam").value=""};
+ $("am_cam_btn").onclick=async()=>{
+  $("am_err").textContent="";
+  if(_bkTouch||!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){$("am_cam").click();return}
+  try{
+   stopCam();
+   camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
+   $("am_vid").srcObject=camStream;$("am_cam_box").style.display="block";
+  }catch(e){$("am_cam").click()}
+ };
+ $("am_cam_x").onclick=stopCam;
+ $("am_snap").onclick=()=>{
+  const v=$("am_vid");if(!v||!v.videoWidth)return;
+  const mx=1200;let w=v.videoWidth,h=v.videoHeight;
+  if(w>mx||h>mx){if(w>=h){h=Math.round(h*mx/w);w=mx}else{w=Math.round(w*mx/h);h=mx}}
+  const cv=document.createElement("canvas");cv.width=w;cv.height=h;cv.getContext("2d").drawImage(v,0,0,w,h);
+  medObj={name:`medical-${dk}.jpg`,type:"image/jpeg",data:cv.toDataURL("image/jpeg",0.72),d:Date.now()};
+  stopCam();$("am_med_st").textContent="✓ "+medObj.name;showMedPv();
+ };
+ $("x").onclick=()=>{stopCam();close()};
+ if($("am_clr"))$("am_clr").onclick=()=>{if(me.r!="owner")return;stopCam();delete uObj.days[dk];alog("edit","Attendance clear "+dk);save();close();render()};
  $("sv").onclick=()=>{
   const st=$("am_st").value,er=$("am_err");er.textContent="";
   if(!st){$("am_st").focus();$("am_st").style.borderColor="var(--red)";return}
@@ -2622,9 +2658,11 @@ function attModal(dk,isEdit){
   if((st=="Attend on Official Holiday"||st=="Official Holiday")&&!holName){er.textContent=mgT("لازم تكتب اسم الإجازة الرسمية","Please enter the official holiday name");$("am_hol").focus();return}
   if(st=="Sick Leave"&&(!medObj||!medObj.data)){er.textContent=mgT("لازم ترفق التقرير الطبي","Please attach the medical report");return}
   if((st=="Early Leave "||st=="Late Attend")&&!apv){er.textContent=mgT("لازم تختار مين اللي وافقلك","Please select who approved this");$("am_apv").focus();return}
-  const brs=[...md.querySelectorAll("#am_brs input:checked")].map(c=>c.dataset.br);
-  const ex=$("am_brx").value.trim();if(ex)brs.push(ex);
-  const recObj={st,ci:$("am_ci").value.trim(),co:$("am_co").value.trim(),note:brs.join(", "),by:me.u,at:Date.now()};
+  const needT=ATT_PRES.includes(st);
+  const brs=needT?[...md.querySelectorAll("#am_brs input:checked")].map(c=>c.dataset.br):[];
+  const ciVal=needT?$("am_ci").value.trim():(st=="Day Off"?"off":st=="COMP"?"Comp":"");
+  const coVal=needT?$("am_co").value.trim():(st=="Day Off"?"off":st=="COMP"?"Comp":"");
+  const recObj={st,ci:ciVal,co:coVal,note:brs.join(", "),by:me.u,at:Date.now()};
   if(st=="COMP")recObj.compFor=compFor;
   if(st=="Attend on Official Holiday"||st=="Official Holiday")recObj.holName=holName;
   if(st=="Sick Leave")recObj.med=medObj;
@@ -2643,7 +2681,7 @@ function attModal(dk,isEdit){
    attSendMsg(targets,`⏱ طلب تأكيد ${st.trim()}\nالموظف: ${nm(attEmp)}\nالتاريخ: ${disp} (${wd})\nالوقت: ${recObj.ci||"—"} → ${recObj.co||"—"}\nالموافق المختار: ${nm(apv)}${apvNote?"\nالسبب: "+apvNote:""}\nافتح تاب Attendance للتأكيد.`);
   }
   attCheckLimits(attEmp);
-  alog("edit","Attendance "+dk+" "+st);save();close();render();
+  stopCam();alog("edit","Attendance "+dk+" "+st);save();close();render();
  };
 }
 
