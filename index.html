@@ -567,10 +567,31 @@ const seed=()=>{const T=["تأخر توصيل الطلب","فاتورة معدّ
  for(let i=0;i<20;i++){const s=S[i%5],d=now-(i%9)*day-i*hr*2;t.push({id:i+1,cid:i%6+1,title:T[i%10],pr:P[i%4],s,ag:AG[i%5],d,r:s=="done"?d+(5+(i*7)%40)*hr:null,notes:i%3?[]:[{t:"تم التواصل مع العميل",d:d+hr}]})}
  return{n:30,c:[{id:1,name:"هدى علي",phone:"01012345678",email:"huda@example.com",co:"مكتبة النور"},{id:2,name:"كريم السيد",phone:"01123456789",email:"k@example.com",co:"شركة الدلتا"},{id:3,name:"نادية فؤاد",phone:"01234567890",email:"",co:""},{id:4,name:"مصطفى حسن",phone:"01098765432",email:"m@example.com",co:"مطعم الشرق"},{id:5,name:"سلمى رضا",phone:"01155554444",email:"",co:""},{id:6,name:"يوسف عادل",phone:"01277778888",email:"y@example.com",co:"مخازن الأمل"}],t}};
 const seedM=()=>({short:[{id:21,ag:"ahmed",d:now-2*day,s:"rep",f:{product:"أرز مصري 5 كجم",branch:"فرع المعادي",qty:"40",det:""},notes:[]}],resv:[{id:22,ag:"abdullah",d:now-day,s:"res",f:{cust:2,product:"ثلاجة 400 لتر",qty:"1",branch:"فرع القاهرة الجديدة",due:""},notes:[]}],ho:[{id:24,ag:"karim",d:now,s:"pend",f:{to:"tamer",subject:"تسليم وردية الصباح",det:"3 شكاوى مفتوحة تحتاج متابعة"},notes:[]}]});
-function nuApply(){if(!S.nu)S.nu=[];if(!S.ud)S.ud=[];if(!S.bin)S.bin=[];if(!S.al)S.al=[];let ch=false;for(let i=U.length-1;i>=0;i--){if(!U[i]._nu&&S.ud.includes(U[i].u)){U.splice(i,1);ch=true}}
+
+function attResignMap(){
+ const m={};
+ (S.resigned||[]).forEach(r=>{if(r&&r.u)m[r.u]=r});
+ return m;
+}
+function isResigned(u){return !!(u&&attResignMap()[u])}
+function resignInfo(u){return (u&&attResignMap()[u])||null}
+function activeStaff(list){
+ const rm=attResignMap();
+ return (list||U).filter(x=>{
+  if(!x||!x.u)return false;
+  if(me&&me.r=="owner")return true;
+  return !rm[x.u];
+ });
+}
+function refreshAG(){
+ const rm=attResignMap();
+ AG.splice(0,AG.length,...[...U.filter(x=>x.r!="owner"&&x.r!="cco"&&!rm[x.u]),...U.filter(x=>x.r=="owner")].map(x=>x.u).filter(u=>!isTU(u)||SBX));
+}
+
+function nuApply(){if(!S.nu)S.nu=[];if(!S.ud)S.ud=[];if(!S.bin)S.bin=[];if(!S.al)S.al=[];if(!S.resigned)S.resigned=[];let ch=false;for(let i=U.length-1;i>=0;i--){if(!U[i]._nu&&S.ud.includes(U[i].u)){U.splice(i,1);ch=true}}
  for(let i=U.length-1;i>=0;i--){const x=U[i];if(x._nu&&!S.nu.some(e=>e.u==x.u)){U.splice(i,1);ch=true}}
  S.nu.forEach(e=>{if(!U.some(x=>x.u==e.u)){U.push(Object.assign({},e,{n:Object.assign({},e.n),_nu:1},(S.uo&&S.uo[e.u])||{}));ch=true}});
- if(ch)AG.splice(0,AG.length,...[...U.filter(x=>x.r!="owner"&&x.r!="cco"),...U.filter(x=>x.r=="owner")].map(x=>x.u).filter(u=>!isTU(u)||SBX));
+ if(ch)refreshAG();
  if(me&&!U.some(x=>x.u==me.u)){me=null;try{sessionStorage.removeItem("g-me");localStorage.removeItem("g-me")}catch(e){}}}
 let S;try{S=JSON.parse(localStorage.getItem("gian-crm3"))}catch(e){}if(!S||!S.c)S={n:1,c:[],t:[],m:{short:[],resv:[],ho:[]}};if(!S.m)S.m={short:[],resv:[],ho:[]};if(!S.m.cm)S.m.cm=[];S.t.forEach(t=>{if(!t.ch)t.ch=["branch","call","social"][t.id%3]});if(!S.tn)S.tn=S.t.reduce((m,t)=>Math.max(m,t.no||0),0);S.t.slice().sort((a,b)=>a.d-b.d).forEach(t=>{if(!t.no)t.no=++S.tn});if(!S.ue)S.ue=[];if(!S.uo)S.uo={};if(!S.un)S.un={};nuApply();Object.entries(S.uo).forEach(([k,v])=>{const x=U.find(a=>a.u==k);if(x)Object.assign(x,v)});
 ["short","resv","ho"].forEach(k=>{if(!S.m[k])S.m[k]=[]});if(!S.cl)S.cl=[];
@@ -849,7 +870,7 @@ function cus(a){cuHeal();
   r.textContent=x==null?mgT("مقدرتش أقرا الشيت. اتأكد إنه متشارك Anyone with the link: Viewer","Could not read the sheet. Make sure it is shared as Anyone with the link: Viewer"):x.add?mgT("تمت إضافة "+x.add+" عميل جديد من الشيت","Added "+x.add+" new customers from the sheet"):mgT("مفيش عملاء جدد في الشيت","No new customers in the sheet");f()}
 }
 function perfBox(){
- const rows=AG.map(g=>{const l=S.t.filter(t=>t.ag==g),d=l.filter(t=>t.s=="done"),av=d.length?Math.round(d.reduce((s,t)=>s+(t.r-t.d),0)/d.length/hr):0;
+ refreshAG();const rows=AG.filter(g=>me&&me.r=="owner"||!isResigned(g)).map(g=>{const l=S.t.filter(t=>t.ag==g),d=l.filter(t=>t.s=="done"),av=d.length?Math.round(d.reduce((s,t)=>s+(t.r-t.d),0)/d.length/hr):0;
   return{g,tot:l.length,d:d.length,o:opn(l).length,lt:l.filter(late).length,rt:l.length?Math.round(d.length/l.length*100):0,av}}).sort((x,y)=>y.d-x.d);
  return`<div class="box"><h3>${L("perf")}</h3><div class="scroll"><table><tr><th></th><th>${L("total")}</th><th>${L("resolved")}</th><th>${L("open")}</th><th>${L("late")}</th><th>${L("rate")}</th><th>${L("avg")}</th></tr>
  ${rows.map(x=>`<tr><td><b>${nm(x.g)}</b> <small style="color:var(--mut)">${L("role")[U.find(u=>u.u==x.g).r]}</small></td><td>${x.tot}</td><td style="color:var(--grn);font-weight:600">${x.d}</td><td>${x.o}</td><td style="color:${x.lt?"var(--red)":"inherit"}">${x.lt}</td>
@@ -1447,12 +1468,114 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
 function ownDel(fn){if(!can("del"))return;
  open(`<h2>${TL("del")}</h2><p>${TL("delAsk")}</p><div class="row" style="margin:0"><button class="btn g" id="x">${L("cancel")}</button><button class="btn" id="dy" style="background:var(--red2)">${TL("delYes")}</button></div>`);
  $("x").onclick=close;$("dy").onclick=()=>{const sn=binSnap();fn();binDiff(sn);save();close();render()}}
-function usrV(a){const RC={owner:"hi",sup:"mid",agent:"lo"};
- a.innerHTML=`<div class="row"><button class="btn w" id="nu">+ ${TL("addU")}</button></div><div class="box"><h3>${TL("usr")} (${U.length})</h3>${U.map(x=>`<div class="tk"><div class="t">${esc(nm(x.u))}<small>${esc(x.ph||"—")} • @${esc(x.u)}</small></div>${cb(x.ph,1)}<span class="tag ${RC[x.r]||"lo"}">${L("role")[x.r]}${x.off?" ⏸":""}</span><button class="btn g s" data-ue="${esc(x.u)}">${TL("tkEdit")}</button>${x.u!=me.u?`<button class="btn g s" data-uo="${esc(x.u)}">${x.off?TL("uOn"):TL("uOff")}</button>`:""}${x.u!=me.u?`<button class="btn g s dl" data-ud="${esc(x.u)}">${TL("del")}</button>`:""}</div>`).join("")}</div>`;
+
+function rehireHistory(u){
+ const uObj=attUser(u);
+ return (uObj.meta&&Array.isArray(uObj.meta.rehires))?uObj.meta.rehires:[];
+}
+function rehireEffectiveStart(u,fallbackStart){
+ const rhs=rehireHistory(u);
+ if(rhs.length&&rhs[rhs.length-1].rehireDate)return rhs[rhs.length-1].rehireDate;
+ return fallbackStart||"";
+}
+function usrRehire(u){
+ if(!me||me.r!="owner")return;
+ const x=U.find(a=>a.u==u);if(!x)return;
+ const ri=resignInfo(u);
+ const uObj=attUser(u);
+ const td=attTodayK();
+ const rolesList=["agent","sup","owner","cco"];
+ open(`<h2>🔄 ${mgT("إعادة تعيين موظف (Rehire)","Rehire Former Employee")} — ${esc(nm(u))}</h2>
+  <div class="f" style="margin-top:10px">
+   ${ri?`<div style="background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:12.5px;color:var(--mut)">${mgT("استقالة سابقة بتاريخ","Prior resignation on")}: <b>${esc(ri.date||"—")}</b>${ri.note?" • "+esc(ri.note):""}</div>`:""}
+   <label>${mgT("تاريخ العودة / إعادة التعيين *","Rehire Start Date *")}<input id="rh_dt" type="date" value="${td}"></label>
+   <label>${mgT("الصلاحية عند العودة","Role on Rehire")}${sel("rh_rl",rolesList.map(k=>[k,L("role")[k]]),x.r||"agent")}</label>
+   <label>${mgT("ملاحظة إعادة التعيين (اختياري)","Rehire Note (optional)")}<input id="rh_nt" placeholder="${mgT("مثال: رجوع للعمل / نقل لفرع الرحاب...","e.g. Returned to duty / Rehired...")}"></label>
+   <div style="background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:12.5px;color:var(--mut)">
+    • ${mgT("يبدأ السنوي والـ COMP من تاريخ العودة كأنه تعيين جديد مع حفظ تاريخه السابق.","Resets Annual & COMP eligibility/cycle from rehire date like a new hire while keeping his history.")}
+   </div>
+   <div class="err" id="rh_er"></div>
+   <div class="row" style="margin:6px 0 0"><button class="btn g" id="x">${L("cancel")}</button><button class="btn gr" id="rh_ok">🔄 ${mgT("تأكيد Rehire","Confirm Rehire")}</button></div>
+  </div>`);
+ $("x").onclick=close;
+ $("rh_ok").onclick=()=>{
+  const dtV=$("rh_dt").value.trim(),rlV=$("rh_rl").value,ntV=$("rh_nt").value.trim();
+  if(!dtV){$("rh_er").textContent=mgT("اختار تاريخ إعادة التعيين","Pick rehire date");return}
+  const prevRes=_cp(S.resigned||[]),prevUo=_cp(S.uo||{}),prevMeta=_cp(uObj.meta||{}),prevBal=_cp(uObj.bal||{});
+  S.resigned=(S.resigned||[]).filter(r=>r&&r.u!=u);
+  if(!uObj.meta)uObj.meta={code:"",name:nm(u),sec:"Customer Service"};
+  if(!uObj.meta.origStart&&uObj.meta.start)uObj.meta.origStart=uObj.meta.start;
+  if(!Array.isArray(uObj.meta.rehires))uObj.meta.rehires=[];
+  uObj.meta.rehires.push({rehireDate:dtV,resignedOn:(ri&&ri.date)||"",resignNote:(ri&&ri.note)||"",note:ntV,role:rlV,by:me.u,d:Date.now()});
+  uObj.meta.start=dtV;
+  uObj.meta.rehireDate=dtV;
+  const curPlan=(uObj.bal&&uObj.bal.plan==30)?30:21;
+  uObj.bal={plan:curPlan,annAdj:0,annAdjY:{},compAdj:0,log:[]};
+  applyU(u,{off:false,r:rlV});
+  refreshAG();
+  if(ADMIN_URL)adminCall("enable",u).catch(()=>{});
+  alog("user","🔄 Rehire: "+nm(u)+" ("+dtV+")",{k:"rehire",u,prevRes,prevUo,prevMeta,prevBal});
+  save();close();render();
+  mgToast("🔄",mgT("تم إعادة التعيين (Rehire)","Employee Rehired"),nm(u)+" • "+dtV,[[mgT("تمام","OK"),()=>{}]]);
+ };
+}
+
+function usrResign(u){
+ if(!me||me.r!="owner"||u==me.u)return;
+ const x=U.find(a=>a.u==u);if(!x)return;
+ if(x.r=="owner"&&U.filter(a=>a.r=="owner"&&!a.off).length<2){msg(TL("pOwn"),TL("usr"));return}
+ const openTks=S.t.filter(t=>t.ag==u&&t.s!="done"&&!t.closed);
+ const td=attTodayK();
+ open(`<h2>🚪 ${mgT("تسجيل استقالة موظف","Record Employee Resignation")} — ${esc(nm(u))}</h2>
+  <div class="f" style="margin-top:10px">
+   <label>${mgT("تاريخ الاستقالة *","Resignation Date *")}<input id="rs_dt" type="date" value="${td}"></label>
+   <label>${mgT("ملاحظة (اختياري)","Note (optional)")}<input id="rs_nt" placeholder="${mgT("سبب الاستقالة أو ملاحظات إدارية","Reason or HR notes")}"></label>
+   ${openTks.length?`<label>${mgT("نقل التذاكر المفتوحة ("+openTks.length+") إلى:","Reassign open tickets ("+openTks.length+") to:")}${sel("rs_to",AG.filter(g=>g!=u&&!isResigned(g)).map(g=>[g,nm(g)]),"")}</label>`:""}
+   <div style="background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--mut)">
+    • ${mgT("يتقفل حساب الموظف فورًا ويتخرج لو أونلاين.","Disables user account immediately and logs out if online.")}<br>
+    • ${mgT("يختفي تمامًا من قدام المشرفين والموظفين (حضور، أرصدة، تقارير، إسناد).","Hidden completely from supervisors and agents across attendance, balances, reports, and assignment.")}<br>
+    • ${mgT("يفضل سجله وتقريره محفوظ عندك إنت بس في أرشيف المستقيلين.","Keeps full history and leave/COMP archive visible only to you.")}
+   </div>
+   <div class="err" id="rs_er"></div>
+   <div class="row" style="margin:6px 0 0"><button class="btn g" id="x">${L("cancel")}</button><button class="btn" id="rs_ok" style="background:var(--red2)">🚪 ${mgT("تأكيد الاستقالة","Confirm Resignation")}</button></div>
+  </div>`);
+ $("x").onclick=close;
+ $("rs_ok").onclick=()=>{
+  const dtV=$("rs_dt").value.trim(),ntV=$("rs_nt").value.trim(),toV=$("rs_to")?$("rs_to").value:"";
+  if(!dtV){$("rs_er").textContent=mgT("اختار تاريخ الاستقالة","Pick resignation date");return}
+  const prevRes=_cp(S.resigned||[]),prevUo=_cp(S.uo||{});
+  const prevUObj=_cp(U.find(a=>a.u==u)||null);
+  const prevTks=_cp(S.t||[]);
+  if(!S.resigned)S.resigned=[];
+  const rec={u,date:dtV,note:ntV,by:me.u,d:Date.now(),name:(attUser(u).meta&&attUser(u).meta.name)||nm(u),code:(attUser(u).meta&&attUser(u).meta.code)||""};
+  const idxR=S.resigned.findIndex(r=>r&&r.u==u);
+  if(idxR>-1)S.resigned[idxR]=rec;else S.resigned.push(rec);
+  applyU(u,{off:true});
+  if(toV)S.t.forEach(t=>{if(t.ag==u&&t.s!="done"&&!t.closed)t.ag=toV});
+  refreshAG();
+  // Force logout if online via kick mechanism
+  const kn=Date.now();
+  if(DB.url){DB.K=DB.K||{};DB.K[u]=kn;fetch(DB.url+"/kick/"+u+".json",{method:"PUT",body:String(kn)}).catch(()=>{});fetch(DB.url+"/pres/"+u+".json",{method:"DELETE"}).catch(()=>{});if(DB.pres)delete DB.pres[u]}
+  else{const k=kickRead();k[u]=kn;try{localStorage.setItem(KK,JSON.stringify(k))}catch(e){}const p=presRead();delete p[u];presWrite(p)}
+  if(ADMIN_URL)adminCall("disable",u).catch(()=>{});
+  alog("user","🚪 "+mgT("استقالة","Resigned")+": "+nm(u)+" ("+dtV+")",{k:"resign",u,prevRes,prevUo,prevUObj,prevTks});
+  save();close();render();
+  mgToast("🚪",mgT("تم تسجيل الاستقالة","Resignation recorded"),nm(u)+" • "+dtV,[[mgT("تمام","OK"),()=>{}]]);
+ };
+}
+function usrV(a){const RC={owner:"hi",sup:"mid",agent:"lo"},rm=attResignMap();
+ const curUsers=U.filter(x=>!rm[x.u]),resUsers=U.filter(x=>!!rm[x.u]);
+ a.innerHTML=`<div class="row"><button class="btn w" id="nu">+ ${TL("addU")}</button></div><div class="box"><h3>${TL("usr")} (${curUsers.length})</h3>${curUsers.map(x=>`<div class="tk"><div class="t">${esc(nm(x.u))}<small>${esc(x.ph||"—")} • @${esc(x.u)}</small></div>${cb(x.ph,1)}<span class="tag ${RC[x.r]||"lo"}">${L("role")[x.r]}${x.off?" ⏸":""}</span>${rehireHistory(x.u).length?`<span class="tag done">🔄 Rehire (${rehireHistory(x.u).length})</span>`:""}<button class="btn g s" data-ue="${esc(x.u)}">${TL("tkEdit")}</button>${x.u!=me.u?`<button class="btn g s" data-uo="${esc(x.u)}">${x.off?TL("uOn"):TL("uOff")}</button>`:""}${x.u!=me.u?`<button class="btn g s" data-rs="${esc(x.u)}">🚪 ${mgT("استقالة","Resign")}</button>`:""}${x.u!=me.u?`<button class="btn g s dl" data-ud="${esc(x.u)}">${TL("del")}</button>`:""}</div>`).join("")}</div>
+ ${resUsers.length?`<div class="box" style="border-top-color:var(--mut)"><h3>📁 ${mgT("أرشيف المستقيلين (للمدير فقط)","Resigned Archive (Owner Only)")} (${resUsers.length})</h3>${resUsers.map(x=>{const ri=rm[x.u]||{};return`<div class="tk cs"><div class="t">${esc(nm(x.u))} <span class="tag lo">${mgT("مستقيل","Resigned")}</span><small>${mgT("تاريخ الاستقالة","Resigned")}: <b>${esc(ri.date||"—")}</b>${ri.note?" • "+esc(ri.note):""} • @${esc(x.u)}</small></div><button class="btn g s" data-ra="${esc(x.u)}">📋 ${mgT("تقرير الإجازات","Leave Report")}</button><button class="btn gr s" data-rhr="${esc(x.u)}">🔄 Rehire</button><button class="btn g s" data-rb="${esc(x.u)}">↩ ${mgT("إعادة تفعيل","Reinstate")}</button></div>`}).join("")}</div>`:""}`;
  $("nu").onclick=usrForm;
  a.querySelectorAll("[data-ue]").forEach(b=>b.onclick=()=>usrEdit(b.dataset.ue));
  a.querySelectorAll("[data-uo]").forEach(b=>b.onclick=()=>usrOff(b.dataset.uo));
- a.querySelectorAll("[data-ud]").forEach(b=>b.onclick=()=>usrDel(b.dataset.ud))}
+ a.querySelectorAll("[data-rs]").forEach(b=>b.onclick=()=>usrResign(b.dataset.rs));
+ a.querySelectorAll("[data-ud]").forEach(b=>b.onclick=()=>usrDel(b.dataset.ud));
+ a.querySelectorAll("[data-ra]").forEach(b=>b.onclick=()=>{attEmp=b.dataset.ra;view="att";render();setTimeout(()=>attSplitReportModal(attEmp,new Date().getFullYear()),60)});
+ a.querySelectorAll("[data-rhr]").forEach(b=>b.onclick=()=>usrRehire(b.dataset.rhr));
+ a.querySelectorAll("[data-rb]").forEach(b=>{const u=b.dataset.rb;b.onclick=()=>{if(!confirm(mgT("إعادة تفعيل حساب "+nm(u)+" وإخراجه من أرشيف المستقيلين؟","Reinstate "+nm(u)+" and restore active access?")))return;S.resigned=(S.resigned||[]).filter(r=>r&&r.u!=u);applyU(u,{off:false});refreshAG();if(ADMIN_URL)adminCall("enable",u).catch(()=>{});alog("user","▶ "+mgT("إعادة تفعيل","Reinstated")+": "+nm(u));save();render()}});
+}
 function usrDel(u){const x=U.find(a=>a.u==u);if(!x||!me||me.r!="owner"||u==me.u)return;
  if(x.r=="owner"&&U.filter(a=>a.r=="owner").length<2){msg(TL("pOwn"),TL("del"));return}
  const n=S.t.filter(t=>t.ag==u&&t.s!="done").length,go=to=>ownDel(()=>{if(ADMIN_URL)adminCall("delete",u).catch(e=>msg(e.message||"Error",TL("del")));if(to)S.t.forEach(t=>{if(t.ag==u&&t.s!="done")t.ag=to});alog("user","✕ "+nm(u));
@@ -1507,6 +1630,28 @@ function alogUndo(idx){
  if(u.k=="attDay"){const o=attUser(u.u);if(u.prev==null)delete o.days[u.dk];else o.days[u.dk]=_cp(u.prev)}
  else if(u.k=="attBal"){const o=attUser(u.u);o.bal=_cp(u.prev)}
  else if(u.k=="cuAll"){S.c=_cp(u.prev)}
+ else if(u.k=="resign"){
+  S.resigned=_cp(u.prevRes||[]);
+  S.uo=_cp(u.prevUo||{});
+  if(u.prevTks)S.t=_cp(u.prevTks);
+  if(u.prevUObj){
+   const idx=U.findIndex(a=>a.u==u.u);
+   if(idx>-1)U[idx]=_cp(u.prevUObj);
+   else U.push(_cp(u.prevUObj));
+  }
+  refreshAG();
+  if(ADMIN_URL)adminCall("enable",u.u).catch(()=>{});
+ }
+ else if(u.k=="rehire"){
+  S.resigned=_cp(u.prevRes||[]);
+  S.uo=_cp(u.prevUo||{});
+  const o=attUser(u.u);
+  if(u.prevMeta)o.meta=_cp(u.prevMeta);
+  if(u.prevBal)o.bal=_cp(u.prevBal);
+  const xu=U.find(a=>a.u==u.u);
+  if(xu&&S.uo&&S.uo[u.u])Object.assign(xu,S.uo[u.u]);
+  refreshAG();
+ }
  else if(u.k=="arr"){
   const arr=sget(u.p);
   if(Array.isArray(arr)){
@@ -1539,7 +1684,7 @@ function binV(a){const o=S.bin.length;S.bin.filter(b=>!(Date.now()-b.d<30*day)&&
   if(i.k=="m"&&i.m=="resv"&&S.dpDel)S.dpDel=S.dpDel.filter(x=>x.id!=it.id);
   S.bin=S.bin.filter(x=>x!=i);alog("rest",i.lb);save();render()});
  a.querySelectorAll("[data-bp]").forEach(b=>b.onclick=()=>ownDel(()=>{const hit=S.bin.find(x=>x.id==b.dataset.bp);if(hit&&hit.k=="m"&&hit.m=="resv"&&hit.it)dpArcSave(hit.it,hit.d,hit.by);S.bin=S.bin.filter(x=>x.id!=b.dataset.bp)}))}
-function logV(a){const L0=S.al.length;a.innerHTML=`<div class="box"><h3>${TL("log")}</h3><div class="scroll"><table><tr><th>${TL("date")}</th><th>${TL("by")}</th><th></th><th></th><th></th></tr>${[...S.al].map((r,i)=>({r,i})).reverse().slice(0,200).map(({r,i})=>`<tr><td>${fdt(r.d)}</td><td>${esc(nm(r.u))}</td><td>${TL("la_"+r.a)||esc(r.a)}</td><td>${esc(r.x||"")}</td><td>${r.und?`<button class="btn g s" data-und="${i}">↩ Undo</button>`:r.ud?`<span class="tag lo">✓ ${mgT("تم التراجع","Undone")}</span>`:""}</td></tr>`).join("")||`<tr><td colspan="5">${TL("empty")}</td></tr>`}</table></div></div>`;a.querySelectorAll("[data-und]").forEach(b=>b.onclick=()=>alogUndo(+b.dataset.und))}
+function logV(a){const L0=S.al.length;a.innerHTML=`<div class="box"><h3>${TL("log")}</h3><div class="scroll"><table><tr><th>${TL("date")}</th><th>${TL("by")}</th><th></th><th></th><th></th></tr>${[...S.al].map((r,i)=>({r,i})).reverse().slice(0,200).map(({r,i})=>`<tr><td>${fdt(r.d)}</td><td>${esc(nm(r.u))}${isResigned(r.u)?` <span class="tag lo">${mgT("مستقيل","Resigned")}</span>`:""}</td><td>${TL("la_"+r.a)||esc(r.a)}</td><td>${esc(r.x||"")}</td><td>${r.und?`<button class="btn g s" data-und="${i}">↩ Undo</button>`:r.ud?`<span class="tag lo">✓ ${mgT("تم التراجع","Undone")}</span>`:""}</td></tr>`).join("")||`<tr><td colspan="5">${TL("empty")}</td></tr>`}</table></div></div>`;a.querySelectorAll("[data-und]").forEach(b=>b.onclick=()=>alogUndo(+b.dataset.und))}
 function lateBox(a){if(!me||!sup()||!a.firstElementChild)return;const n=Date.now(),l=S.t.filter(t=>t.s!="done"&&!t.closed&&n-t.d>2*day).sort((x,y)=>x.d-y.d);if(!l.length)return;
  a.firstElementChild.insertAdjacentHTML("afterend",`<div class="box"><h3>⚠ ${TL("lateT")} (${l.length})</h3>${l.slice(0,8).map(tkRow).join("")}${l.length>8?`<div class="empty">+${l.length-8}</div>`:""}</div>`)}
 const cb=(p,m)=>{const d=String(p||"").replace(/\D/g,"");if(d.length<6)return"";const w=d.startsWith("00")?d.slice(2):d.startsWith("0")?"20"+d.slice(1):d;
@@ -2333,7 +2478,7 @@ function showUpdateSplash(){
   document.body.appendChild(p);
  }catch(e){}
 }
-try{const MGV=window.__MGV="v65";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v67";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -2612,7 +2757,7 @@ function attCalcBal(u,yr,refDate){
  let accrued=Math.round((plan/12)*mElapsed*100)/100,base=plan,hire=null;
  {
   const R=(refDate&&refDate.getFullYear()==Y)?refDate:(Y<nowD.getFullYear()?new Date(Y,11,31,23,59):(Y>nowD.getFullYear()?new Date(Y,0,1):nowD));
-  const th=attTier(uObj.meta&&uObj.meta.start,R);
+  const effStart=rehireEffectiveStart(u,uObj.meta&&uObj.meta.start);const th=attTier(effStart,R);
   if(th){
    if(th.tier===0){base=0;accrued=0;hire={t:0,six:th.six,one:th.one}}
    else if(th.tier===15){base=15;accrued=15;hire={t:15,six:th.six,one:th.one}}
@@ -2620,7 +2765,7 @@ function attCalcBal(u,yr,refDate){
   }
  }
  let annUsed=0,compEarned=0,compUsed=0;
- Object.entries(uObj.days||{}).forEach(([dk,r])=>{
+ const effStartD=rehireEffectiveStart(u,uObj.meta&&uObj.meta.start);Object.entries(uObj.days||{}).forEach(([dk,r])=>{if(effStartD&&dk<effStartD)return;
   if(!r||!r.st)return;
   if(dk.startsWith(Y+"-")){
    if(r.st=="Vacation (Annual)")annUsed+=1;
@@ -2866,8 +3011,101 @@ function attAdjModal(empU,yr){
  };
 }
 
+
+function attSplitReportData(u,yr){
+ const uObj=attUser(u),b=uObj.bal||{},Y=+(yr||new Date().getFullYear());
+ const ri=resignInfo(u);
+ const effStartR=rehireEffectiveStart(u,uObj.meta&&uObj.meta.start);
+ const baseBal=attCalcBal(u,Y,ri&&ri.date?new Date(ri.date+"T23:59:59"):null);
+ const plan=(b.plan==30?30:21);
+ let entitled=plan;
+ if(baseBal.hire){
+  if(baseBal.hire.t===0)entitled=0;
+  else if(baseBal.hire.t===15)entitled=15;
+ }
+ const annAdj=(b.annAdjY&&b.annAdjY[Y]!=null)?(+b.annAdjY[Y]||0):(Y==new Date().getFullYear()?(+b.annAdj||0):0);
+ const annTotal=Math.round((entitled+annAdj)*100)/100;
+ const annEntries=[];
+ Object.entries(uObj.days||{}).sort((a,b2)=>a[0].localeCompare(b2[0])).forEach(([dk,r])=>{
+  if(!r||!r.st||!dk.startsWith(Y+"-")||(effStartR&&dk<effStartR))return;
+  if(r.st=="Vacation (Annual)"||r.st=="Half Day"){
+   const dVal=r.st=="Half Day"?0.5:1;
+   annEntries.push({dk,st:r.st,days:dVal,note:r.note||""});
+  }
+ });
+ const annUsed=Math.round(annEntries.reduce((s,x)=>s+x.days,0)*100)/100;
+ const annNet=Math.round((annTotal-annUsed)*100)/100;
+
+ // COMP entries: Official Holiday attendance (earned) + COMP balance additions + COMP days taken
+ const holEarned=[],compAdjAdds=[],compTaken=[];
+ Object.entries(uObj.days||{}).sort((a,b2)=>a[0].localeCompare(b2[0])).forEach(([dk,r])=>{
+  if(!r||!r.st)return;
+  if(r.st=="Attend on Official Holiday"&&dk.startsWith(Y+"-")&&(!effStartR||dk>=effStartR)){
+   holEarned.push({dk,holName:r.holName||mgT("إجازة رسمية","Official Holiday"),note:r.note||""});
+  }
+  if(r.st=="COMP"&&dk.startsWith(Y+"-")&&(!effStartR||dk>=effStartR)){
+   compTaken.push({dk,compFor:r.compFor||"",compId:r.compId||"",note:r.note||""});
+  }
+ });
+ (b.log||[]).forEach((l,i)=>{
+  if(!l||l.tp!="comp")return;
+  const dObj=new Date(l.d||Date.now());
+  const lYr=l.compDate?+(String(l.compDate).slice(0,4)):dObj.getFullYear();
+  if(lYr!=Y)return;
+  const dv=+l.delta||0;
+  if(dv>0)compAdjAdds.push({dk:l.compDate||dObj.toISOString().slice(0,10),days:dv,rs:l.rs||"",id:l.id||("log:"+l.d+"_"+i)});
+ });
+ const compEarnedTotal=Math.round((holEarned.length+compAdjAdds.reduce((s,x)=>s+x.days,0))*100)/100;
+ const compUsedTotal=Math.round(compTaken.length*100)/100;
+ const compNet=Math.round((compEarnedTotal-compUsedTotal)*100)/100;
+
+ return{u,uObj,Y,ri,plan,entitled,annAdj,annTotal,annUsed,annNet,annEntries,holEarned,compAdjAdds,compTaken,compEarnedTotal,compUsedTotal,compNet};
+}
+
+function attSplitReportModal(empU,yr){
+ if(!me||!attCan())return;
+ const availEmps=me.r=="owner"?U.filter(x=>(x.r=="owner"||x.r=="sup"||x.r=="agent")&&!isTU(x.u)):U.filter(x=>(x.r=="sup"||x.r=="agent")&&!x.off&&!isTU(x.u)&&!isResigned(x.u));
+ const curU=availEmps.some(x=>x.u==empU)?empU:(availEmps[0]?availEmps[0].u:me.u);
+ const curY=+(yr||new Date().getFullYear());
+ const years=[curY-2,curY-1,curY,curY+1];
+ const repD=attSplitReportData(curU,curY);
+ open(`<h2>📋 ${mgT("تقرير الإجازات السنوية والـ COMP (حسب السنة)","Annual & COMP Report (By Year)")}</h2>
+  <div class="row" style="margin:10px 0">
+   <label style="font-size:12px;color:var(--mut)">${mgT("الموظف","Employee")}<select id="sr_emp">${availEmps.map(x=>`<option value="${esc(x.u)}" ${x.u==curU?"selected":""}>${esc(nm(x.u))}${isResigned(x.u)?" ("+mgT("مستقيل","Resigned")+")":""}</option>`).join("")}</select></label>
+   <label style="font-size:12px;color:var(--mut)">${mgT("السنة","Year")}<select id="sr_yr">${years.map(y=>`<option value="${y}" ${y==curY?"selected":""}>${y}</option>`).join("")}</select></label>
+  </div>
+  ${repD.ri?`<div class="tag hi" style="margin-bottom:10px;display:inline-block">🚪 ${mgT("مستقيل بتاريخ","Resigned on")}: <b>${esc(repD.ri.date||"—")}</b>${repD.ri.note?" • "+esc(repD.ri.note):""}</div>`:""}
+  ${rehireHistory(curU).length?`<div class="tag done" style="margin-bottom:10px;margin-inline-start:6px;display:inline-block">🔄 Rehire: <b>${esc(rehireHistory(curU).slice(-1)[0].rehireDate||"—")}</b>${uObj.meta&&uObj.meta.origStart?` (${mgT("تعيين أول","First hire")}: ${esc(uObj.meta.origStart)})`:""}</div>`:""}
+  <div class="box" style="margin:0 0 12px;border-top-color:var(--grn)">
+   <h3 style="margin:0 0 8px">🌴 ${mgT("الإجازات السنوية (Annual Leave) — سنة","Annual Leave — Year")} ${repD.Y}</h3>
+   <div class="stats" style="margin:0 0 10px">
+    <div class="st" style="--c:var(--amb)"><b>${repD.annTotal}</b><span>${mgT("إجمالي المستحق","Total Entitled")} (${repD.entitled}${repD.annAdj?` ${repD.annAdj>0?"+":""}${repD.annAdj}`:""})</span></div>
+    <div class="st" style="--c:var(--red)"><b>${repD.annUsed}</b><span>${mgT("المستنفد خلال السنة","Used in Year")}</span></div>
+    <div class="st" style="--c:${repD.annNet<0?"var(--red)":"var(--grn)"}"><b>${repD.annNet}</b><span>${mgT("الصافي المتبقي","Net Remaining")}</span></div>
+   </div>
+   <div style="font-size:13px;font-weight:700;margin-bottom:4px">${mgT("تفاصيل أيام الإجازة السنوية:","Annual Leave Days Breakdown:")}</div>
+   ${repD.annEntries.length?`<div class="scroll"><table><tr><th>${mgT("التاريخ","Date")}</th><th>${mgT("النوع","Type")}</th><th>${mgT("الخصم","Deducted")}</th><th>${mgT("ملاحظات","Notes")}</th></tr>${repD.annEntries.map(e=>`<tr><td><b>${esc(e.dk)}</b></td><td>${esc(e.st)}</td><td>-${e.days}</td><td>${esc(e.note||"—")}</td></tr>`).join("")}</table></div>`:`<div class="empty">${mgT("لا توجد إجازات سنوية مسجلة في هذه السنة","No annual leave recorded in this year")}</div>`}
+  </div>
+  <div class="box" style="margin:0 0 12px;border-top-color:var(--red)">
+   <h3 style="margin:0 0 8px">🔄 ${mgT("الكمبات والإجازات الرسمية (COMP) — سنة","COMP & Official Holidays — Year")} ${repD.Y}</h3>
+   <div class="stats" style="margin:0 0 10px">
+    <div class="st" style="--c:var(--grn)"><b>${repD.compEarnedTotal}</b><span>${mgT("إجمالي المكتسب","Earned")} (${mgT("رسمية","Holiday")} ${repD.holEarned.length} + ${mgT("إضافات","Adj")} ${repD.compAdjAdds.reduce((s,x)=>s+x.days,0)})</span></div>
+    <div class="st" style="--c:var(--amb)"><b>${repD.compUsedTotal}</b><span>${mgT("المأخوذ COMP","COMP Taken")}</span></div>
+    <div class="st" style="--c:${repD.compNet<0?"var(--red)":"var(--grn)"}"><b>${repD.compNet}</b><span>${mgT("صافي COMP المتبقي","Net COMP Left")}</span></div>
+   </div>
+   <div style="font-size:13px;font-weight:700;margin-bottom:4px">${mgT("أيام النزول في إجازة رسمية وإضافات COMP:","Official Holiday Work & COMP Credits:")}</div>
+   ${(repD.holEarned.length||repD.compAdjAdds.length)?`<div class="scroll" style="margin-bottom:10px"><table><tr><th>${mgT("التاريخ","Date")}</th><th>${mgT("البيان","Details")}</th><th>${mgT("ملاحظات","Notes")}</th></tr>${repD.holEarned.map(h=>`<tr><td><b>${esc(h.dk)}</b></td><td>${mgT("نزول في إجازة رسمية","Worked Official Holiday")}: <b>${esc(h.holName)}</b> (+1)</td><td>${esc(h.note||"—")}</td></tr>`).join("")}${repD.compAdjAdds.map(a2=>`<tr><td><b>${esc(a2.dk)}</b></td><td>${mgT("إضافة رصيد COMP","COMP Credit")} (+${a2.days})</td><td>${esc(a2.rs||"—")}</td></tr>`).join("")}</table></div>`:`<div class="empty" style="margin-bottom:8px">${mgT("لا يوجد نزول في إجازة رسمية أو إضافات COMP في هذه السنة","No official holiday work or COMP additions in this year")}</div>`}
+   <div style="font-size:13px;font-weight:700;margin-bottom:4px">${mgT("أيام أخذ الـ COMP:","COMP Days Taken:")}</div>
+   ${repD.compTaken.length?`<div class="scroll"><table><tr><th>${mgT("يوم أخذ COMP","Date COMP Taken")}</th><th>${mgT("مقابل إجازة رسمية / رصيد","Against Holiday / Credit")}</th><th>${mgT("ملاحظات","Notes")}</th></tr>${repD.compTaken.map(c=>`<tr><td><b>${esc(c.dk)}</b></td><td>${esc(c.compFor||mgT("رصيد COMP","COMP balance"))}</td><td>${esc(c.note||"—")}</td></tr>`).join("")}</table></div>`:`<div class="empty">${mgT("لم يتم أخذ أيام COMP في هذه السنة","No COMP days taken in this year")}</div>`}
+  </div>
+  <div class="row" style="margin:0"><button class="btn g" id="x">${L("close")}</button></div>`);
+ $("x").onclick=close;
+ $("sr_emp").onchange=e=>attSplitReportModal(e.target.value,$("sr_yr").value);
+ $("sr_yr").onchange=e=>attSplitReportModal($("sr_emp").value,e.target.value);
+}
+
 function attV(a){
- const emps=me.r=="owner"?U.filter(x=>(x.r=="owner"||x.r=="sup"||x.r=="agent")&&!x.off&&!isTU(x.u)):(me.r=="sup"?U.filter(x=>(x.r=="sup"||x.r=="agent")&&!x.off&&!isTU(x.u)):[me]);
+ const emps=me.r=="owner"?U.filter(x=>(x.r=="owner"||x.r=="sup"||x.r=="agent")&&!isTU(x.u)):(me.r=="sup"?U.filter(x=>(x.r=="sup"||x.r=="agent")&&!x.off&&!isResigned(x.u)&&!isTU(x.u)):[me]);
  if(!attEmp||(me.r=="owner"||me.r=="sup"?!emps.some(x=>x.u==attEmp):attEmp!=me.u))attEmp=me.u;
 
  const uObj=attUser(attEmp),td=attTodayK(),isCust=attCustCan()&&attCustOn,P=isCust?attCustomPeriod(attCustDate||td,attCustMode):attPeriod(attOff),rec=uObj.days,st=attStats(P,rec),nowD0=new Date(),inCur=!isCust&&nowD0>=P.st&&nowD0<=P.en,balYr=isCust?P.st.getFullYear():(inCur?nowD0.getFullYear():P.st.getFullYear()),balRef=isCust?P.st:(inCur?nowD0:null),bal=attCalcBal(attEmp,balYr,balRef);
@@ -2924,7 +3162,7 @@ function attV(a){
   <div class="row" style="margin:0 0 8px;align-items:center">
    <h3 style="margin:0;flex:1">⚖️ ${mgT("رصيد الإجازات السنوية والـ COMP","Annual & COMP Balances")} (${bal.Y})</h3>
    ${sup()?`<button class="btn s" id="at_adj">± ${me.r=="owner"?mgT("إضافة / سحب رصيد","Add / Deduct"):mgT("إضافة / سحب COMP","Add / Deduct COMP")}</button>`:""}
-   ${(uObj.bal.log||[]).length?`<button class="btn g s" id="at_blg">${attShowLog?mgT("إخفاء السجل","Hide log"):mgT("سجل الرصيد","Balance log")}</button>`:""}
+   ${sup()?`<button class="btn g s" id="at_srp">📋 ${mgT("تقرير سنوي / COMP","Annual / COMP Report")}</button>`:""}${(uObj.bal.log||[]).length?`<button class="btn g s" id="at_blg">${attShowLog?mgT("إخفاء السجل","Hide log"):mgT("سجل الرصيد","Balance log")}</button>`:""}
   </div>
   <div class="stats" style="margin:0">
    <div class="st" style="--c:${bal.annRemNow<0?"var(--red)":"var(--grn)"}"><b>${bal.annRemNow}</b><span>${bal.hire&&bal.hire.t===0?mgT(`أقل من 6 شهور خدمة — الاستحقاق من ${attFmtD(bal.hire.six)}`,`Under 6 months — eligible from ${attFmtD(bal.hire.six)}`):bal.hire&&bal.hire.t===15?mgT(`المستحق (15 يوم بعد 6 شهور — لحد ${attFmtD(bal.hire.one)})`,`Entitled (15 days after 6 months — until ${attFmtD(bal.hire.one)})`):mgT(`المستحق حتى شهر ${bal.mElapsed} (${bal.mRate}/شهر)`,`Accrued to mo ${bal.mElapsed} (${bal.mRate}/mo)`)}</span></div>
@@ -2988,6 +3226,7 @@ function attV(a){
  if($("at_emp"))$("at_emp").onchange=e=>{attEmp=e.target.value;render()};
  $("at_msv").onclick=()=>{uObj.meta={code:$("at_code").value.trim(),name:$("at_name").value.trim(),sec:$("at_sec").value.trim()||"Customer Service",start:($("at_start")&&$("at_start").value)||""};save();mgToast("✅",mgT("تم حفظ البيانات","Saved"),"",[[mgT("تمام","OK"),()=>{}]])};
  if($("at_adj"))$("at_adj").onclick=()=>attAdjModal(attEmp,bal.Y);
+ if($("at_srp"))$("at_srp").onclick=()=>attSplitReportModal(attEmp,bal.Y);
  if($("at_blg"))$("at_blg").onclick=()=>attTog("at_lw",()=>{attShowLog=!attShowLog},()=>attShowLog&&(uObj.bal.log||[]).length);
  if($("at_ptog"))$("at_ptog").onclick=()=>attTog("at_pw",()=>{attShowPend=!attShowPend},()=>attShowPend);
  if($("at_tog"))$("at_tog").onclick=()=>attTog("at_done",()=>{attShowFilled=!attShowFilled},()=>attShowFilled);
