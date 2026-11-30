@@ -739,13 +739,112 @@ function cuImport(onDone){
     save();close();if(onDone)onDone();render()}}
   catch(e){console.error(e);msg(mgT("تعذر قراءة الملف. اتأكد إنه ملف Excel (.xlsx) أو CSV سليم.","Could not read the file. Make sure it is a valid Excel (.xlsx) or CSV file."),mgT("خطأ في الاستيراد","Import error"))}};
  inp.click()}
+
+function cuNormName(s){
+ return String(s||"")
+  .replace(/[ً-ٰٟ]/g,"")
+  .replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه")
+  .replace(/[.\-_،,;:/\()\[\]]+/g," ")
+  .replace(/\s+/g," ").trim().toLowerCase();
+}
+function cuIsJunk(c){
+ const nm0=String(c.name||"").trim(),co0=String(c.co||"").trim(),ph0=String(c.phone||"").trim(),ei0=String(c.einv||"").trim();
+ const allNm=(nm0+" "+co0).trim().toLowerCase();
+ if(!allNm&&!phNorm(ph0)&&!ei0)return true;
+ if(/^(n\/a|na|none|test|تجربة|بدون اسم|no name|\-+)$/i.test(nm0)&&!co0&&!ei0&&phNorm(ph0).length<7)return true;
+ if(/^(.){5,}$/.test(nm0.replace(/\s+/g,""))&&!co0&&!ei0)return true;
+ const digits=ph0.replace(/\D/g,"");
+ if(digits.length>15||/^0{6,}$/.test(digits))return true;
+ return false;
+}
+function cuRefsCount(id){
+ const sid=String(id);
+ let n=0;
+ (S.t||[]).forEach(t=>{if(String(t.cid)==sid)n++});
+ (S.m&&S.m.resv||[]).forEach(r=>{if(r.f&&String(r.f.cust)==sid)n++});
+ (S.m&&S.m.short||[]).forEach(r=>{if(r.f&&String(r.f.cust)==sid)n++});
+ return n;
+}
+function cuRebindRefs(fromId,toId){
+ const sf=String(fromId);
+ (S.t||[]).forEach(t=>{if(String(t.cid)==sf)t.cid=toId});
+ (S.m&&S.m.resv||[]).forEach(r=>{if(r.f&&String(r.f.cust)==sf)r.f.cust=toId});
+ (S.m&&S.m.short||[]).forEach(r=>{if(r.f&&String(r.f.cust)==sf)r.f.cust=toId});
+}
+function cuFindDupGroups(){
+ const list=S.c||[],used=new Set(),groups=[];
+ for(let i=0;i<list.length;i++){
+  if(used.has(i))continue;
+  const a=list[i],aTax=String(a.einv||"").trim(),aPh=phNorm(a.phone),aNm=cuNormName(a.name||a.co);
+  const grp=[a];used.add(i);
+  for(let j=i+1;j<list.length;j++){
+   if(used.has(j))continue;
+   const b=list[j],bTax=String(b.einv||"").trim(),bPh=phNorm(b.phone),bNm=cuNormName(b.name||b.co);
+   const sameTax=aTax&&bTax&&aTax==bTax;
+   const samePh=aPh.length>=8&&bPh.length>=8&&aPh==bPh;
+   const sameNm=aNm.length>=4&&bNm.length>=4&&aNm==bNm;
+   if(sameTax||samePh||sameNm){grp.push(b);used.add(j)}
+  }
+  if(grp.length>1){
+   // pick richest record as primary (preferring one with references, then einv, then phone, then longer name)
+   grp.sort((x,y)=>{
+    const sx=cuRefsCount(x.id)*100+(x.einv?20:0)+(phNorm(x.phone).length>=8?10:0)+String(x.name||"").length;
+    const sy=cuRefsCount(y.id)*100+(y.einv?20:0)+(phNorm(y.phone).length>=8?10:0)+String(y.name||"").length;
+    return sy-sx;
+   });
+   groups.push({primary:grp[0],dups:grp.slice(1)});
+  }
+ }
+ return groups;
+}
+function cuMergeGroup(grpObj){
+ const p=grpObj.primary;
+ grpObj.dups.forEach(d=>{
+  if(!p.einv&&d.einv)p.einv=d.einv;
+  if(!phNorm(p.phone)&&phNorm(d.phone))p.phone=d.phone;
+  if(!p.email&&d.email)p.email=d.email;
+  if(!p.co&&d.co)p.co=d.co;
+  if((!p.name||p.miss)&&d.name&&!d.miss)p.name=d.name;
+  delete p.miss;
+  cuRebindRefs(d.id,p.id);
+  S.c=S.c.filter(x=>x.id!=d.id);
+ });
+}
+function cuCleanModal(){
+ if(!me||me.r!="owner")return;
+ const snap=_cp(S.c),grps=cuFindDupGroups(),junk=S.c.filter(c=>cuIsJunk(c)&&!cuRefsCount(c.id)&&!grps.some(g=>g.primary.id==c.id||g.dups.some(d=>d.id==c.id)));
+ open(`<h2>🧹 ${mgT("تنظيف ودمج العملاء","Clean & Merge Customers")}</h2>
+ <div class="f" style="margin-top:10px;gap:10px">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+   <div class="st" style="--c:var(--amb);margin:0"><b>${grps.length}</b><span>${mgT("مجموعات مكررة","Duplicate groups")}</span></div>
+   <div class="st" style="--c:var(--red);margin:0"><b>${junk.length}</b><span>${mgT("سجلات تجريبية / ناقصة بدون ارتباط","Junk / invalid records (unlinked)")}</span></div>
+  </div>
+  ${grps.length?`<div style="max-height:170px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:13px">${grps.slice(0,25).map(g=>`<div style="padding:4px 0;border-bottom:1px solid var(--line)"><b>${esc(g.primary.name||g.primary.co||"—")}</b>${g.primary.einv?` <span class="tag lo">${esc(g.primary.einv)}</span>`:""} <small style="color:var(--mut)">← ${mgT("دمج","merge")} ${g.dups.length}: ${g.dups.map(d=>esc(d.name||d.co||d.phone||"—")).join("، ")}</small></div>`).join("")}</div>`:`<div class="empty">${mgT("لا توجد مجموعات مكررة","No duplicate groups found")}</div>`}
+  ${junk.length?`<div style="max-height:110px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:12.5px;color:var(--mut)"><b>${mgT("سيتم حذفها:","Will be removed:")}</b> ${junk.slice(0,20).map(j=>esc(j.name||j.phone||j.einv||"#"+j.id)).join(" • ")}</div>`:""}
+  <div class="row" style="margin:6px 0 0"><button class="btn g" id="x">${L("cancel")}</button><button class="btn gr" id="ccl_go" ${!grps.length&&!junk.length?"disabled":""}>✓ ${mgT("تنفيذ الدمج والتنظيف","Run Merge & Clean")}</button></div>
+ </div>`);
+ $("x").onclick=close;
+ $("ccl_go").onclick=()=>{
+  const mCnt=grps.reduce((s,g)=>s+g.dups.length,0);
+  grps.forEach(cuMergeGroup);
+  const jIds=new Set(junk.map(x=>x.id));
+  S.c=S.c.filter(x=>!jIds.has(x.id));
+  alog("edit",mgT("تنظيف العملاء: دمج "+mCnt+" / حذف "+junk.length,"Cleaned customers: merged "+mCnt+" / removed "+junk.length),{k:"arr",p:"c",id:"__batch__",prev:null});
+  // Store full customer array snapshot for single-click undo of batch clean
+  const lastAl=S.al[S.al.length-1];
+  if(lastAl&&lastAl.und)lastAl.und={k:"cuAll",prev:snap};
+  save();close();render();
+  mgToast("✅",mgT("تم تنظيف العملاء","Customers cleaned"),mgT("تم دمج "+mCnt+" وحذف "+junk.length+" سجل","Merged "+mCnt+" and removed "+junk.length+" records"),[[mgT("تمام","OK"),()=>{}]])
+ };
+}
+
 function cus(a){cuHeal();
- a.innerHTML=`<div class="row"><button class="btn w" id="nc">+ ${L("newCu")}</button><button class="btn gr" id="ntx">📷 ${mgT("تصوير البطاقة الضريبية","Scan Tax Card")}</button>${me.r=="owner"?`<button class="btn g" id="cuim">⬆ ${mgT("استيراد Excel","Import Excel")}</button>`:""}<input id="cuq" placeholder="${mgT("بحث بالاسم أو الرقم أو الضريبي","Search by name, phone or tax ID")}" value="${esc(cuQ)}">${sup()?`<button class="btn g" id="cusy">⟳ ${mgT("تحديث من الشيت","Sync from sheet")}</button>`:""}</div><div id="cusr" style="color:var(--mut);font-size:13px;margin:0 4px 6px"></div><div class="box" id="cul"></div>`;
+ a.innerHTML=`<div class="row"><button class="btn w" id="nc">+ ${L("newCu")}</button><button class="btn gr" id="ntx">📷 ${mgT("تصوير البطاقة الضريبية","Scan Tax Card")}</button>${me.r=="owner"?`<button class="btn g" id="cuim">⬆ ${mgT("استيراد Excel","Import Excel")}</button><button class="btn g" id="cucl">🧹 ${mgT("تنظيف ودمج","Clean & Merge")}</button>`:""}<input id="cuq" placeholder="${mgT("بحث بالاسم أو الرقم أو الضريبي","Search by name, phone or tax ID")}" value="${esc(cuQ)}">${sup()?`<button class="btn g" id="cusy">⟳ ${mgT("تحديث من الشيت","Sync from sheet")}</button>`:""}</div><div id="cusr" style="color:var(--mut);font-size:13px;margin:0 4px 6px"></div><div class="box" id="cul"></div>`;
  if(!isCco()){const m=S.c.filter(c=>c.miss).length;if(m)$("cusr").textContent=mgT("⚠ "+m+" عميل بياناتهم ناقصة (متعلمين بعلامة ⚠). افتح العميل واضغط تعديل واكتب الاسم والرقم.","⚠ "+m+" customers have missing details. Open one and tap Edit to add name and phone.")}
  const f=()=>{const q=cuQ.trim().toLowerCase();if(isCco()&&q.length<2){$("cul").innerHTML=`<div class="empty">🔍 ${mgT("ابحث باسم العميل أو رقم الموبايل أو الرقم الضريبي لعرض بياناته","Search by customer name, phone, or tax ID to view details")}</div>`;return}const qd=phNorm(q),qr=qd.replace(/^0+/,""),qt=q.replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/\D/g,""),l=S.c.filter(c=>{if(!q)return true;if((c.name||"").toLowerCase().includes(q)||(c.email||"").toLowerCase().includes(q)||(c.co||"").toLowerCase().includes(q))return true;if(qt.length>=3&&String(c.einv||"").includes(qt))return true;if(qd.length<3)return false;const pn=phNorm(c.phone);return pn.includes(qd)||(qr.length>2&&pn.includes(qr))}),sh=l.sort((x,y)=>(y.miss?1:0)-(x.miss?1:0)).slice(0,150);
   $("cul").innerHTML=sh.map(cuRow).join("")+(l.length>sh.length?`<div class="empty">${mgT("معروض","Showing")} ${sh.length} ${mgT("من","of")} ${l.length} — ${mgT("استخدم البحث","use search")}</div>`:"")||`<div class="empty">${L("noCu")}</div>`;
   $("cul").querySelectorAll("[data-c]").forEach(e=>e.onclick=()=>cuView(e.dataset.c))};
- $("cuq").oninput=e=>{cuQ=e.target.value;f()};$("nc").onclick=()=>cuForm();$("ntx").onclick=()=>taxScan(d=>cuForm(null,d));if($("cuim"))$("cuim").onclick=()=>cuImport(f);f();
+ $("cuq").oninput=e=>{cuQ=e.target.value;f()};$("nc").onclick=()=>cuForm();$("ntx").onclick=()=>taxScan(d=>cuForm(null,d));if($("cuim"))$("cuim").onclick=()=>cuImport(f);if($("cucl"))$("cucl").onclick=cuCleanModal;f();
  if($("cusy"))$("cusy").onclick=async()=>{const r=$("cusr");r.textContent="...";cuHeal();const x=await sheetSync(true);
   r.textContent=x==null?mgT("مقدرتش أقرا الشيت. اتأكد إنه متشارك Anyone with the link: Viewer","Could not read the sheet. Make sure it is shared as Anyone with the link: Viewer"):x.add?mgT("تمت إضافة "+x.add+" عميل جديد من الشيت","Added "+x.add+" new customers from the sheet"):mgT("مفيش عملاء جدد في الشيت","No new customers in the sheet");f()}
 }
@@ -1407,6 +1506,7 @@ function alogUndo(idx){
  const u=r.und;
  if(u.k=="attDay"){const o=attUser(u.u);if(u.prev==null)delete o.days[u.dk];else o.days[u.dk]=_cp(u.prev)}
  else if(u.k=="attBal"){const o=attUser(u.u);o.bal=_cp(u.prev)}
+ else if(u.k=="cuAll"){S.c=_cp(u.prev)}
  else if(u.k=="arr"){
   const arr=sget(u.p);
   if(Array.isArray(arr)){
@@ -2233,7 +2333,7 @@ function showUpdateSplash(){
   document.body.appendChild(p);
  }catch(e){}
 }
-try{const MGV=window.__MGV="v64";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v65";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
