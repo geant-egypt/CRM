@@ -1454,7 +1454,7 @@ function taxScan(onDone){
   open(`<style>@keyframes txSpin{to{transform:rotate(360deg)}}@keyframes txPulse{0%,100%{transform:scale(.92) rotate(0deg)}50%{transform:scale(1.08) rotate(180deg)}}.tx-wrap{text-align:center;padding:12px 6px}.tx-ring{position:relative;width:86px;height:86px;margin:4px auto 14px;display:flex;align-items:center;justify-content:center}.tx-ring::before{content:"";position:absolute;inset:0;border-radius:50%;border:3.5px solid transparent;border-top-color:var(--grn);border-right-color:var(--red);animation:txSpin 1.1s linear infinite}.tx-star{width:46px;height:46px;animation:txPulse 2s ease-in-out infinite;filter:drop-shadow(0 0 8px #f08a1c88)}</style>
   <div class="tx-wrap"><div class="tx-ring"><svg class="tx-star" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="gStar" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffd166"/><stop offset="55%" stop-color="#f08a1c"/><stop offset="100%" stop-color="#d7202c"/></linearGradient></defs><path fill="url(#gStar)" d="M32 3c2.2 13.8 6.4 20.6 19.6 21.8C39.2 28.4 35.8 34.4 38 48.2 31.8 38.6 25.4 38.6 14 44.4 22.8 34.6 22.2 28 11.4 20.6 23.8 22.4 29 17.6 32 3z"/></svg></div><h2 style="margin:0 0 6px">${mgT("جاري قراءة البطاقة الضريبية...","Reading Tax Card...")}</h2><p style="color:var(--mut);margin:0">${mgT("ثواني والبيانات هتتقرأ تلقائياً","Extracting details automatically...")}</p></div>`);
   try{const b64=await taxResize(f);
-   const r=await _fetch(TAX_OCR_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({image:b64,mimeType:"image/jpeg"})});
+   const r=await _fetch(TAX_OCR_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({idToken:await authTok(),image:b64,mimeType:"image/jpeg"})});
    const j=await r.json().catch(()=>({}));if(!r.ok||j.error)throw new Error(j.error||"OCR failed");
    const einv=String(j.einv||"").replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/\D/g,"").slice(0,9);
    close();
@@ -1657,7 +1657,7 @@ function mgDur(ms){const m=Math.floor(ms/6e4);if(m<1)return mgT("أقل من د�
  const h=Math.floor(m/60);if(h<24)return h+mgT(" ساعة"," h")+(m%60?" "+(m%60)+mgT(" د"," m"):"");
  const d=Math.floor(h/24);return d+mgT(" يوم"," d")+(h%24?" "+(h%24)+mgT(" س"," h"):"")}
 function mgAbs(){if(!me||me.r!="owner")return;const n=Date.now();
- const l=U.filter(x=>x.u!=me.u&&!x.off&&!isTU(x.u)&&(!(MG.s[x.u]&&MG.s[x.u].t)||n-MG.s[x.u].t>=864e5));
+ const l=U.filter(x=>x.u!=me.u&&!x.off&&!isTU(x.u)&&x.r!="cco"&&(!(MG.s[x.u]&&MG.s[x.u].t)||n-MG.s[x.u].t>=864e5));
  if(!l.length)return;const day=new Date().toISOString().slice(0,10);if(!nfNew("mgabs:"+day+":"+me.u))return;
  mgToast("🚫",mgT("موظفين مفتحوش التطبيق","Employees who did not open the app"),
   l.slice(0,6).map(x=>nm(x.u)).join("، ")+(l.length>6?" +"+(l.length-6):""),
@@ -1750,7 +1750,7 @@ function mgPaint(){const A=$("mglist");if(!A||!me)return;const n=Date.now();
  A.querySelectorAll("[data-mgo]").forEach(b=>b.onclick=()=>{const[i,u]=b.dataset.mgo.split("|");mgReopen(i,u)});
  A.querySelectorAll("[data-mgx]").forEach(b=>b.onclick=()=>mgDel(b.dataset.mgx));
  const R=$("mgrep");if(R&&me.r=="owner"){
-  const rows=U.filter(x=>x.u!=me.u&&!x.off&&!isTU(x.u)).map(x=>{const s=MG.s&&MG.s[x.u],t=s&&s.t;return{x,t,l:s&&s.l,un:all.filter(m=>m.to[x.u]&&!(m.r&&m.r[x.u])).length,gap:t?n-t:9e15}}).sort((a,b)=>b.gap-a.gap);
+  const rows=U.filter(x=>x.u!=me.u&&!x.off&&!isTU(x.u)&&x.r!="cco").map(x=>{const s=MG.s&&MG.s[x.u],t=s&&s.t;return{x,t,l:s&&s.l,un:all.filter(m=>m.to[x.u]&&!(m.r&&m.r[x.u])).length,gap:t?n-t:9e15}}).sort((a,b)=>b.gap-a.gap);
   R.innerHTML=`<div class="box"><h3>📊 ${mgT("تقرير الفتح — مين فتح ومين لأ","Who opened the app")}</h3><div style="overflow-x:auto"><table class="mgtb"><tr><th>${mgT("الموظف","Employee")}</th><th>${mgT("الحالة","Status")}</th><th>${mgT("آخر ظهور","Last seen")}</th><th>${mgT("آخر دخول","Last login")}</th><th>${mgT("رسائل لم تُقرأ","Unread")}</th></tr>${rows.map(r=>{
    const on=r.gap<9e4,never=!r.t,st=on?`<span class="mgok">● ${mgT("أونلاين الآن","Online now")}</span>`:never?`<span class="mgbad">${mgT("لم يفتح التطبيق بعد","Never opened")}</span>`:`<span class="${r.gap>=864e5?"mgbad":""}">${mgT("مفتحش من","Away for")} ${mgDur(r.gap)}</span>`;
    return `<tr><td><b>${esc(nm(r.x.u))}</b><br><small style="color:var(--mut)">${L("role")[r.x.r]}</small></td><td>${st}</td><td>${r.t?fdt(r.t):"—"}</td><td>${r.l?fdt(r.l):"—"}</td><td>${r.un?`<span class="mgbad">${r.un}</span>`:"0"}</td></tr>`}).join("")}</table></div><div class="hint">${mgT("بيتحدث تلقائيًا كل نص دقيقة تقريبًا.","Refreshes automatically about every 30 seconds.")}</div></div>`}}
@@ -1971,7 +1971,8 @@ setInterval(()=>{if(me&&MG.es)authTok().then(()=>{if(me)mgStream()})},45*6e4);
 Object.assign(X.ar,{la_clr:"مسح سجل"});Object.assign(X.en,{la_clr:"Cleared log"});
 const _mgLogV=logV;
 logV=function(a){_mgLogV(a);if(!me||me.r!="owner")return;
- a.insertAdjacentHTML("afterbegin",`<div class="box"><h3>🧹 ${mgT("مسح من السجل","Clear audit log")}</h3><div class="row" style="align-items:flex-end"><label style="font-size:12px;color:var(--mut)">${mgT("من (تاريخ وساعة)","From (date & time)")}<input type="datetime-local" id="lcf"></label><label style="font-size:12px;color:var(--mut)">${mgT("إلى (تاريخ وساعة)","To (date & time)")}<input type="datetime-local" id="lct"></label><button class="btn gr" id="lcb">${mgT("مسح","Clear")}</button></div><div class="err" id="lce"></div></div>`);
+ a.insertAdjacentHTML("afterbegin",`<div class="box"><h3>🧹 ${mgT("مسح من السجل","Clear audit log")}</h3><div class="row" style="align-items:flex-end"><label style="font-size:12px;color:var(--mut)">${mgT("من (تاريخ وساعة)","From (date & time)")}<input type="datetime-local" id="lcf"></label><label style="font-size:12px;color:var(--mut)">${mgT("إلى (تاريخ وساعة)","To (date & time)")}<input type="datetime-local" id="lct"></label><button class="btn gr" id="lcb">${mgT("مسح","Clear")}</button><button class="btn" id="bkp">💾 ${mgT("نسخة احتياطية","Backup JSON")}</button></div><div class="err" id="lce"></div></div>`);
+if($("bkp"))$("bkp").onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:"application/json"})),l=document.createElement("a");l.href=u;l.download="geant-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)};
  $("lcb").onclick=()=>{const f=$("lcf").value,t=$("lct").value,er=$("lce");
   if(!f||!t){er.textContent=mgT("اختار من وإلى (التاريخ والساعة)","Choose both From and To");return}
   const a1=new Date(f).getTime(),b1=new Date(t).getTime()+59999;
@@ -2192,7 +2193,7 @@ function showUpdateSplash(){
   document.body.appendChild(p);
  }catch(e){}
 }
-try{const MGV=window.__MGV="v62";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v63";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -2355,7 +2356,8 @@ caseCheck=function(){_cc4();if(!me)return;
 
 /* ===== Attendance tab (16th -> 15th cycle, multi-branch, COMP/Holiday/Sick/Early/Late workflows, Annual 21/30 & COMP balances, alerts & supervisor-ignore escalation) ===== */
 const ATT_SUP=true;/* غيّرها لـ true لما تحب تفعّلها للسوبر فايزر */
-const ATT_PW="Meno01150560001.#";
+const ATT_PW_H="60af88efd3e255b1328a3bc54e626e3173fd58c9a0db4834e22900cab86e1893",ATT_XL_H="E9E5";
+async function attPwOk(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(String(s||"")));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")===ATT_PW_H}
 const attCan=()=>!!me&&(me.r=="owner"||(ATT_SUP&&me.r=="sup"));
 Object.assign(X.ar,{att:"الحضور والانصراف"});Object.assign(X.en,{att:"Attendance"});
 const ATT_ST=["Attend","Day Off","Absent","Vacation (Annual)","COMP","Attend on Official Holiday","Un paid","Marriage Vacation","Death Vacation","Official Holiday","Sick Leave","Early Leave ","Late Attend","Half Day"];
@@ -2891,7 +2893,7 @@ function attModal(dk,isEdit){
     <div class="row" style="margin:6px 0 0"><button class="btn g" id="x">${L("cancel")}</button><button class="btn gr" id="ap_ok">${L("confirm")||mgT("تأكيد","Confirm")}</button></div>
    </div>`);
    $("x").onclick=close;
-   const ch=()=>{if($("ap_pw").value===ATT_PW)attModalOpen(dk,isEdit,uObj,r);else $("ap_er").textContent=mgT("كلمة المرور غير صحيحة","Wrong password")};
+   const ch=async()=>{if(await attPwOk($("ap_pw").value))attModalOpen(dk,isEdit,uObj,r);else $("ap_er").textContent=mgT("كلمة المرور غير صحيحة","Wrong password")};
    $("ap_ok").onclick=ch;$("ap_pw").onkeydown=e=>{if(e.key=="Enter")ch()};
   };
   askPw();return;
@@ -3002,7 +3004,7 @@ function attModalOpen(dk,isEdit,uObj,r){
   stopCam();$("am_med_st").textContent="✓ "+medObj.name;showMedPv();
  };
  $("x").onclick=()=>{stopCam();close()};
- if($("am_clr"))$("am_clr").onclick=()=>{if(me.r!="owner")return;stopCam();delete uObj.days[dk];alog("edit","Attendance clear "+dk);save();close();render()};
+ if($("am_clr"))$("am_clr").onclick=()=>{if(me.r!="owner")return;stopCam();const oldSt=r.st||"—";delete uObj.days[dk];alog("edit",`Attendance (${nm(attEmp)}) ${dk}: cleared (${oldSt})`);save();close();render()};
  $("sv").onclick=()=>{
   const st=$("am_st").value,er=$("am_err");er.textContent="";
   if(!st){$("am_st").focus();$("am_st").style.borderColor="var(--red)";return}
@@ -3034,7 +3036,7 @@ function attModalOpen(dk,isEdit,uObj,r){
    attSendMsg(targets,`⏱ طلب تأكيد ${st.trim()}\nالموظف: ${nm(attEmp)}\nالتاريخ: ${disp} (${wd})\nالوقت: ${recObj.ci||"—"} → ${recObj.co||"—"}\nالموافق المختار: ${nm(apv)}${apvNote?"\nالسبب: "+apvNote:""}\nافتح تاب Attendance للتأكيد.`);
   }
   attCheckLimits(attEmp);
-  stopCam();alog("edit","Attendance "+dk+" "+st);save();close();render();
+  stopCam();alog("edit",`Attendance (${nm(attEmp)}) ${dk}: ${r.st&&r.st!=st?r.st+" → ":""}${st}`);save();close();render();
  };
 }
 
@@ -3093,7 +3095,7 @@ function attBuildXlsx(P,uObj){
  return (h&0xffff).toString(16).toUpperCase().padStart(4,"0");
 }
 const ws=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView tabSelected="1" workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="20"/><cols>${cols.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${rows.join("")}</sheetData><sheetProtection password="${attXlHash(ATT_PW)}" sheet="1" objects="1" scenarios="1" selectLockedCells="0" selectUnlockedCells="0"/><autoFilter ref="A1:O1"/></worksheet>`;
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView tabSelected="1" workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="20"/><cols>${cols.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${rows.join("")}</sheetData><sheetProtection password="${ATT_XL_H}" sheet="1" objects="1" scenarios="1" selectLockedCells="0" selectUnlockedCells="0"/><autoFilter ref="A1:O1"/></worksheet>`;
  const R='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n',NS="http://schemas.openxmlformats.org/";
  return mgZip([
   ["[Content_Types].xml",R+`<Types xmlns="${NS}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
