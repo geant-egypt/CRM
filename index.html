@@ -2529,7 +2529,7 @@ function showUpdateSplash(){
   document.body.appendChild(p);
  }catch(e){}
 }
-try{const MGV=window.__MGV="v69";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v70";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -2878,7 +2878,7 @@ function attSendMsg(toUsers,text){
  MG.d[id]=m;
  fetch(DB.url+"/d/mg/"+id+".json",{method:"PUT",body:JSON.stringify(m)}).catch(()=>{});
 }
-function attCheckLimits(empU,yr){
+function attCheckLimits(empU,yr){if(isOwnerU(empU)&&(!me||me.r!="owner"))return;
  const bal=attCalcBal(empU,yr||new Date().getFullYear()),db=attDB();
  const overAcc=bal.annUsed>bal.annAccTotal,overYr=bal.annUsed>bal.annTotal,overComp=bal.compBal<0;
  const pushAl=(kind,msgAr,msgEn)=>{
@@ -2962,12 +2962,13 @@ function attAlertAct(id,act){
  }else if(act=="own_ack"){al.ownAck=Date.now();save();render()}
 }
 
+const isOwnerU=u=>{if(!u)return false;if(String(u)=="owner")return true;const x=U.find(a=>a.u==u);return !!(x&&x.r=="owner")};
 function attCompExpiryAlerts(refNow){
  if(!me||!sup())return[];
  const nowD=refNow||new Date(),Y=nowD.getFullYear(),M=nowD.getMonth(),D0=nowD.getDate();
  if(M!==11)return[]; // December only (month index 11)
  const res=[];
- U.filter(x=>(x.r=="owner"||x.r=="sup"||x.r=="agent")&&!x.off&&!isResigned(x.u)&&!isTU(x.u)).forEach(x=>{
+ U.filter(x=>(x.r=="owner"||x.r=="sup"||x.r=="agent")&&!x.off&&!isResigned(x.u)&&!isTU(x.u)&&(me.r=="owner"||x.r!="owner")).forEach(x=>{
   const bal=attCalcBal(x.u,Y,nowD);
   const rem=Math.ceil(bal.compBal);
   if(bal.compBal<=0)return;
@@ -3014,7 +3015,7 @@ function attCheck(){
  });
  /* 2. Leave over-limit alerts + supervisor-ignore escalation */
  (db.alerts||[]).forEach(al=>{
-  if(me.r=="sup"&&!al.supAck&&!al.supIgn&&nfNew("attal:"+al.id+":"+me.u)){
+  if(me.r=="sup"&&!isOwnerU(al.emp)&&!al.supAck&&!al.supIgn&&nfNew("attal:"+al.id+":"+me.u)){
    mgToast("⚠️",mgT("تنبيه رصيد إجازات","Leave Balance Alert"),lang=="ar"?al.msgAr:al.msgEn,
     [[mgT("اطّلعت","Acknowledge"),()=>attAlertAct(al.id,"sup_ack"),"gr"],[mgT("تجاهل","Ignore"),()=>attAlertAct(al.id,"sup_ign")]]);
   }
@@ -3042,7 +3043,7 @@ function attCheck(){
  });
  /* 3. Unfilled attendance days > 5 alert (owner & supervisors) */
  const P0=attPeriod(0),td0=attTodayK();
- U.filter(x=>(x.r=="owner"||x.r=="sup"||x.r=="agent")&&!x.off&&!isTU(x.u)).forEach(x=>{
+ U.filter(x=>(x.r=="owner"||x.r=="sup"||x.r=="agent")&&!x.off&&!isTU(x.u)&&(me.r=="owner"||x.r!="owner")).forEach(x=>{
   const au0=attUser(x.u),rec0=au0.days||{},sd0=au0.meta.start||"";
   const cnt=P0.days.filter(d=>d.k<=td0&&(!sd0||d.k>=sd0)&&!(rec0[d.k]&&rec0[d.k].st)).length;
   if(cnt>5&&nfNew("attuf:"+x.u+":"+td0+":"+me.u)){
@@ -3226,7 +3227,7 @@ function attV(a){
  {const pg=document.getElementById("pgt");if(pg){let sm=pg.querySelector(".pgs");if(!sm){sm=document.createElement("small");sm.className="pgs";pg.appendChild(sm)}sm.textContent=nm(attEmp)||uObj.meta.name||attEmp;pg.classList.add("pg2")}}
  const unfilledAll=P.days.filter(x=>!(rec[x.k]&&rec[x.k].st)),unfilled=unfilledAll.filter(x=>x.k<=td&&(!uObj.meta.start||x.k>=uObj.meta.start));
  const filled=P.days.filter(x=>rec[x.k]&&rec[x.k].st);
- const myAlerts=(attDB().alerts||[]).filter(al=>me.r=="owner"?!al.ownAck:(!al.supAck&&!al.supIgn));
+ const myAlerts=(attDB().alerts||[]).filter(al=>me.r=="owner"?!al.ownAck:(!isOwnerU(al.emp)&&!al.supAck&&!al.supIgn));
  const compExpList=sup()?attCompExpiryAlerts():[];
  const allConfs=attAllConfs(),visConfs=me.r=="owner"?allConfs:allConfs.filter(c=>(c.r.apv==me.u||c.u==me.u)&&c.u!="owner"&&((U.find(x=>x.u==c.u)||{}).r!="owner"));
  const pendConfs=visConfs.filter(c=>c.r.apvSt=="pend");
