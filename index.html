@@ -2546,7 +2546,7 @@ function showUpdateSplash(){
   document.body.appendChild(p);
  }catch(e){}
 }
-try{const MGV=window.__MGV="v76";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v77";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -3230,8 +3230,9 @@ function attSplitReportModal(empU,yr){
    <div style="font-size:13px;font-weight:700;margin-bottom:4px">${mgT("أيام أخذ الـ COMP:","COMP Days Taken:")}</div>
    ${repD.compTaken.length?`<div class="scroll"><table><tr><th>${mgT("يوم أخذ COMP","Date COMP Taken")}</th><th>${mgT("مقابل إجازة رسمية / رصيد","Against Holiday / Credit")}</th><th>${mgT("ملاحظات","Notes")}</th></tr>${repD.compTaken.map(c=>`<tr><td><b>${esc(c.dk)}</b></td><td>${esc(c.compFor||mgT("رصيد COMP","COMP balance"))}</td><td>${esc(c.note||"—")}</td></tr>`).join("")}</table></div>`:`<div class="empty">${mgT("لم يتم أخذ أيام COMP في هذه السنة","No COMP days taken in this year")}</div>`}
   </div>
-  <div class="row" style="margin:0"><button class="btn g" id="x">${L("close")}</button><button class="btn gr" id="sr_dl">⬇ ${mgT("تحميل Excel","Download Excel")}</button><button class="btn gr" id="sr_dla">⬇ ${mgT("Excel كل الموظفين","Excel — all employees")}</button></div>`);
+  <div class="row" style="margin:0"><button class="btn g" id="x">${L("close")}</button>${me.r=="owner"?`<button class="btn" id="sr_ed">✎ ${mgT("تعديل","Edit")}</button>`:""}<button class="btn gr" id="sr_dl">⬇ ${mgT("تحميل Excel","Download Excel")}</button><button class="btn gr" id="sr_dla">⬇ ${mgT("Excel كل الموظفين","Excel — all employees")}</button></div>`);
  $("x").onclick=close;
+ if($("sr_ed"))$("sr_ed").onclick=()=>attRepGo("one",$("sr_emp").value,$("sr_yr").value,true);
  $("sr_dl").onclick=()=>attRepGo("one",$("sr_emp").value,$("sr_yr").value);
  $("sr_dla").onclick=()=>attRepGo("all",$("sr_emp").value,$("sr_yr").value);
  $("sr_emp").onchange=e=>attSplitReportModal(e.target.value,$("sr_yr").value);
@@ -3266,14 +3267,14 @@ function attRepXlsx(sum,det){
  ["xl/styles.xml",CM_STY],["xl/worksheets/sheet1.xml",s1],["xl/worksheets/sheet2.xml",s2]])}
 function attRepDl(sum,det,fn){try{const u8=attRepXlsx(sum,det),u=URL.createObjectURL(new Blob([u8],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})),a=document.createElement("a");a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}catch(e){console.error(e);mgToast("⚠️",mgT("تعذر إنشاء الملف","Could not build file"),String(e&&e.message||e),[[mgT("تمام","OK"),()=>{}]])}}
 function attRepName(sc,e,y){return "Annual-COMP "+(sc=="all"?"All employees":(nm(e)||e))+" "+y+".xlsx"}
-function attRepGo(sc,e,y){
+function attRepGo(sc,e,y,ed){
  if(!me||!attCan())return;
  const us=sc=="all"?attRepEmps().map(x=>x.u):[e];
- if(me.r!="owner"){const d=attRepRows(us,y);attRepDl(d.sum,d.det,attRepName(sc,e,y));return}
+ if(me.r!="owner"||!ed){const d=attRepRows(us,y);attRepDl(d.sum,d.det,attRepName(sc,e,y));return}
  const d=attRepRows(us,y);
  const tb=(rows,H,k)=>`<div class="scroll" style="max-height:34vh;overflow:auto"><table><tr>${H.map(h=>`<th>${esc(h)}</th>`).join("")}<th></th></tr>${rows.map(r=>`<tr data-k="${k}">${H.map((h,c)=>`<td><input data-c="${c}" value="${esc(r[c]==null?"":String(r[c]))}" style="min-width:${c==4?200:c==0?120:64}px"></td>`).join("")}<td><button class="btn g s" data-del="1">✕</button></td></tr>`).join("")}</table></div>`;
  open(`<h2>✎ ${mgT("مراجعة وتعديل قبل التحميل","Review & edit before download")}</h2>
-  <small style="color:var(--mut)">${mgT("التعديل هنا بيأثر على ملف الإكسيل بس، مش على بيانات السيستم.","Edits here change the Excel file only, not the system data.")}</small>
+  <div class="row" style="margin:8px 0 0"><select id="ar_sc"><option value="one" ${sc=="one"?"selected":""}>${esc(nm(e)||e)}</option><option value="all" ${sc=="all"?"selected":""}>${mgT("كل الموظفين","All employees")}</option></select></div><small style="color:var(--mut)">${mgT("التعديل هنا بيأثر على ملف الإكسيل بس، مش على بيانات السيستم.","Edits here change the Excel file only, not the system data.")}</small>
   <div style="font-size:13px;font-weight:700;margin:10px 0 4px">${mgT("الملخص","Summary")}</div>${tb(d.sum,ATT_SH,"s")}
   <div style="font-size:13px;font-weight:700;margin:12px 0 4px">${mgT("التفاصيل","Details")} (${d.det.length})</div><div id="ar_det">${tb(d.det,ATT_DH,"d")}</div>
   <div class="row" style="margin:10px 0 0"><button class="btn g s" id="ar_add">+ ${mgT("إضافة صف","Add row")}</button></div>
@@ -3281,7 +3282,7 @@ function attRepGo(sc,e,y){
  const md=$("md")||document;
  md.addEventListener("click",ev=>{const b=ev.target.closest&&ev.target.closest("[data-del]");if(b){const tr=b.closest("tr");if(tr)tr.remove()}});
  const get=k=>[...md.querySelectorAll(`tr[data-k="${k}"]`)].map(tr=>[...tr.querySelectorAll("input")].map(i=>i.value));
- $("x").onclick=close;$("ar_bk").onclick=()=>attSplitReportModal(e,y);
+ $("x").onclick=close;$("ar_bk").onclick=()=>attSplitReportModal(e,y);$("ar_sc").onchange=ev=>attRepGo(ev.target.value,e,y,true);
  $("ar_add").onclick=()=>{const t=md.querySelector('#ar_det table');if(!t)return;const tr=document.createElement("tr");tr.dataset.k="d";tr.innerHTML=ATT_DH.map((h,c)=>`<td><input data-c="${c}" value="" style="min-width:${c==4?200:c==0?120:64}px"></td>`).join("")+`<td><button class="btn g s" data-del="1">✕</button></td>`;t.appendChild(tr)};
  $("ar_dl").onclick=()=>attRepDl(get("s"),get("d"),attRepName(sc,e,y));
 }
