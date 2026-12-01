@@ -2546,7 +2546,7 @@ function showUpdateSplash(){
   document.body.appendChild(p);
  }catch(e){}
 }
-try{const MGV=window.__MGV="v75";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v76";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -3230,10 +3230,60 @@ function attSplitReportModal(empU,yr){
    <div style="font-size:13px;font-weight:700;margin-bottom:4px">${mgT("أيام أخذ الـ COMP:","COMP Days Taken:")}</div>
    ${repD.compTaken.length?`<div class="scroll"><table><tr><th>${mgT("يوم أخذ COMP","Date COMP Taken")}</th><th>${mgT("مقابل إجازة رسمية / رصيد","Against Holiday / Credit")}</th><th>${mgT("ملاحظات","Notes")}</th></tr>${repD.compTaken.map(c=>`<tr><td><b>${esc(c.dk)}</b></td><td>${esc(c.compFor||mgT("رصيد COMP","COMP balance"))}</td><td>${esc(c.note||"—")}</td></tr>`).join("")}</table></div>`:`<div class="empty">${mgT("لم يتم أخذ أيام COMP في هذه السنة","No COMP days taken in this year")}</div>`}
   </div>
-  <div class="row" style="margin:0"><button class="btn g" id="x">${L("close")}</button></div>`);
+  <div class="row" style="margin:0"><button class="btn g" id="x">${L("close")}</button><button class="btn gr" id="sr_dl">⬇ ${mgT("تحميل Excel","Download Excel")}</button><button class="btn gr" id="sr_dla">⬇ ${mgT("Excel كل الموظفين","Excel — all employees")}</button></div>`);
  $("x").onclick=close;
+ $("sr_dl").onclick=()=>attRepGo("one",$("sr_emp").value,$("sr_yr").value);
+ $("sr_dla").onclick=()=>attRepGo("all",$("sr_emp").value,$("sr_yr").value);
  $("sr_emp").onchange=e=>attSplitReportModal(e.target.value,$("sr_yr").value);
  $("sr_yr").onchange=e=>attSplitReportModal($("sr_emp").value,e.target.value);
+}
+
+/* ===== Annual / COMP report -> Excel (owner + supervisors; the owner can edit the rows before the file is created) ===== */
+function attRepEmps(){return me.r=="owner"?U.filter(x=>(x.r=="owner"||x.r=="sup"||x.r=="agent")&&!isTU(x.u)):U.filter(x=>(x.r=="sup"||x.r=="agent")&&!x.off&&!isTU(x.u)&&!isResigned(x.u))}
+function attRepRows(us,yr){const sum=[],det=[];
+ us.forEach(u=>{const d=attSplitReportData(u,yr),n=nm(u)||u;
+  sum.push([n,d.Y,d.entitled,d.annAdj||0,d.annTotal,d.annUsed,d.annNet,d.compEarnedTotal,d.compUsedTotal,d.compNet,d.ri?("Resigned "+(d.ri.date||"")):""]);
+  d.annEntries.forEach(e=>det.push([n,d.Y,"Annual",e.dk,e.st,-e.days,e.note||""]));
+  d.holEarned.forEach(h=>det.push([n,d.Y,"COMP Earned",h.dk,"Worked Official Holiday: "+h.holName,1,h.note||""]));
+  d.compAdjAdds.forEach(a=>det.push([n,d.Y,"COMP Credit",a.dk,"COMP Credit",a.days,a.rs||""]));
+  d.compTaken.forEach(c=>det.push([n,d.Y,"COMP Taken",c.dk,c.compFor||"COMP balance",-1,c.note||""]));
+ });
+ return{sum,det}}
+const ATT_SH=["Employee","Year","Entitled","Adjustment","Total entitled","Annual used","Annual remaining","COMP earned","COMP taken","COMP remaining","Notes"],ATT_DH=["Employee","Year","Category","Date","Details","Days","Notes"];
+function attRepXlsx(sum,det){
+ const sh=(title,H,W,rows,nums,sel)=>{const LAST=rows.length+2,o=[];
+  o.push(`<row r="1" ht="30" customHeight="1">${H.map((h,i)=>mgS(1,i,i?"":title,1)).join("")}</row>`);
+  o.push(`<row r="2" ht="30" customHeight="1">${H.map((h,i)=>mgS(2,i,h,2)).join("")}</row>`);
+  rows.forEach((r,i)=>{const rn=i+3,pp=i%2;o.push(`<row r="${rn}" ht="20" customHeight="1">${H.map((h,c)=>{const v=r[c];return nums.includes(c)&&v!==""&&v!=null&&!isNaN(+v)?mgN(rn,c,+v,7+pp):mgS(rn,c,v==null?"":v,3+pp)}).join("")}</row>`)});
+  const L=mgCl(H.length-1);
+  return`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView${sel?' tabSelected="1"':""} workbookViewId="0"><pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="18"/><cols>${W.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${o.join("")}</sheetData><autoFilter ref="A2:${L}${LAST}"/><mergeCells count="1"><mergeCell ref="A1:${L}1"/></mergeCells></worksheet>`};
+ const s1=sh("Annual & COMP - Summary",ATT_SH,[26,8,10,11,14,12,16,13,12,15,26],sum,[1,2,3,4,5,6,7,8,9],1),s2=sh("Annual & COMP - Details",ATT_DH,[26,8,16,14,46,9,34],det,[1,5],0);
+ const R='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n',P="http://schemas.openxmlformats.org/";
+ return mgZip([["[Content_Types].xml",R+`<Types xmlns="${P}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
+ ["_rels/.rels",R+`<Relationships xmlns="${P}package/2006/relationships"><Relationship Id="rId1" Type="${P}officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+ ["xl/workbook.xml",R+`<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${P}officeDocument/2006/relationships"><sheets><sheet name="Summary" sheetId="1" r:id="rId1"/><sheet name="Details" sheetId="2" r:id="rId2"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">Summary!$A$2:$K$${sum.length+2}</definedName><definedName name="_xlnm._FilterDatabase" localSheetId="1" hidden="1">Details!$A$2:$G$${det.length+2}</definedName></definedNames></workbook>`],
+ ["xl/_rels/workbook.xml.rels",R+`<Relationships xmlns="${P}package/2006/relationships"><Relationship Id="rId1" Type="${P}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${P}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="${P}officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+ ["xl/styles.xml",CM_STY],["xl/worksheets/sheet1.xml",s1],["xl/worksheets/sheet2.xml",s2]])}
+function attRepDl(sum,det,fn){try{const u8=attRepXlsx(sum,det),u=URL.createObjectURL(new Blob([u8],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})),a=document.createElement("a");a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}catch(e){console.error(e);mgToast("⚠️",mgT("تعذر إنشاء الملف","Could not build file"),String(e&&e.message||e),[[mgT("تمام","OK"),()=>{}]])}}
+function attRepName(sc,e,y){return "Annual-COMP "+(sc=="all"?"All employees":(nm(e)||e))+" "+y+".xlsx"}
+function attRepGo(sc,e,y){
+ if(!me||!attCan())return;
+ const us=sc=="all"?attRepEmps().map(x=>x.u):[e];
+ if(me.r!="owner"){const d=attRepRows(us,y);attRepDl(d.sum,d.det,attRepName(sc,e,y));return}
+ const d=attRepRows(us,y);
+ const tb=(rows,H,k)=>`<div class="scroll" style="max-height:34vh;overflow:auto"><table><tr>${H.map(h=>`<th>${esc(h)}</th>`).join("")}<th></th></tr>${rows.map(r=>`<tr data-k="${k}">${H.map((h,c)=>`<td><input data-c="${c}" value="${esc(r[c]==null?"":String(r[c]))}" style="min-width:${c==4?200:c==0?120:64}px"></td>`).join("")}<td><button class="btn g s" data-del="1">✕</button></td></tr>`).join("")}</table></div>`;
+ open(`<h2>✎ ${mgT("مراجعة وتعديل قبل التحميل","Review & edit before download")}</h2>
+  <small style="color:var(--mut)">${mgT("التعديل هنا بيأثر على ملف الإكسيل بس، مش على بيانات السيستم.","Edits here change the Excel file only, not the system data.")}</small>
+  <div style="font-size:13px;font-weight:700;margin:10px 0 4px">${mgT("الملخص","Summary")}</div>${tb(d.sum,ATT_SH,"s")}
+  <div style="font-size:13px;font-weight:700;margin:12px 0 4px">${mgT("التفاصيل","Details")} (${d.det.length})</div><div id="ar_det">${tb(d.det,ATT_DH,"d")}</div>
+  <div class="row" style="margin:10px 0 0"><button class="btn g s" id="ar_add">+ ${mgT("إضافة صف","Add row")}</button></div>
+  <div class="row" style="margin:10px 0 0"><button class="btn g" id="x">${L("close")}</button><button class="btn g" id="ar_bk">${mgT("رجوع","Back")}</button><button class="btn gr" id="ar_dl">⬇ ${mgT("تحميل Excel","Download Excel")}</button></div>`);
+ const md=$("md")||document;
+ md.addEventListener("click",ev=>{const b=ev.target.closest&&ev.target.closest("[data-del]");if(b){const tr=b.closest("tr");if(tr)tr.remove()}});
+ const get=k=>[...md.querySelectorAll(`tr[data-k="${k}"]`)].map(tr=>[...tr.querySelectorAll("input")].map(i=>i.value));
+ $("x").onclick=close;$("ar_bk").onclick=()=>attSplitReportModal(e,y);
+ $("ar_add").onclick=()=>{const t=md.querySelector('#ar_det table');if(!t)return;const tr=document.createElement("tr");tr.dataset.k="d";tr.innerHTML=ATT_DH.map((h,c)=>`<td><input data-c="${c}" value="" style="min-width:${c==4?200:c==0?120:64}px"></td>`).join("")+`<td><button class="btn g s" data-del="1">✕</button></td>`;t.appendChild(tr)};
+ $("ar_dl").onclick=()=>attRepDl(get("s"),get("d"),attRepName(sc,e,y));
 }
 
 function attV(a){
