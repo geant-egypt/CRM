@@ -1160,7 +1160,7 @@ const mrow=(r,M)=>{
  return `<div class="tk" data-m="${r.id}"${isDel?` data-del="1"`:""}><div class="t">${r.no?"<b>#"+r.no+"</b> ":""}${esc(r.f[M.main])}<small>${M.f.filter(x=>x[0]!=M.main&&x[1]!="area"&&r.f[x[0]]).map(x=>esc(fld(M,x[0]))+": "+esc(fv(r,x))).join(" • ")} • ${TL("by")}: ${nm(r.ag)} • ${fd(r.d)}${isCl&&r.closed?" • "+TL("tcClosed")+": "+fd(r.closed):""}${isDel&&r._delD?" • "+mgT("حُذف","Deleted")+": "+fd(r._delD):""}</small></div>${(()=>{const f=M.f.find(x=>x[1]=="cust");return f&&r.f[f[0]]?cb(cu(r.f[f[0]]).phone,1):""})()}${M===MOD.resv?`<button class="btn" data-dpp="${r.id}"${isDel?` data-del="1"`:""} style="padding:4px 10px;margin-inline-end:6px">🖨 ${dpD("طباعة","Print")}</button>`:""}${stTag}</div>`};
 function mod(a){const M=MOD[view];if(view=="short")cuHeal();if(view=="resv"){dpNums();if(S.dpDel)S.dpDel=S.dpDel.filter(x=>x&&!x.closed);if(S.bin)S.bin=S.bin.filter(b=>!(b&&b.k=="m"&&b.m=="resv"&&b.it&&b.it.closed))}let fq="",fst="";
  const isDpOwn=view==="resv"&&me&&me.r==="owner";
- const stOpts=M.st.slice(0,3).map(k=>`<option value="${k}">${SL(k)}</option>`).join("");
+ const stOpts=M.st.slice(0,3).map(k=>`<option value="${k}">${SL(k)}</option>`).join("")+(view==="resv"?`<option value="closed">${TL("tcClosed")}</option>`:"");
  a.innerHTML=`<div class="row"><input id="q" placeholder="${L("search")}"><select id="fs"><option value="">${L("allS")}</option>${stOpts}</select><button class="btn w" id="nr">+ ${TL("add")}</button></div><div class="box" id="lst"></div>`;
  const matchQ=r=>(JSON.stringify(r.f)+" #"+(r.no||"")+" "+(r.f.cust?cu(r.f.cust).name+" "+(cu(r.f.cust).phone||""):"")).toLowerCase().includes(fq.toLowerCase());
  const f=()=>{
@@ -1171,7 +1171,7 @@ function mod(a){const M=MOD[view];if(view=="short")cuHeal();if(view=="resv"){dpN
    const base=S.m.resv.filter(r=>(M.shared||sup()||r.ag==me.u)&&matchQ(r));
    if(fst==="closed")l=base.filter(r=>dpIsClosed(r));
    else if(fst)l=base.filter(r=>!dpIsClosed(r)&&r.s==fst);
-   else l=isDpOwn?[...base,...dpDelList().filter(matchQ)]:base.filter(r=>!dpIsClosed(r));
+   else l=isDpOwn?[...base,...dpDelList().filter(matchQ)]:base;
   }else{
    l=S.m[view].filter(r=>(M.shared||sup()||r.ag==me.u)&&(!fst||r.s==fst)&&matchQ(r));
   }
