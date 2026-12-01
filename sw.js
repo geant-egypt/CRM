@@ -1,5 +1,5 @@
 /* Géant CS – instant open from cache, update in background, tell the page when a new version arrives */
-const CACHE="geant-cs-v19";
+const CACHE="geant-cs-v20";
 const SCOPE=self.registration.scope;
 const INDEX=new URL("index.html",SCOPE).href;
 self.addEventListener("install",e=>{
@@ -23,7 +23,7 @@ async function swr(e,req,isIdx){
     let changed=false;
     if(isIdx&&hit){try{changed=(await sig(hit))!==(await sig(res))}catch(x){}}
     await c.put(key,res.clone());
-    if(changed){const cs=await self.clients.matchAll({type:"window"});cs.forEach(w=>w.postMessage({t:"upd"}))}
+    if(changed){let s="";try{s=await sig(res)}catch(x){}const cs=await self.clients.matchAll({type:"window"});cs.forEach(w=>w.postMessage({t:"upd",s}))}
     return res;
   }).catch(()=>null);
   if(hit){e.waitUntil(net);return hit}

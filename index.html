@@ -2546,7 +2546,7 @@ function showUpdateSplash(){
   document.body.appendChild(p);
  }catch(e){}
 }
-try{const MGV=window.__MGV="v72";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v74";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -3984,7 +3984,8 @@ setTimeout(function(){
  aOut.onfinish=function(){p.remove();if(real)real.style.visibility="";if(rt)rt.style.opacity=""};
 },1280);
 }</script>
-<script>(function(){var pend=false,checking=false,DK="g-draft";
+<script>(function(){var pend=false,checking=false,DK="g-draft",h0=null;
+function hsh(t){var h=5381,i=t.length;while(i)h=(h*33)^t.charCodeAt(--i);return (h>>>0).toString(36)+"."+t.length}
 function saveDraft(){
  try{
   var m=document.getElementById("md"),o=document.getElementById("ov");
@@ -4059,15 +4060,16 @@ function chk(now){
   checking=false;if(!txt)return;
   var m=txt.match(/MGV\s*=\s*(?:window\.__MGV\s*=\s*)?"([^"]+)"/);
   var remoteVer=m?m[1]:"",localVer=window.__MGV||"";
-  var sig=remoteVer?("v:"+remoteVer):("l:"+txt.length);
-  if((remoteVer&&localVer&&remoteVer!==localVer)||(!remoteVer&&Math.abs(txt.length-document.documentElement.outerHTML.length)>200)){
+  var hs=hsh(txt);if(h0===null)h0=hs;
+  var sig=remoteVer?("v:"+remoteVer+":"+hs):("l:"+hs);
+  if((remoteVer&&localVer&&remoteVer!==localVer)||(!remoteVer&&Math.abs(txt.length-document.documentElement.outerHTML.length)>200)||(hs!==h0)){
    if(now&&!busy())doReload(sig);else swUpd(sig);
   }
  }).catch(function(){checking=false});
 }
 chk(true);setInterval(function(){chk(false)},60000);
 if("serviceWorker"in navigator){
- navigator.serviceWorker.addEventListener("message",function(e){if(e.data&&e.data.t=="upd")swUpd("sw")});
+ navigator.serviceWorker.addEventListener("message",function(e){if(e.data&&e.data.t=="upd")swUpd("sw:"+(e.data.s||Date.now()))});
  window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(r){try{r.update()}catch(e){}setInterval(function(){try{r.update()}catch(e){}chk(false)},300000)}).catch(function(e){console.warn("SW",e)})});
 }
 document.addEventListener("visibilitychange",function(){if(document.visibilityState=="visible")chk(false)});
