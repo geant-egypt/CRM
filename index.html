@@ -1853,6 +1853,7 @@ function mForm(ed){
  if(view!="resv")return mForm0();
  dpNums();
  const r=(typeof ed=="number"||typeof ed=="string")?S.m.resv.find(x=>x.id==ed):null,c=r?cu(r.f.cust):{name:"",phone:""};
+ if(r&&dpIsClosed(r)&&!(me&&me.r==="owner"))return;
  const baseMs=r?r.d:Date.now(),curDue=String((r&&r.f.due)||"").trim();
  const initSame=/^\d{2}:\d{2}$/.test(curDue);
  const initDt=initSame?"":(curDue||lcl(Math.ceil((baseMs+36e5)/36e5)*36e5));
@@ -1904,7 +1905,7 @@ function mView(id,delFlag){
  let r=S.m.resv.find(x=>x.id==id),isDel=false;
  if(!r&&delFlag){r=dpDelList().find(x=>x.id==id);if(r)isDel=true}
  if(!r)return;
- const isCl=dpIsClosed(r);
+ const isCl=dpIsClosed(r),lk=isCl&&!(me&&me.r==="owner");
  const c=cu(r.f.cust),it=dpItems(r),tot=+r.f.vtot||it.reduce((s,x)=>s+(x.v||0),0),paid=+r.f.vpaid||0,rem=tot-paid,last=(r.ed||[]).slice(-1)[0];
  const dr=(k,v)=>`<div><small style="color:var(--mut)">${k}</small><div>${v||"—"}</div></div>`,td="padding:5px 8px;border:1px solid var(--bd,#ddd)";
  open(`<h2>#${r.no||""} ${esc(c.name)} ${isDel?`<span class="tag hi">${mgT("محذوف","Deleted")}</span>`:isCl?`<span class="tag cx">${TL("tcClosed")}</span>`:""}</h2><small style="color:var(--mut)">${nm(r.ag)} · ${fdt(r.d)}</small>
@@ -1916,10 +1917,10 @@ ${isCl&&r.closed?dr(TL("tcClosed"),fdt(r.closed)+(r.closedBy?" · "+nm(r.closedB
 ${isDel?dr(mgT("تاريخ الحذف","Deleted on"),fdt(r._delD)+(r._delBy?" · "+nm(r._delBy):"")):""}
 ${r.cl?`<div><span class="tag" style="--c:var(--amb)">⏳ ${TL("clPend")}</span></div>`:""}
 ${last?dr(dpD("آخر تعديل","Last edit"),nm(last.u)+" · "+fdt(last.d)):""}
-${isDel?"":`<label>${L("status")}${sel("s",M.st.map(k=>[k,SL(k)]),r.s)}</label>
-<div class="tl">${(r.notes||[]).map((n,i)=>`<p>${esc(n.t)}${ND("resv",r.id,i)}<small>${fd(n.d)}</small></p>`).join("")||`<small>${L("noNote")}</small>`}</div>
-<label>${L("addNote")}<textarea id="nt2" rows="2"></textarea></label>`}
-<div class="row" style="margin:0"><button class="btn" id="dpp">🖨 ${dpD("طباعة","Print")}</button>${!isDel?`<button class="btn" id="dpe">✎ ${dpD("تعديل","Edit")}</button>`:""}<button class="btn g" id="x">${L("close")}</button>${!isDel?`<button class="btn gr" id="sv">${L("save")}</button>`:""}${!isDel&&!isCl&&!r.cl?`<button class="btn gr" id="dpc">${TL("clCase")}</button>`:""}${!isDel&&can("del")?`<button class="btn g dl" id="dl">${TL("del")}</button>`:""}</div></div>`);
+${isDel?"":`<label>${L("status")}${lk?`<div><span class="tag cx">🔒 ${TL("tcClosed")}</span></div>`:sel("s",M.st.map(k=>[k,SL(k)]),r.s)}</label>
+<div class="tl">${(r.notes||[]).map((n,i)=>`<p>${esc(n.t)}${lk?"":ND("resv",r.id,i)}<small>${fd(n.d)}</small></p>`).join("")||`<small>${L("noNote")}</small>`}</div>
+${lk?"":`<label>${L("addNote")}<textarea id="nt2" rows="2"></textarea></label>`}`}
+<div class="row" style="margin:0"><button class="btn" id="dpp">🖨 ${dpD("طباعة","Print")}</button>${!isDel&&!lk?`<button class="btn" id="dpe">✎ ${dpD("تعديل","Edit")}</button>`:""}<button class="btn g" id="x">${L("close")}</button>${!isDel&&!lk?`<button class="btn gr" id="sv">${L("save")}</button>`:""}${!isDel&&!isCl&&!r.cl?`<button class="btn gr" id="dpc">${TL("clCase")}</button>`:""}${!isDel&&can("del")?`<button class="btn g dl" id="dl">${TL("del")}</button>`:""}</div></div>`);
  $("x").onclick=close;
  $("dpp").onclick=()=>dpPrint(r);
  if($("dpe"))$("dpe").onclick=()=>{const b=dpBack,cb0=cuBackId;dpBack=null;cuBackId=null;close();view="resv";mForm(r.id);dpBack=b;cuBackId=cb0};
@@ -1927,6 +1928,7 @@ ${isDel?"":`<label>${L("status")}${sel("s",M.st.map(k=>[k,SL(k)]),r.s)}</label>
  if($("dl"))$("dl").onclick=()=>ownDel(()=>{dpArcSave(r,Date.now(),me&&me.u);S.m.resv=S.m.resv.filter(x=>x.id!=r.id);S.cl=S.cl.filter(q=>!(q.k=="resv"&&q.rid==r.id))});
  if($("dd"))$("dd").onclick=()=>dlT("dep");
  if($("sv"))$("sv").onclick=()=>{
+  if(dpIsClosed(r)&&!(me&&me.r==="owner"))return;
   alog("edit",TL("resv")+" #"+r.no+" "+r.f[M.main],{k:"arr",p:"m.resv",id:r.id,prev:_cp(r)});
   const ns=$("s").value;let ask=false;
   if(ns!=r.s){if(ns==M.st[M.st.length-1]&&!can("cls"))ask=dpReqClose(r);else{r.s=ns;if(ns!=M.st[M.st.length-1]){delete r.closed;delete r.closedBy}}}
