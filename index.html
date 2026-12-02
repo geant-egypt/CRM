@@ -868,20 +868,55 @@ async function cuTrApi(items){
 function cuTrAll(){
  if(!me||me.r!="owner")return;
  const todo=(S.c||[]).filter(c=>!(c.coEn&&c.coEn.trim())&&((c.co||c.name||"").trim()));
- if(!todo.length){msg(mgT("كل العملاء عندهم اسم إنجليزي للـ POS بالفعل ✓","All customers already have a POS English name ✓"),mgT("ترجمة للـ POS","POS Translate"));return}
+ const cleanEn=s=>String(s||"").toUpperCase().replace(/[^A-Z0-9\s\-&\.]/g," ").replace(/\s+/g," ").trim().slice(0,60);
  open(`<h2>🌐 ${mgT("ترجمة أسماء الشركات للـ POS (AI)","Translate Company Names for POS (AI)")}</h2>
   <p style="color:var(--mut)">${mgT("عدد العملاء اللي محتاجين ترجمة: ","Customers needing translation: ")}<b>${todo.length}</b><br>${mgT("الاسم العربي هيفضل زي ما هو للبحث، وهيتضاف الاسم الإنجليزي لباركود الكاشير فقط.","Arabic names stay untouched for search; English names are added for the POS barcode only.")}</p>
   <div id="trp" style="font-weight:700;color:var(--grn);margin:8px 0"></div>
-  <div class="row" style="margin:10px 0 0"><button class="btn g" id="x">${L("cancel")}</button><button class="btn gr" id="trgo">✨ ${mgT("ابدأ الترجمة","Start Translation")}</button></div>`);
+  <div class="row" style="margin:8px 0 0">
+   <button class="btn g" id="trex" ${todo.length?"":"disabled"}>⬇ ${mgT("تصدير للترجمة","Export JSON")}</button>
+   <button class="btn g" id="trim">⬆ ${mgT("استيراد الترجمة","Import JSON")}</button>
+   <input type="file" id="trf" accept=".json,application/json" style="display:none">
+  </div>
+  <div class="row" style="margin:10px 0 0"><button class="btn g" id="x">${L("cancel")}</button><button class="btn gr" id="trgo" ${todo.length?"":"disabled"}>✨ ${mgT("ابدأ الترجمة","Start Translation")}</button></div>`);
  $("x").onclick=close;
+ $("trex").onclick=()=>{
+  const data=todo.map(c=>({id:c.id,name:(c.co||c.name||"").trim()}));
+  const u=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
+  const l=document.createElement("a");l.href=u;l.download="geant-pos-to-translate.json";
+  document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);
+  $("trp").style.color="var(--grn)";
+  $("trp").textContent=mgT("تم تنزيل ملف بـ "+data.length+" عميل — ابعتهولي أترجمهولك وارفعه تاني من زرار استيراد الترجمة ✓","Downloaded "+data.length+" customers — send it to translate, then upload via Import JSON ✓");
+ };
+ $("trim").onclick=()=>$("trf").click();
+ $("trf").onchange=async()=>{
+  const f=$("trf").files&&$("trf").files[0];$("trf").value="";if(!f)return;
+  try{
+   const parsed=JSON.parse(await f.text());
+   const arr=Array.isArray(parsed)?parsed:(Array.isArray(parsed.results)?parsed.results:null);
+   if(!arr)throw new Error(mgT("صيغة الملف غير صحيحة","Invalid JSON format"));
+   let upd=0;
+   arr.forEach(r=>{
+    if(!r||r.id==null)return;
+    const val=cleanEn(r.coEn||r.co_en||r.en||"");
+    if(!val)return;
+    const c=(S.c||[]).find(x=>String(x.id)==String(r.id));
+    if(c){c.coEn=val;upd++}
+   });
+   if(!upd){$("trp").style.color="var(--amb)";$("trp").textContent=mgT("مفيش عملاء اتحدثوا — اتأكد من الملف.","No customers were updated — check the file.");return}
+   alog("edit",mgT("استيراد ترجمة للـ POS: ","Imported POS translations: ")+upd);
+   save();close();render();
+   mgToast("✅",mgT("تم استيراد الترجمة","Import Complete"),mgT("تم إضافة باركود الـ POS لـ "+upd+" عميل","Updated POS barcode for "+upd+" customers"),[[mgT("تمام","OK"),()=>{}]]);
+  }catch(e){$("trp").style.color="var(--red)";$("trp").textContent=e.message||"Error"}
+ };
  $("trgo").onclick=async()=>{
   $("trgo").disabled=true;let done=0;
   try{
    for(let i=0;i<todo.length;i+=30){
     const batch=todo.slice(i,i+30);
+    $("trp").style.color="var(--grn)";
     $("trp").textContent=mgT("جاري الترجمة: ","Translating: ")+done+" / "+todo.length+" ...";
     const res=await cuTrApi(batch.map(c=>({id:c.id,name:(c.co||c.name||"").trim()})));
-    res.forEach(r=>{const c=S.c.find(x=>String(x.id)==String(r.id));if(c&&r.coEn){c.coEn=r.coEn;done++}});
+    res.forEach(r=>{const c=S.c.find(x=>String(x.id)==String(r.id));if(c&&r.coEn){c.coEn=cleanEn(r.coEn);done++}});
     save();
    }
    alog("edit",mgT("ترجمة أسماء للـ POS (AI): ","AI translated POS names: ")+done);
