@@ -885,7 +885,7 @@ function cuTrAll(){
   const l=document.createElement("a");l.href=u;l.download="geant-pos-to-translate.json";
   document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);
   $("trp").style.color="var(--grn)";
-  $("trp").textContent=mgT("تم تنزيل ملف بـ "+data.length+" عميل — ابعتهولي أترجمهولك وارفعه تاني من زرار استيراد الترجمة ✓","Downloaded "+data.length+" customers — send it to translate, then upload via Import JSON ✓");
+  $("trp").textContent=mgT("تم تنزيل ملف بـ "+data.length+" عميل","Downloaded "+data.length+" customers");
  };
  $("trim").onclick=()=>$("trf").click();
  $("trf").onchange=async()=>{
@@ -902,7 +902,7 @@ function cuTrAll(){
     const c=(S.c||[]).find(x=>String(x.id)==String(r.id));
     if(c){c.coEn=val;upd++}
    });
-   if(!upd){$("trp").style.color="var(--amb)";$("trp").textContent=mgT("مفيش عملاء اتحدثوا — اتأكد من الملف.","No customers were updated — check the file.");return}
+   if(!upd){$("trp").style.color="var(--amb)";$("trp").textContent=mgT("مفيش عملاء اتحدثوا","No customers updated");return}
    alog("edit",mgT("استيراد ترجمة للـ POS: ","Imported POS translations: ")+upd);
    save();close();render();
    mgToast("✅",mgT("تم استيراد الترجمة","Import Complete"),mgT("تم إضافة باركود الـ POS لـ "+upd+" عميل","Updated POS barcode for "+upd+" customers"),[[mgT("تمام","OK"),()=>{}]]);
@@ -1032,23 +1032,15 @@ function cuForm(id,pre){
   b.onkeydown=e=>{if(e.key=="Backspace"&&!b.value&&bx[i-1]){e.preventDefault();bx[i-1].value="";bx[i-1].focus()}};
   b.onpaste=e=>{e.preventDefault();const d=dg((e.clipboardData||window.clipboardData).getData("text")).slice(0,9);d.split("").forEach((ch,j)=>{if(bx[i+j])bx[i+j].value=ch});bx[Math.min(i+d.length,8)].focus()};
   b.onfocus=()=>b.select()});
- $("x").onclick=close;$("sv").onclick=()=>{if(!$("n").value.trim()){$("n").focus();$("n").placeholder=L("fillN");$("n").style.borderColor="var(--red)";return}
+ $("x").onclick=close;$("sv").onclick=async()=>{if(!$("n").value.trim()){$("n").focus();$("n").placeholder=L("fillN");$("n").style.borderColor="var(--red)";return}
   const ei=bx.map(b=>b.value).join("");if(ei&&ei.length!=9){bx.forEach(b=>{if(!b.value)b.style.borderColor="var(--red)"});(bx.find(b=>!b.value)||bx[0]).focus();return}
   let coEn=String($("coen").value||"").toUpperCase().replace(/[^A-Z0-9\s\-&\.]/g," ").replace(/\s+/g," ").trim().slice(0,60);
   const srcName=($("co").value||$("n").value||"").trim();
   if(!coEn&&srcName){
-   const svBtn=$("sv"),xBtn=$("x");
-   if(svBtn){svBtn.disabled=true;svBtn.textContent=mgT("جاري الترجمة...","Translating...")}
-   if(xBtn)xBtn.disabled=true;
-   try{
-    const res=await cuTrApi([{id:1,name:srcName}]);
-    if(res[0]&&res[0].coEn)coEn=res[0].coEn;
-   }catch(e){
-    console.warn("Auto POS translate skipped:",e);
-   }finally{
-    if(svBtn){svBtn.disabled=false;svBtn.textContent=L("saveCu")}
-    if(xBtn)xBtn.disabled=false;
-   }
+   const svB=$("sv"),xB=$("x");
+   if(svB){svB.disabled=true;svB.textContent="..."}if(xB)xB.disabled=true;
+   try{const res=await cuTrApi([{id:1,name:srcName}]);if(res[0]&&res[0].coEn)coEn=res[0].coEn}catch(e){}
+   finally{if(svB){svB.disabled=false;svB.textContent=L("saveCu")}if(xB)xB.disabled=false}
   }
   const v={name:$("n").value.trim(),phone:$("p").value.trim(),co:$("co").value.trim(),coEn,einv:ei};if($("e"))v.email=$("e").value.trim();
   const dupEx=cuFindExisting(v.name,v.phone,v.einv,ed?c.id:null);
