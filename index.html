@@ -1167,7 +1167,7 @@ function dpXlsx(list){const H=["#",mgT("العميل","Customer"),mgT("التل�
 
 function dpArcSave(it,delD,delBy){if(!it||it.closed)return;if(!S.dpDel)S.dpDel=[];const id=it.id;const rec=Object.assign({},JSON.parse(JSON.stringify(it)),{_delD:delD||Date.now(),_delBy:delBy||(me&&me.u)||""});const idx=S.dpDel.findIndex(x=>x&&x.id==id);if(idx>-1)S.dpDel[idx]=rec;else S.dpDel.push(rec)}
 const dpDelList=()=>{const m=new Map();(S.dpDel||[]).forEach(x=>{if(x&&!x.closed)m.set(x.id,Object.assign({},x,{_arc:1}))});(S.bin||[]).forEach(b=>{if(b&&b.k=="m"&&b.m=="resv"&&b.it&&!b.it.closed)m.set(b.it.id,Object.assign({},b.it,{_binId:b.id,_delD:b.d,_delBy:b.by}));else if(b&&b.k=="m"&&b.m=="resv"&&b.it&&b.it.closed)m.delete(b.it.id)});return[...m.values()].sort((a,b)=>(b._delD||b.d)-(a._delD||a.d))};
-function dpCloseNow(r,by){if(!r)return;r.closed=Date.now();r.closedBy=by||(me&&me.u)||"";delete r.cl;if(S.dpDel)S.dpDel=S.dpDel.filter(x=>x&&x.id!=r.id);if(S.bin)S.bin=S.bin.filter(b=>!(b&&b.k=="m"&&b.m=="resv"&&b.it&&b.it.id==r.id))}
+function dpCloseNow(r,by){if(!r)return;r.closed=Date.now();r.closedBy=by||(me&&me.u)||"";delete r.cl;if(S.cl)S.cl=S.cl.filter(q=>!(q.k=="resv"&&q.rid==r.id));if(S.dpDel)S.dpDel=S.dpDel.filter(x=>x&&x.id!=r.id);if(S.bin)S.bin=S.bin.filter(b=>!(b&&b.k=="m"&&b.m=="resv"&&b.it&&b.it.id==r.id))}
 const mrow=(r,M)=>{
  const isDel=!!(r._binId||r._arc),isCl=M===MOD.resv&&dpIsClosed(r);
  const stTag=isDel?`<span class="tag hi">${mgT("محذوف","Deleted")}</span>`:isCl?`<span class="tag cx">${TL("tcClosed")}</span>`:`<span class="tag ${SC[r.s]}">${SL(r.s)}</span>`;
@@ -1347,7 +1347,7 @@ function caseFeed(a){const w=a.firstElementChild;if(!w)return;
   dl=M.f.filter(x=>x[0]!=M.main&&x[1]!="area"&&x[0]!="due"&&r.f[x[0]]).map(x=>esc(fld(M,x[0]))+": "+esc(fv(r,x))).join(" • ");
   return `<div class="tk cs" data-ov="${k}:${r.id}" style="cursor:pointer"><span style="font-size:20px">${caseIc[k]}</span><div class="t">${esc(r.f[M.main])}<small>${TL(k)} • ${dl} • ${TL("by")}: ${nm(r.ag)} • ${fd(r.d)}</small>${r.f.det?`<small>${esc(r.f.det)}</small>`:""}${at?`<small class="${late?"late":""}">⏰ ${fdt(at)}${late?" • "+TL("overdue"):""}</small>`:""}</div>${r.cl?`<span class="tag" style="--c:var(--amb)">⏳ ${TL("clPend")}</span>`:`<button class="btn gr s" data-cc="${k}:${r.id}">${TL("clCase")}</button>`}</div>`}).join("")||`<div class="empty">${TL("feedE")}</div>`}</div>`);
  a.querySelectorAll("[data-cc]").forEach(b=>b.onclick=()=>caseClose(b.dataset.cc));a.querySelectorAll("#csf [data-ov]").forEach(e=>e.onclick=ev=>{if(ev.target.closest("[data-cc]"))return;const[k,id]=e.dataset.ov.split(":");dpOpen(k,id,view)})}
-function caseClose(key){const[k,id]=key.split(":"),r=S.m[k].find(x=>x.id==id);if(!r||r.cl)return;const ow=can("cls");
+function caseClose(key){const[k,id]=key.split(":"),r=S.m[k].find(x=>x.id==id);if(!r||r.cl||(k=="resv"&&dpIsClosed(r)))return;const ow=can("cls");
  open(`<h2>${TL("clCase")}</h2><p><b>${esc(r.f[MOD[k].main])}</b></p><p>${ow?TL("clAskO"):TL("clAsk")}</p><div class="row" style="margin:0"><button class="btn g" id="x">${L("cancel")}</button><button class="btn gr" id="cy">${TL("clYes")}</button></div>`);
  $("x").onclick=close;$("cy").onclick=()=>{
   if(ow){if(k=="resv")dpCloseNow(r,me.u);else S.m[k]=S.m[k].filter(x=>x.id!=id)}
@@ -1362,8 +1362,9 @@ function caseFire(k,r,late){const box=pnBox(),el=document.createElement("div");e
  try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}
  beep(3)}
 function caseCheck(){if(!me||isCco())return;const n=Date.now();let f=false;
- ["ho","resv"].forEach(k=>S.m[k].forEach(r=>{const at=caseAt(r);if(at&&at<=n&&!r.cl&&nfNew(k+":"+r.id+":"+me.u)){caseFire(k,r,n-at>9e4)}}));
- if(me.r=="owner")S.cl.forEach(q=>{const r=S.m[q.k]&&S.m[q.k].find(x=>x.id==q.rid);if(r&&nfNew("cl:"+q.id+":"+me.u)){
+ if(S.cl&&S.cl.length){const _cl0=S.cl.length;S.cl=S.cl.filter(q=>{const r=S.m[q.k]&&S.m[q.k].find(x=>x.id==q.rid);return r&&!(q.k=="resv"&&dpIsClosed(r))});if(S.cl.length!=_cl0)save()}
+ ["ho","resv"].forEach(k=>S.m[k].forEach(r=>{if(k=="resv"&&dpIsClosed(r))return;const at=caseAt(r);if(at&&at<=n&&!r.cl&&nfNew(k+":"+r.id+":"+me.u)){caseFire(k,r,n-at>9e4)}}));
+ if(me.r=="owner")S.cl.forEach(q=>{const r=S.m[q.k]&&S.m[q.k].find(x=>x.id==q.rid);if(r&&!(q.k=="resv"&&dpIsClosed(r))&&r.cl==q.id&&!DB.fl["cl"]&&nfNew("cl:"+q.id+":"+me.u)){
   const box=pnBox(),el=document.createElement("div");el.className="pnc case";
   el.innerHTML=`<div class="pni">✅</div><div class="pnx"><b>${TL("clNew")}</b><div>${esc(r.f[MOD[q.k].main])}</div><small>${TL("clBy")}: ${nm(q.by)} • ${TL("branch")}: ${esc(q.br||"—")}</small><div class="row" style="margin:8px 0 0"><button class="btn gr s" data-a="go">${TL("clOpenA")}</button><button class="btn g s" data-a="ok">${TL("pnOk")}</button></div></div>`;
   el.querySelector('[data-a="ok"]').onclick=()=>el.remove();el.querySelector('[data-a="go"]').onclick=()=>{el.remove();view="apr";render()};
@@ -1372,7 +1373,7 @@ function caseCheck(){if(!me||isCco())return;const n=Date.now();let f=false;
 function nfNew(k){let m={};try{m=JSON.parse(localStorage.getItem("g-nf"))||{}}catch(e){}if(m[k])return false;m[k]=1;const ks=Object.keys(m);if(ks.length>400)ks.slice(0,150).forEach(x=>delete m[x]);try{localStorage.setItem("g-nf",JSON.stringify(m))}catch(e){}return true}
 
 const _aprV=aprV;
-aprV=function(a){_aprV(a);S.cl=S.cl.filter(q=>S.m[q.k]&&S.m[q.k].some(x=>x.id==q.rid));
+aprV=function(a){_aprV(a);S.cl=S.cl.filter(q=>{const r=S.m[q.k]&&S.m[q.k].find(x=>x.id==q.rid);return r&&!(q.k=="resv"&&dpIsClosed(r))});
  a.insertAdjacentHTML("afterbegin",`<div class="box"><h3>${TL("clReq")}${S.cl.length?" ("+S.cl.length+")":""}</h3>${S.cl.map(q=>{const r=S.m[q.k].find(x=>x.id==q.rid);
   return `<div class="tk cs" data-ov="${q.k}:${q.rid}" style="cursor:pointer"><span style="font-size:20px">${caseIc[q.k]}</span><div class="t">${esc(r.f[MOD[q.k].main])}<small>${TL(q.k)} • ${TL("clBy")}: ${nm(q.by)} • ${TL("branch")}: ${esc(q.br||"—")} • ${fdt(q.d)}</small></div><div class="row" style="margin:0"><button class="btn gr s" data-ca="${q.id}">${TL("approve")}</button><button class="btn g s" data-cr="${q.id}">${TL("reject")}</button></div></div>`}).join("")||`<div class="empty">${TL("aprE")}</div>`}</div>`);
  a.querySelectorAll("[data-ov]").forEach(e=>e.onclick=ev=>{if(ev.target.closest("button"))return;const[k,id]=e.dataset.ov.split(":");dpOpen(k,id,view)});a.querySelectorAll("[data-ca]").forEach(b=>b.onclick=()=>{const q=S.cl.find(x=>x.id==b.dataset.ca);if(!q)return;if(q.k=="resv"){const rr=S.m.resv.find(x=>x.id==q.rid);if(rr)dpCloseNow(rr,me&&me.u)}else S.m[q.k]=S.m[q.k].filter(x=>x.id!=q.rid);S.cl=S.cl.filter(x=>x!=q);save();render()});
@@ -1820,7 +1821,7 @@ function dpNext(){return Math.max(0,...S.m.resv.map(r=>r.no||0))+1}
 function dpItems(r){return r.items&&r.items.length?r.items:[{p:r.f.product||"",q:+r.f.qty||0,v:0}]}
 function dpRows(items){return items.map((it,i)=>`<div class="dpi" style="display:grid;grid-template-columns:2fr .9fr 1.1fr 1.1fr auto;gap:6px;margin-bottom:6px;align-items:center"><input class="ip" placeholder="${esc(TL("product"))}" value="${esc(it.p||"")}"><input class="iq" type="number" min="0" placeholder="${esc(dpD("الكمية","Qty"))}" value="${esc(it.q||"")}"><input class="iu" type="number" min="0" step="any" placeholder="${esc(dpD("السعر","Price"))}" value="${esc(it.u||"")}"><input class="iv" type="number" readonly tabindex="-1" placeholder="${esc(dpD("القيمة","Value"))}" value="${esc(it.v||"")}" style="opacity:.85;font-weight:700"><button class="btn g s" type="button" data-rm="${i}">×</button></div>`).join("")}
 function dpRead(){return[...document.querySelectorAll(".dpi")].map(d=>{const q=+d.querySelector(".iq").value||0,u=+d.querySelector(".iu").value||0;return{p:d.querySelector(".ip").value.trim(),q:q,u:u,v:Math.round(q*u*100)/100}})}
-function dpReqClose(r){if(r.cl)return false;const c={id:S.n++,k:"resv",rid:r.id,by:me.u,br:r.f.branch||"",d:Date.now()};r.cl=c.id;S.cl.push(c);return true}
+function dpReqClose(r){if(!r||r.cl||dpIsClosed(r))return false;const c={id:S.n++,k:"resv",rid:r.id,by:me.u,br:r.f.branch||"",d:Date.now()};r.cl=c.id;S.cl.push(c);return true}
 function dpPrint(r){
  const rtl=lang=="ar",c=cu(r.f.cust),it=dpItems(r),tot=+r.f.vtot||it.reduce((s,x)=>s+(x.v||0),0),paid=+r.f.vpaid||0,rem=tot-paid,last=(r.ed||[]).slice(-1)[0];
  const COPIES=[dpD("نسخة العميل","Customer copy"),dpD("نسخة خدمة العملاء","Customer service copy"),dpD("نسخة القسم","Section copy")];
