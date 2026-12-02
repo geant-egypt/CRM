@@ -1034,7 +1034,22 @@ function cuForm(id,pre){
   b.onfocus=()=>b.select()});
  $("x").onclick=close;$("sv").onclick=()=>{if(!$("n").value.trim()){$("n").focus();$("n").placeholder=L("fillN");$("n").style.borderColor="var(--red)";return}
   const ei=bx.map(b=>b.value).join("");if(ei&&ei.length!=9){bx.forEach(b=>{if(!b.value)b.style.borderColor="var(--red)"});(bx.find(b=>!b.value)||bx[0]).focus();return}
-  const coEn=String($("coen").value||"").toUpperCase().replace(/[^A-Z0-9\s\-&\.]/g," ").replace(/\s+/g," ").trim().slice(0,60);
+  let coEn=String($("coen").value||"").toUpperCase().replace(/[^A-Z0-9\s\-&\.]/g," ").replace(/\s+/g," ").trim().slice(0,60);
+  const srcName=($("co").value||$("n").value||"").trim();
+  if(!coEn&&srcName){
+   const svBtn=$("sv"),xBtn=$("x");
+   if(svBtn){svBtn.disabled=true;svBtn.textContent=mgT("جاري الترجمة...","Translating...")}
+   if(xBtn)xBtn.disabled=true;
+   try{
+    const res=await cuTrApi([{id:1,name:srcName}]);
+    if(res[0]&&res[0].coEn)coEn=res[0].coEn;
+   }catch(e){
+    console.warn("Auto POS translate skipped:",e);
+   }finally{
+    if(svBtn){svBtn.disabled=false;svBtn.textContent=L("saveCu")}
+    if(xBtn)xBtn.disabled=false;
+   }
+  }
   const v={name:$("n").value.trim(),phone:$("p").value.trim(),co:$("co").value.trim(),coEn,einv:ei};if($("e"))v.email=$("e").value.trim();
   const dupEx=cuFindExisting(v.name,v.phone,v.einv,ed?c.id:null);
   if(dupEx){cuDupPrompt(dupEx,v,null,ed?null:()=>{const nid=S.n++;S.c.push(Object.assign({id:nid,email:""},v));alog("new",mgT("عميل ","Customer ")+v.name,{k:"arr",p:"c",id:nid,prev:null});save();close();view="cu";render()});return}
