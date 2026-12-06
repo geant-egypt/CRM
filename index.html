@@ -1536,7 +1536,7 @@ const hasData=()=>S.c.length||S.t.length||S.m.short.length||S.m.resv.length||S.m
 const persist=()=>{try{localStorage.setItem("gian-crm3",JSON.stringify(S))}catch(e){}};
 const reU=()=>{nuApply();Object.entries(S.uo||{}).forEach(([k,v])=>{const x=U.find(a=>a.u==k);if(x)Object.assign(x,v)})};
 function setSt(s){if(DB.st!=s){DB.st=s;onlineUpd()}}
-function setLocal(p,rs){let v;try{v=JSON.parse(rs)}catch(e){return}if(v==null)return;if(p=="n"||p=="tn")v=Math.max(+v||0,+sget(p)||0);sset(p,v)}
+function setLocal(p,rs){let v;try{v=JSON.parse(rs)}catch(e){return}if(v==null)return;if(p=="n"||p=="tn")v=Math.max(+v||0,+sget(p)||0);try{if(p=="att"&&window.__mergeAttRemote)v=window.__mergeAttRemote(v)}catch(e){}sset(p,v)}
 function syncPush(){if(SBX||!DB.url||DB.first)return;
  SP.forEach(p=>{const cur=sstr(p);if(cur===DB.last[p]||DB.fl[p])return;DB.fl[p]=1;DB.wt[p]=Date.now();
   fetch(DB.url+"/d/"+skey(p)+".json",{method:"PUT",body:JSON.stringify(cur)}).then(r=>{if(!r.ok)throw r.status;DB.last[p]=cur;DB.fl[p]=0;setSt("ok");if(sstr(p)!==cur)syncPush()}).catch(()=>{DB.fl[p]=0;setSt("err")})})}
@@ -1548,11 +1548,12 @@ function applyRemote(){if(SBX||!DB.url)return;
   SP.forEach(p=>{const rs=R[skey(p)],cur=sstr(p);
    if(rs!=null){if(rs!==cur){setLocal(p,rs);ch=true}DB.last[p]=rs}
    else if(!has&&!mine)DB.last[p]=cur});
-  DB.first=false;if(ch){persist();reU();DB.ren=true}setSt("ok");syncPush();return}
+  DB.first=false;try{if(window.__applyJournalToLocalAtt&&window.__applyJournalToLocalAtt())ch=true}catch(e){}if(ch){persist();reU();DB.ren=true}setSt("ok");syncPush();return}
  SP.forEach(p=>{const rs=R[skey(p)];if(rs==null||rs===DB.last[p])return;
   if(rs===sstr(p)){DB.last[p]=rs;return}
   if(sstr(p)!==DB.last[p]||DB.fl[p]||Date.now()-(DB.wt[p]||0)<2000)return;
   setLocal(p,rs);DB.last[p]=rs;ch=true});
+ try{if(window.__applyJournalToLocalAtt&&window.__applyJournalToLocalAtt())ch=true}catch(e){}
  if(ch){persist();reU();DB.ren=true}}
 function dbStream(){if(SBX)return;if(DB.es)DB.es.close();const es=new EventSource(DB.url+"/d.json");DB.es=es;
  es.onopen=()=>setSt("ok");
@@ -1767,7 +1768,7 @@ function alogUndo(idx){
  const r=S.al[idx];if(!r||!r.und||r.ud)return;
  if(!confirm(mgT("هتعمل تراجع (Undo) عن العملية دي؟\n"+(r.x||""),"Undo this transaction?\n"+(r.x||""))))return;
  const u=r.und;
- if(u.k=="attDay"){const o=attUser(u.u);if(u.prev==null)delete o.days[u.dk];else o.days[u.dk]=_cp(u.prev)}
+ if(u.k=="attDay"){const o=attUser(u.u);if(u.prev==null){delete o.days[u.dk];try{window.__recordAttOp&&window.__recordAttOp(u.u,u.dk,null)}catch(e){}}else{const _pr=_cp(u.prev);_pr._ts=Date.now();o.days[u.dk]=_pr;try{window.__recordAttOp&&window.__recordAttOp(u.u,u.dk,_pr)}catch(e){}}}
  else if(u.k=="attBal"){const o=attUser(u.u);o.bal=_cp(u.prev)}
  else if(u.k=="cuAll"){S.c=_cp(u.prev)}
  else if(u.k=="resign"){
@@ -2411,7 +2412,7 @@ if($("rst")&&$("rstf")){$("rst").onclick=()=>$("rstf").click();$("rstf").onchang
   $("x").onclick=close;$("rgo").onclick=()=>{
    SP.forEach(p=>{const v=p.split(".").reduce((o,k)=>o==null?o:o[k],d);if(v!==undefined)sset(p,_cp(v))});
    if(!S.m)S.m={short:[],resv:[],ho:[],cm:[]};["short","resv","ho","cm"].forEach(k=>{if(!S.m[k])S.m[k]=[]});
-   alog("rest","Full JSON Restore: "+f.name);reU();save();close();render();
+   try{window.__onFullBackupRestore&&window.__onFullBackupRestore()}catch(e){}alog("rest","Full JSON Restore: "+f.name);reU();save();close();render();
    mgToast("✅",mgT("تم استرجاع النسخة الاحتياطية","Backup restored"),f.name,[[mgT("تمام","OK"),()=>{}]])}}
  catch(e){msg(mgT("ملف النسخة الاحتياطية غير صالح أو تالف.","Invalid or corrupted backup JSON file."),mgT("خطأ في الاسترجاع","Restore error"))}}};
  $("lcb").onclick=()=>{const f=$("lcf").value,t=$("lct").value,er=$("lce");
@@ -3051,7 +3052,7 @@ function attResizeImg(file){
 function attConfirmAct(empU,dk,ans){
  const r=attUser(empU).days[dk];if(!r)return;
  if(r.apv!=me.u&&me.r!="owner")return;
- r.apvSt=ans;r.apvAt=Date.now();r.apvDoneBy=me.u;
+ r.apvSt=ans;r.apvAt=Date.now();r._ts=r.apvAt;r.apvDoneBy=me.u;try{window.__recordAttOp&&window.__recordAttOp(empU,dk,r)}catch(e){}
  alog("edit",`Attendance ${r.st.trim()} ${ans} (${empU} ${dk})`);
  save();render();
 }
@@ -3664,7 +3665,7 @@ function attModalOpen(dk,isEdit,uObj,r){
   stopCam();$("am_med_st").textContent="✓ "+medObj.name;showMedPv();
  };
  $("x").onclick=()=>{stopCam();close()};
- if($("am_clr"))$("am_clr").onclick=()=>{if(me.r!="owner")return;stopCam();const oldSt=r.st||"—",_pd=_cp(uObj.days[dk]||null);delete uObj.days[dk];alog("edit",`Attendance (${nm(attEmp)}) ${dk}: cleared (${oldSt})`,{k:"attDay",u:attEmp,dk,prev:_pd});save();close();render()};
+ if($("am_clr"))$("am_clr").onclick=()=>{if(me.r!="owner")return;stopCam();const oldSt=r.st||"—",_pd=_cp(uObj.days[dk]||null);delete uObj.days[dk];try{window.__recordAttOp&&window.__recordAttOp(attEmp,dk,null)}catch(e){}alog("edit",`Attendance (${nm(attEmp)}) ${dk}: cleared (${oldSt})`,{k:"attDay",u:attEmp,dk,prev:_pd});save();close();render()};
  $("sv").onclick=()=>{
   const st=$("am_st").value,er=$("am_err");er.textContent="";
   if(!st){$("am_st").focus();$("am_st").style.borderColor="var(--red)";return}
@@ -3686,7 +3687,7 @@ function attModalOpen(dk,isEdit,uObj,r){
    recObj.apvSt=(apv==me.u&&me.r=="owner")?"ok":(r.apv==apv&&r.apvSt?r.apvSt:"pend");
    if(recObj.apvSt=="ok")recObj.apvAt=Date.now();
   }
-  const _pd=_cp(uObj.days[dk]||null);uObj.days[dk]=recObj;
+  recObj._ts=Date.now();const _pd=_cp(uObj.days[dk]||null);uObj.days[dk]=recObj;try{window.__recordAttOp&&window.__recordAttOp(attEmp,dk,recObj)}catch(e){}
   if(st=="Sick Leave"){
    const owners=U.filter(x=>x.r=="owner"&&!x.off).map(x=>x.u);
    attSendMsg(owners,`🏥 تقرير طبي (Sick Leave)\nالموظف: ${nm(attEmp)}\nالتاريخ: ${disp} (${wd})\nالملف: ${medObj.name||"Medical Report"}\nافتح تاب Attendance ← أرشيف التقارير الطبية لعرض وتحميل التقرير.`);
@@ -4268,7 +4269,7 @@ try{
   return m?("https://drive.usercontent.google.com/download?id="+m[1]+"&export=download&confirm=t"):u;
  }
  function getAppVer(){
-  if(typeof window.AndroidBridge==="undefined")return -1; // Web browser (PC or mobile web)
+  if(typeof window.AndroidBridge==="undefined")return -1;
   try{if(typeof AndroidBridge.getVersionCode==="function")return Number(AndroidBridge.getVersionCode())||0}catch(e){}
   return 0;
  }
@@ -4276,7 +4277,6 @@ try{
   var c=null;
   try{if(typeof DB!=="undefined"&&DB&&DB.R&&DB.R.appUpd){c=typeof DB.R.appUpd==="string"?JSON.parse(DB.R.appUpd):DB.R.appUpd}}catch(e){}
   if(!c)return cachedStaticCfg;
-  // Never allow an old APK below HARD_MIN_VER to slip through even if DB toggle was off
   if((Number(cachedStaticCfg.minVer)||HARD_MIN_VER)>(Number(c.minVer)||0)){
    return Object.assign({},c,{on:true,minVer:Number(cachedStaticCfg.minVer)||HARD_MIN_VER});
   }
@@ -4288,27 +4288,30 @@ try{
  }
  function pollStaticVer(){
   fetch("app-version.json?_="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){
-   if(j&&j.force){cachedStaticCfg={on:true,minVer:Number(j.versionCode)||7,verName:j.versionName||"2.5",url:j.apkUrl||DEFAULT_APK,msgAr:j.notesAr||"",msgEn:j.notesEn||""};enforceGate()}
+   if(j&&j.force){cachedStaticCfg={on:true,minVer:Math.max(HARD_MIN_VER,Number(j.versionCode)||HARD_MIN_VER),verName:j.versionName||"2.5",url:j.apkUrl||DEFAULT_APK,msgAr:j.notesAr||"",msgEn:j.notesEn||""};enforceGate()}
   }).catch(function(){});
  }
  pollStaticVer();setInterval(pollStaticVer,120000);
 
- // ================= PART A: MANDATORY APK UPDATE GATE (inside Android APK) =================
+ // ================= PART A: ZERO-BYPASS MANDATORY APK UPDATE GATE =================
  function enforceGate(){
   try{
    var v=getAppVer();
    var oldLock=document.getElementById("__apkGateLock");
-   if(v<0){if(oldLock)oldLock.remove();return}
+   var rtEl=document.getElementById("root");
+   if(v<0){
+    if(oldLock)oldLock.remove();
+    if(rtEl&&rtEl.dataset.gateHid){rtEl.style.display="";delete rtEl.dataset.gateHid}
+    return;
+   }
    var cfg=readCfg();
    var needVer=Math.max(HARD_MIN_VER,Number(cfg&&cfg.minVer)||HARD_MIN_VER);
    var locked=(v<HARD_MIN_VER)||!!(cfg&&cfg.on&&v<needVer);
-   var rtEl=document.getElementById("root");
    if(!locked){
     if(oldLock)oldLock.remove();
     if(rtEl&&rtEl.dataset.gateHid){rtEl.style.display="";delete rtEl.dataset.gateHid}
     return;
    }
-   // Hard-disable the entire CRM UI underneath so NOTHING can be seen, used, or bypassed (even by Owner!)
    if(rtEl){rtEl.style.display="none";rtEl.dataset.gateHid="1"}
    var ovSys=document.getElementById("ov");if(ovSys)ovSys.classList.remove("on");
    var ar=isAr();
@@ -4331,13 +4334,10 @@ try{
    d.appendChild(card);document.body.appendChild(d);
    document.getElementById("__apkDlBtn").onclick=function(){
     try{
-     // v2.4+ APKs: download with progress bar & launch Android PackageInstaller automatically!
      if(typeof window.AndroidBridge!=="undefined"&&typeof AndroidBridge.installUpdateUrl==="function"){
       AndroidBridge.installUpdateUrl(rawUrl,String((cfg&&cfg.verName)||"2.5"));return;
      }
     }catch(e){}
-    // Older APKs (v1.0 - v2.3) didn't have REQUEST_INSTALL_PACKAGES permission yet, so Android forbids them from launching the installer directly.
-    // Routing via raw.githubusercontent.com opens Chrome externally (which DOES have install permission!), downloads Geant_CS.apk cleanly, and pops Chrome's "Open -> Install" bar!
     var chromeApkUrl=(dlUrl.indexOf("geant-egypt.github.io/CRM/Geant_CS.apk")>=0)
      ?("https://raw.githubusercontent.com/geant-egypt/CRM/main/Geant_CS.apk?_="+Date.now())
      :rawUrl;
@@ -4348,7 +4348,7 @@ try{
 
  function openOwnerUpdateModal(){
   var ar=isAr();
-  var cur=readCfg()||{on:false,minVer:7,verName:"2.5",url:DEFAULT_APK,msgAr:"يتوفر تحديث إجباري هام للتطبيق. لا يمكن استخدام التطبيق قبل تحميل وتثبيت النسخة الجديدة.",msgEn:"A mandatory app update is required. Please download and install the new version to continue."};
+  var cur=readCfg()||{on:true,minVer:7,verName:"2.5",url:DEFAULT_APK,msgAr:"يتوفر تحديث إجباري هام للتطبيق. لا يمكن استخدام التطبيق قبل تحميل وتثبيت النسخة الجديدة.",msgEn:"A mandatory app update is required. Please download and install the new version to continue."};
   var old=document.getElementById("__apupModal");if(old)old.remove();
   var ovEl=document.createElement("div");ovEl.id="__apupModal";
   ovEl.style.cssText="position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;direction:"+(ar?"rtl":"ltr")+";font-family:Cairo,Tahoma,sans-serif";
@@ -4360,11 +4360,11 @@ try{
    +'<input type="checkbox" id="__au_on" style="width:18px;height:18px" '+(cur.on?"checked":"")+'> '
    +(ar?"🔒 قفل الأبلكيشن وإجبار الشباب على التحديث قبل الدخول":"🔒 Lock app & force employees to update before entering")+'</label>'
    +'<div style="display:flex;flex-direction:column;gap:10px;font-size:14px">'
-   +'<label>'+(ar?"لينك التحديث (Google Drive أو لينك مباشر):":"Update Link (Google Drive or direct APK URL):")
-   +'<input id="__au_url" dir="ltr" value="'+escH(cur.url||DEFAULT_APK)+'" placeholder="https://drive.google.com/file/d/..." style="width:100%;padding:8px 10px;border:1px solid #ccc;border-radius:8px;margin-top:4px"></label>'
+   +'<label>'+(ar?"لينك التحديث المباشر:":"Direct Update APK URL:")
+   +'<input id="__au_url" dir="ltr" value="'+escH(cur.url||DEFAULT_APK)+'" placeholder="https://geant-egypt.github.io/CRM/Geant_CS.apk" style="width:100%;padding:8px 10px;border:1px solid #ccc;border-radius:8px;margin-top:4px"></label>'
    +'<div style="display:flex;gap:10px">'
    +'<label style="flex:1">'+(ar?"أقل رقم إصدار مسموح (الحالي 7):":"Min allowed version code (latest is 7):")
-   +'<input id="__au_ver" type="number" min="1" value="'+(Number(cur.minVer)||7)+'" style="width:100%;padding:8px 10px;border:1px solid #ccc;border-radius:8px;margin-top:4px"></label>'
+   +'<input id="__au_ver" type="number" min="7" value="'+Math.max(7,Number(cur.minVer)||7)+'" style="width:100%;padding:8px 10px;border:1px solid #ccc;border-radius:8px;margin-top:4px"></label>'
    +'<label style="width:120px">'+(ar?"اسم الإصدار:":"Version name:")
    +'<input id="__au_vn" dir="ltr" value="'+escH(cur.verName||"2.5")+'" style="width:100%;padding:8px 10px;border:1px solid #ccc;border-radius:8px;margin-top:4px"></label>'
    +'</div>'
@@ -4385,7 +4385,7 @@ try{
    var next={
     on:document.getElementById("__au_on").checked,
     url:document.getElementById("__au_url").value.trim()||DEFAULT_APK,
-    minVer:Math.max(1,parseInt(document.getElementById("__au_ver").value,10)||7),
+    minVer:Math.max(HARD_MIN_VER,parseInt(document.getElementById("__au_ver").value,10)||HARD_MIN_VER),
     verName:document.getElementById("__au_vn").value.trim()||"2.5",
     msgAr:document.getElementById("__au_ma").value.trim(),
     msgEn:document.getElementById("__au_me").value.trim(),
@@ -4421,22 +4421,14 @@ try{
   }catch(e){}
  }
 
- // ================= PART B: WEB / PC OTP GATE (App-Only 2FA) =================
- // Applies ONLY when opened outside the Android APK (window.AndroidBridge === undefined).
- // Valid for 8h shift OR until PC screen locks OR until user logs out from phone app.
+ // ================= PART B: WEB / PC OTP GATE (CCO Exempted) =================
  var SHIFT_MS=8*3600*1000;
  var WEB_KEY="g-web-otp-v1";
  var otpState={user:"",status:"idle",sending:false,checking:false,err:"",lastSrvCheck:0};
 
- function isWebClient(){
-  return typeof window.AndroidBridge==="undefined";
- }
- function readWebSes(){
-  try{return JSON.parse(localStorage.getItem(WEB_KEY)||"null")}catch(e){return null}
- }
- function clearWebSes(){
-  try{localStorage.removeItem(WEB_KEY)}catch(e){}
- }
+ function isWebClient(){return typeof window.AndroidBridge==="undefined"}
+ function readWebSes(){try{return JSON.parse(localStorage.getItem(WEB_KEY)||"null")}catch(e){return null}}
+ function clearWebSes(){try{localStorage.removeItem(WEB_KEY)}catch(e){}}
  function validLocalWebSes(u){
   var s=readWebSes();
   if(!s||s.u!==u||!s.sid||!s.exp)return null;
@@ -4452,16 +4444,12 @@ try{
   try{if(typeof close==="function")close();if(typeof pnClear==="function")pnClear();if(typeof render==="function")render()}catch(e){}
  }
 
- // Detect Windows / Mac screen lock:
- // 1) Official Screen Idle Detector API (Chrome/Edge) when user grants or browser supports screen lock state
- // 2) System sleep / lock suspension detector (timer freeze gap > 45s while hidden or OS lock)
  if(isWebClient()){
   var lastBeat=Date.now();
   setInterval(function(){
    var now=Date.now(),gap=now-lastBeat;
    lastBeat=now;
-   // If OS suspended timers (sleep / lock / hibernate) for > 45 seconds while signed in -> require OTP again!
-   if(gap>45000&&typeof me!=="undefined"&&me&&me.u){
+   if(gap>45000&&typeof me!=="undefined"&&me&&me.u&&!(typeof isCco==="function"&&isCco())&&me.r!=="cco"){
     clearWebSes();enforceWebOtp();
    }
   },5000);
@@ -4474,7 +4462,6 @@ try{
     IdleDetector.requestPermission().then(function(st){if(st==="granted")idet.start({threshold:60000}).catch(function(){})}).catch(function(){});
    }catch(e){}
   }
-  // Clear web OTP session when explicitly clicking Logout (#lo) or Switch User (#sw)
   document.addEventListener("click",function(e){
    var b=e.target&&e.target.closest?e.target.closest("#lo,#sgo"):null;
    if(b)clearWebSes();
@@ -4499,14 +4486,9 @@ try{
   try{
    var res=await callOtpWorker({action:"otp_request"});
    otpState.sending=false;
-   if(res.ok&&res.data&&res.data.ok){
-    otpState.status="sent";
-   }else if(res.data&&res.data.error==="NO_APP"){
-    otpState.status="no_app";
-   }else{
-    otpState.status="sent";
-    otpState.err=(res.data&&res.data.error)||"Error";
-   }
+   if(res.ok&&res.data&&res.data.ok)otpState.status="sent";
+   else if(res.data&&res.data.error==="NO_APP")otpState.status="no_app";
+   else{otpState.status="sent";otpState.err=(res.data&&res.data.error)||"Error"}
   }catch(e){
    otpState.sending=false;otpState.status="sent";otpState.err=String(e.message||e);
   }
@@ -4530,15 +4512,13 @@ try{
    }
    otpState.err=ar?"الكود غير صحيح أو انتهت صلاحيته":"Invalid or expired code";
   }catch(e){
-   otpState.checking=false;
-   otpState.err=String(e.message||e);
+   otpState.checking=false;otpState.err=String(e.message||e);
   }
   renderOtpGate();
  }
 
- // Every 20s verify with server that: (a) 8h shift hasn't expired, and (b) user hasn't logged out of the mobile app!
  async function pollServerWebSes(){
-  if(!isWebClient()||typeof me==="undefined"||!me||!me.u||SBX||(typeof isCco==="function"&&isCco()))return;
+  if(!isWebClient()||typeof me==="undefined"||!me||!me.u||SBX||(typeof isCco==="function"&&isCco())||me.r==="cco")return;
   var s=validLocalWebSes(me.u);
   if(!s)return;
   if(Date.now()-otpState.lastSrvCheck<20000)return;
@@ -4546,9 +4526,7 @@ try{
   try{
    var res=await callOtpWorker({action:"otp_check",sid:s.sid});
    if(res.status===401||res.status===403||(res.data&&res.data.valid===false)){
-    clearWebSes();
-    otpState.user="";otpState.status="idle";
-    enforceWebOtp();
+    clearWebSes();otpState.user="";otpState.status="idle";enforceWebOtp();
    }
   }catch(e){}
  }
@@ -4557,14 +4535,10 @@ try{
   var ov=document.getElementById("__webOtpGate");
   var ar=isAr();
   var dlRaw=activeDownloadUrl();
-  if(!ov){
-   ov=document.createElement("div");ov.id="__webOtpGate";
-   document.body.appendChild(ov);
-  }
+  if(!ov){ov=document.createElement("div");ov.id="__webOtpGate";document.body.appendChild(ov)}
   ov.style.cssText="position:fixed;inset:0;z-index:2147483645;background:linear-gradient(160deg,#7a0a11,#241417);color:#fff;display:flex;align-items:center;justify-content:center;padding:20px;direction:"+(ar?"rtl":"ltr")+";font-family:Cairo,Tahoma,sans-serif";
   var uName=(typeof me!=="undefined"&&me&&typeof nm==="function")?nm(me.u):(me?me.u:"");
   var html='<div style="background:#fff;color:#241417;max-width:430px;width:100%;border-radius:18px;padding:26px 22px;text-align:center;box-shadow:0 20px 55px rgba(0,0,0,.5)">';
-
   if(otpState.status==="no_app"){
    html+='<div style="font-size:50px;line-height:1;margin-bottom:10px">📵</div>'
     +'<h2 style="margin:0 0 8px;color:#b5121e;font-size:20px">'+(ar?"يلزم تثبيت تطبيق الموبايل أولاً":"Mobile App Required First")+'</h2>'
@@ -4595,14 +4569,10 @@ try{
    +(ar?"تسجيل خروج / حساب آخر":"Sign out / Another account")+'</button></div>';
   ov.innerHTML=html;
 
-  var outBtn=document.getElementById("__otpOut");
-  if(outBtn)outBtn.onclick=forceSignOutWeb;
-  var rtBtn=document.getElementById("__otpRetry");
-  if(rtBtn)rtBtn.onclick=requestAppOtp;
-  var rsBtn=document.getElementById("__otpResend");
-  if(rsBtn)rsBtn.onclick=requestAppOtp;
-  var vfBtn=document.getElementById("__otpVerify");
-  var inp=document.getElementById("__otpInp");
+  var outBtn=document.getElementById("__otpOut");if(outBtn)outBtn.onclick=forceSignOutWeb;
+  var rtBtn=document.getElementById("__otpRetry");if(rtBtn)rtBtn.onclick=requestAppOtp;
+  var rsBtn=document.getElementById("__otpResend");if(rsBtn)rsBtn.onclick=requestAppOtp;
+  var vfBtn=document.getElementById("__otpVerify"),inp=document.getElementById("__otpInp");
   if(vfBtn&&inp){
    vfBtn.onclick=function(){verifyAppOtp(inp.value)};
    inp.onkeydown=function(e){if(e.key==="Enter")verifyAppOtp(inp.value)};
@@ -4615,44 +4585,225 @@ try{
   try{
    var ov=document.getElementById("__webOtpGate");
    if(!isWebClient()){if(ov)ov.remove();return}
-   // Only gate when someone is signed in (excluding sandbox test mode & branch CCO read-only lookup if any — wait: user asked ALL users including owner!)
    if(typeof me==="undefined"||!me||!me.u||SBX||(typeof isCco==="function"&&isCco())||me.r==="cco"){
     if(ov)ov.remove();
     otpState.user="";otpState.status="idle";
     return;
    }
    var ses=validLocalWebSes(me.u);
-   if(ses){
-    if(ov)ov.remove();
-    pollServerWebSes();
-    return;
-   }
-   // Need OTP! Trigger request once per login attempt
+   if(ses){if(ov)ov.remove();pollServerWebSes();return}
    if(otpState.user!==me.u||otpState.status==="idle"){
     otpState.user=me.u;otpState.status="sending";otpState.err="";
-    renderOtpGate();
-    requestAppOtp();
-   }else if(!ov){
-    renderOtpGate();
-   }
+    renderOtpGate();requestAppOtp();
+   }else if(!ov)renderOtpGate();
   }catch(e){}
  }
 
+ // ================= PART C: ZERO-LOSS ATTENDANCE SYNC ENGINE + OFFLINE-SAFE SUPERVISOR NOTIFY =================
+ // 1) Every attendance write is stored immediately in localStorage["g-att-outbox"] & pushed as a ~150B atomic entry to /d/attj/<emp>__<dk>.json
+ // 2) setLocal("att", rs) & live /d/attj updates merge per-(emp, dk) by newest timestamp so offline edits & simultaneous supervisor edits NEVER overwrite each other!
+ var OUTBOX_KEY="g-att-outbox-v1";
+ var SUP_PEND_KEY="g-att-sup-pend-v1";
+ var flushingOutbox=false,greenUntil=0;
 
- // ================= PART C: SUPERVISOR ATTENDANCE SUMMARY TO OWNER =================
- // Batches consecutive attendance entries by Karim / Tamer (non-owner) over 25s into one grouped notification:
- // e.g. "✅ كريم سجّل حضور: عبد الله و عمرو و أحمد" (Owner's own entries are NEVER sent)
- var attBatch={items:[],timer:null};
- function flushAttBatch(){
-  if(attBatch.timer){clearTimeout(attBatch.timer);attBatch.timer=null}
-  if(!attBatch.items.length||typeof me==="undefined"||!me||me.r==="owner")return;
-  var list=attBatch.items.slice();attBatch.items=[];
+ function readOutbox(){
+  try{return JSON.parse(localStorage.getItem(OUTBOX_KEY)||"{}")||{}}catch(e){return {}}
+ }
+ function writeOutbox(ob){
+  try{localStorage.setItem(OUTBOX_KEY,JSON.stringify(ob))}catch(e){}
+ }
+ function dayTs(d){
+  if(!d)return 0;
+  return Math.max(Number(d._ts)||0,Number(d.apvAt)||0,Number(d.at)||0);
+ }
+ function collectJournalEntries(){
+  var map={};
   try{
-   var actorAr=(U.find(function(x){return x.u===me.u})||{n:{ar:me.u}}).n.ar||me.u;
-   // Deduplicate employee names preserving order
+   if(typeof DB!=="undefined"&&DB&&DB.R){
+    if(DB.R.attj&&typeof DB.R.attj==="object"){
+     Object.keys(DB.R.attj).forEach(function(k){if(DB.R.attj[k])map[k]=DB.R.attj[k]});
+    }
+    Object.keys(DB.R).forEach(function(rk){
+     if(rk.indexOf("attj/")===0){
+      var sub=rk.slice(5);
+      if(DB.R[rk])map[sub]=DB.R[rk];else delete map[sub];
+     }
+    });
+   }
+  }catch(e){}
+  // Local unsynced outbox always overlays on top as well
+  var ob=readOutbox();
+  Object.keys(ob).forEach(function(k){
+   var it=ob[k];
+   if(it&&(!map[k]||Number(it.ts)>Number(map[k].ts||0)))map[k]=it;
+  });
+  return map;
+ }
+
+ function mergeEntriesIntoAttObj(attObj){
+  if(!attObj||typeof attObj!=="object")attObj={u:{},alerts:[]};
+  if(!attObj.u)attObj.u={};
+  var restTs=0;
+  try{if(typeof DB!=="undefined"&&DB&&DB.R&&DB.R.attRestTs)restTs=Number(DB.R.attRestTs)||0}catch(e){}
+  var cutoff=Math.max(restTs,Date.now()-21*86400000);
+  var jmap=collectJournalEntries();
+  var changed=false;
+  Object.keys(jmap).forEach(function(key){
+   var ent=jmap[key];
+   if(!ent||!ent.emp||!ent.dk||!ent.ts||Number(ent.ts)<=cutoff)return;
+   var emp=ent.emp,dk=ent.dk;
+   if(!attObj.u[emp])attObj.u[emp]={meta:{code:"",name:emp,sec:"Customer Service"},days:{},bal:{}};
+   if(!attObj.u[emp].days)attObj.u[emp].days={};
+   var cur=attObj.u[emp].days[dk];
+   var curT=dayTs(cur);
+   if(Number(ent.ts)>curT){
+    if(ent._del||!ent.rec){
+     if(cur!==undefined){delete attObj.u[emp].days[dk];changed=true}
+    }else{
+     var cp=JSON.parse(JSON.stringify(ent.rec));
+     cp._ts=Number(ent.ts);
+     attObj.u[emp].days[dk]=cp;
+     changed=true;
+    }
+   }
+  });
+  return {att:attObj,changed:changed};
+ }
+
+ window.__mergeAttRemote=function(remoteAtt){
+  return mergeEntriesIntoAttObj(remoteAtt).att;
+ };
+
+ window.__applyJournalToLocalAtt=function(){
+  if(typeof S==="undefined"||!S)return false;
+  var res=mergeEntriesIntoAttObj(S.att);
+  if(res.changed){S.att=res.att;return true}
+  return false;
+ };
+
+ window.__recordAttOp=function(emp,dk,recOrNull){
+  if(typeof SBX!=="undefined"&&SBX)return;
+  var ts=(recOrNull&&recOrNull._ts)?Number(recOrNull._ts):Date.now();
+  var key=emp+"__"+dk;
+  var ob=readOutbox();
+  var cleanRec=null;
+  if(recOrNull){
+   cleanRec=JSON.parse(JSON.stringify(recOrNull));
+   cleanRec._ts=ts;
+  }
+  ob[key]={emp:emp,dk:dk,ts:ts,_del:!cleanRec,rec:cleanRec,by:(typeof me!=="undefined"&&me)?me.u:""};
+  writeOutbox(ob);
+  renderSyncBanner();
+  flushAttOutbox();
+ };
+
+ window.__onFullBackupRestore=function(){
+  writeOutbox({});
+  try{
+   if(typeof DB!=="undefined"&&DB&&DB.url){
+    var rts=Date.now();
+    if(DB.R){DB.R.attRestTs=rts;delete DB.R.attj}
+    fetch(DB.url+"/d/attRestTs.json",{method:"PUT",body:JSON.stringify(rts)}).catch(function(){});
+    fetch(DB.url+"/d/attj.json",{method:"DELETE"}).catch(function(){});
+   }
+  }catch(e){}
+ };
+
+ async function flushAttOutbox(){
+  if(flushingOutbox||typeof SBX!=="undefined"&&SBX||typeof DB==="undefined"||!DB||!DB.url||typeof me==="undefined"||!me)return;
+  var ob=readOutbox();
+  var keys=Object.keys(ob);
+  if(!keys.length)return;
+  flushingOutbox=true;
+  renderSyncBanner();
+  var anyOk=false;
+  for(var i=0;i<keys.length;i++){
+   var k=keys[i],item=ob[k];
+   if(!item)continue;
+   try{
+    var r=await fetch(DB.url+"/d/attj/"+encodeURIComponent(k)+".json",{
+     method:"PUT",
+     headers:{"Content-Type":"application/json"},
+     body:JSON.stringify(item)
+    });
+    if(r&&r.ok){
+     var latest=readOutbox();
+     if(latest[k]&&latest[k].ts===item.ts){delete latest[k];writeOutbox(latest)}
+     if(DB.R){if(!DB.R.attj)DB.R.attj={};DB.R.attj[k]=item}
+     anyOk=true;
+    }
+   }catch(e){}
+  }
+  flushingOutbox=false;
+  if(anyOk){
+   var rem=Object.keys(readOutbox()).length;
+   if(rem===0)greenUntil=Date.now()+2800;
+   try{if(typeof syncPush==="function")syncPush()}catch(e){}
+   flushSupervisorNotifyQueue();
+  }
+  renderSyncBanner();
+ }
+
+ function renderSyncBanner(){
+  try{
+   var pending=Object.keys(readOutbox()).length;
+   var el=document.getElementById("__attSyncPill");
+   var showGreen=(pending===0&&Date.now()<greenUntil);
+   if(pending===0&&!showGreen){if(el)el.remove();return}
+   if(!el){
+    el=document.createElement("div");el.id="__attSyncPill";
+    document.body.appendChild(el);
+   }
+   var ar=isAr();
+   var bg=pending>0?"#d97400":"#2f8a22";
+   el.style.cssText="position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:2147483640;background:"+bg+";color:#fff;padding:8px 16px;border-radius:999px;font:700 13px Cairo,Tahoma,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3);pointer-events:none;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis";
+   el.textContent=pending>0
+    ?(ar?("⏳ مزامنة الحضور: ("+pending+") محفوظة على جهازك وفي انتظار الشبكة..."):("⏳ Attendance sync: ("+pending+") saved locally, waiting for network..."))
+    :(ar?"✅ تمت مزامنة الحضور على السيرفر بنجاح":"✅ Attendance synced to server");
+  }catch(e){}
+ }
+
+ // Warn before closing browser tab ONLY if outbox still has unsent items (and even if closed, localStorage keeps them!)
+ window.addEventListener("beforeunload",function(e){
+  if(Object.keys(readOutbox()).length>0){
+   e.preventDefault();e.returnValue="";
+  }
+ });
+ window.addEventListener("online",function(){flushAttOutbox();flushSupervisorNotifyQueue()});
+ document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"){flushAttOutbox();flushSupervisorNotifyQueue()}});
+ setInterval(function(){flushAttOutbox();renderSyncBanner()},3500);
+
+ // ---- Offline-resilient Supervisor Attendance Summary to Owner ----
+ var attBatchTimer=null;
+ function readSupPend(){
+  try{return JSON.parse(localStorage.getItem(SUP_PEND_KEY)||"[]")||[]}catch(e){return []}
+ }
+ function writeSupPend(arr){
+  try{localStorage.setItem(SUP_PEND_KEY,JSON.stringify(arr))}catch(e){}
+ }
+ async function flushSupervisorNotifyQueue(){
+  if(typeof DB==="undefined"||!DB||!DB.url||typeof me==="undefined"||!me)return;
+  var list=readSupPend();
+  if(!list.length)return;
+  // Group by actor (e.g. karim, tamer)
+  var byActor={};
+  list.forEach(function(it){
+   if(!it||!it.actor||it.actor==="owner")return;
+   if(!byActor[it.actor])byActor[it.actor]=[];
+   byActor[it.actor].push(it);
+  });
+  var owners=(typeof U!=="undefined"?U:[]).filter(function(x){return x.r==="owner"&&!x.off}).map(function(x){return x.u});
+  if(!owners.length)owners=["owner"];
+  var toObj={};owners.forEach(function(u){toObj[u]=1});
+
+  var allSent=true;
+  var actors=Object.keys(byActor);
+  for(var i=0;i<actors.length;i++){
+   var ac=actors[i],items=byActor[ac];
+   var actorAr=((typeof U!=="undefined"?U:[]).find(function(x){return x.u===ac})||{n:{ar:ac}}).n.ar||ac;
    var seen={},names=[],details=[];
-   list.forEach(function(it){
-    var empAr=(U.find(function(x){return x.u===it.emp})||{n:{ar:it.emp}}).n.ar||it.emp;
+   items.forEach(function(it){
+    var empAr=((typeof U!=="undefined"?U:[]).find(function(x){return x.u===it.emp})||{n:{ar:it.emp}}).n.ar||it.emp;
     var key=it.emp+"|"+it.dk;
     if(!seen[key]){
      seen[key]=1;
@@ -4660,35 +4811,38 @@ try{
      details.push("• "+empAr+" — "+it.st+(it.br?(" ("+it.br+")"):"")+" ["+it.dk+"]");
     }
    });
-   if(!names.length)return;
+   if(!names.length)continue;
    var joined=names.join(" و ");
-   var title="📋 "+actorAr+" سجّل حضور";
-   var shortBody=actorAr+" حضّر: "+joined;
    var fullMsg="📋 تسجيل حضور بواسطة "+actorAr+":\n"+actorAr+" حضّر: "+joined+"\n\n"+details.join("\n");
-   var owners=(typeof U!=="undefined"?U:[]).filter(function(x){return x.r==="owner"&&!x.off}).map(function(x){return x.u});
-   if(!owners.length)owners=["owner"];
-   // Send instant native FCM push to Owner's phone + log in CRM messages so Owner has full record!
-   if(typeof attSendMsg==="function"){
-    attSendMsg(owners,fullMsg);
-   }else if(window.pushNotify){
-    window.pushNotify(owners,title,shortBody,"attsup_"+Date.now(),false);
-   }
-  }catch(e){}
+   var id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+   var m={id:id,f:ac,k:"m",x:fullMsg,d:Date.now(),to:toObj};
+   try{
+    var r=await fetch(DB.url+"/d/mg/"+id+".json",{method:"PUT",body:JSON.stringify(m)});
+    if(r&&r.ok){
+     if(typeof MG!=="undefined"&&MG&&MG.d)MG.d[id]=m;
+     if(window.pushNotify)window.pushNotify(owners,"📋 "+actorAr+" سجّل حضور",actorAr+" حضّر: "+joined,"mg"+id,false);
+    }else allSent=false;
+   }catch(e){allSent=false}
+  }
+  if(allSent)writeSupPend([]);
  }
+
  window.__queueAttOwnerNotify=function(emp,dk,st,br){
   if(typeof me==="undefined"||!me||me.r==="owner")return;
-  attBatch.items.push({emp:emp,dk:dk,st:st,br:br||""});
-  if(attBatch.timer)clearTimeout(attBatch.timer);
-  attBatch.timer=setTimeout(flushAttBatch,25000);
+  var cur=readSupPend();
+  cur.push({actor:me.u,emp:emp,dk:dk,st:st,br:br||"",ts:Date.now()});
+  writeSupPend(cur);
+  if(attBatchTimer)clearTimeout(attBatchTimer);
+  attBatchTimer=setTimeout(flushSupervisorNotifyQueue,25000);
  };
- window.addEventListener("pagehide",flushAttBatch);
- window.addEventListener("beforeunload",flushAttBatch);
+ window.addEventListener("pagehide",flushSupervisorNotifyQueue);
  document.addEventListener("click",function(e){
   var lo=e.target&&e.target.closest?e.target.closest("#lo,#sw"):null;
-  if(lo)flushAttBatch();
+  if(lo)flushSupervisorNotifyQueue();
  },true);
 
- enforceGate();setInterval(function(){ensureOwnerBtn();enforceGate();enforceWebOtp()},500);
+ enforceGate();
+ setInterval(function(){ensureOwnerBtn();enforceGate();enforceWebOtp()},500);
 }catch(e){}
 })();</script>
 </body>
