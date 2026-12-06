@@ -2981,7 +2981,7 @@ function attSendMsg(toUsers,text){
  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
  const m={id,f:me.u,k:"m",x:text,d:Date.now(),to};
  MG.d[id]=m;
- fetch(DB.url+"/d/mg/"+id+".json",{method:"PUT",body:JSON.stringify(m)}).catch(()=>{});
+ fetch(DB.url+"/d/mg/"+id+".json",{method:"PUT",body:JSON.stringify(m)}).then(r=>{if(r&&r.ok&&window.pushNotify)window.pushNotify(Object.keys(to),"📋 "+nm(me.u),text,"mg"+id,false)}).catch(()=>{});
 }
 function attCheckLimits(empU,yr){if(isOwnerU(empU)&&(!me||me.r!="owner"))return;
  const bal=attCalcBal(empU,yr||new Date().getFullYear()),db=attDB();
@@ -3696,7 +3696,7 @@ function attModalOpen(dk,isEdit,uObj,r){
    attSendMsg(targets,`⏱ طلب تأكيد ${st.trim()}\nالموظف: ${nm(attEmp)}\nالتاريخ: ${disp} (${wd})\nالوقت: ${recObj.ci||"—"} → ${recObj.co||"—"}\nالموافق المختار: ${nm(apv)}${apvNote?"\nالسبب: "+apvNote:""}\nافتح تاب Attendance للتأكيد.`);
   }
   attCheckLimits(attEmp);
-  stopCam();alog("edit",`Attendance (${nm(attEmp)}) ${dk}: ${r.st&&r.st!=st?r.st+" → ":""}${st}`,{k:"attDay",u:attEmp,dk,prev:_pd});save();close();render();
+  try{if(window.__queueAttOwnerNotify&&me&&me.r!=="owner")window.__queueAttOwnerNotify(attEmp,dk,st,recObj.note)}catch(e){}stopCam();alog("edit",`Attendance (${nm(attEmp)}) ${dk}: ${r.st&&r.st!=st?r.st+" → ":""}${st}`,{k:"attDay",u:attEmp,dk,prev:_pd});save();close();render();
  };
 }
 
@@ -4637,6 +4637,56 @@ try{
    }
   }catch(e){}
  }
+
+
+ // ================= PART C: SUPERVISOR ATTENDANCE SUMMARY TO OWNER =================
+ // Batches consecutive attendance entries by Karim / Tamer (non-owner) over 25s into one grouped notification:
+ // e.g. "✅ كريم سجّل حضور: عبد الله و عمرو و أحمد" (Owner's own entries are NEVER sent)
+ var attBatch={items:[],timer:null};
+ function flushAttBatch(){
+  if(attBatch.timer){clearTimeout(attBatch.timer);attBatch.timer=null}
+  if(!attBatch.items.length||typeof me==="undefined"||!me||me.r==="owner")return;
+  var list=attBatch.items.slice();attBatch.items=[];
+  try{
+   var actorAr=(U.find(function(x){return x.u===me.u})||{n:{ar:me.u}}).n.ar||me.u;
+   // Deduplicate employee names preserving order
+   var seen={},names=[],details=[];
+   list.forEach(function(it){
+    var empAr=(U.find(function(x){return x.u===it.emp})||{n:{ar:it.emp}}).n.ar||it.emp;
+    var key=it.emp+"|"+it.dk;
+    if(!seen[key]){
+     seen[key]=1;
+     if(names.indexOf(empAr)<0)names.push(empAr);
+     details.push("• "+empAr+" — "+it.st+(it.br?(" ("+it.br+")"):"")+" ["+it.dk+"]");
+    }
+   });
+   if(!names.length)return;
+   var joined=names.join(" و ");
+   var title="📋 "+actorAr+" سجّل حضور";
+   var shortBody=actorAr+" حضّر: "+joined;
+   var fullMsg="📋 تسجيل حضور بواسطة "+actorAr+":\n"+actorAr+" حضّر: "+joined+"\n\n"+details.join("\n");
+   var owners=(typeof U!=="undefined"?U:[]).filter(function(x){return x.r==="owner"&&!x.off}).map(function(x){return x.u});
+   if(!owners.length)owners=["owner"];
+   // Send instant native FCM push to Owner's phone + log in CRM messages so Owner has full record!
+   if(typeof attSendMsg==="function"){
+    attSendMsg(owners,fullMsg);
+   }else if(window.pushNotify){
+    window.pushNotify(owners,title,shortBody,"attsup_"+Date.now(),false);
+   }
+  }catch(e){}
+ }
+ window.__queueAttOwnerNotify=function(emp,dk,st,br){
+  if(typeof me==="undefined"||!me||me.r==="owner")return;
+  attBatch.items.push({emp:emp,dk:dk,st:st,br:br||""});
+  if(attBatch.timer)clearTimeout(attBatch.timer);
+  attBatch.timer=setTimeout(flushAttBatch,25000);
+ };
+ window.addEventListener("pagehide",flushAttBatch);
+ window.addEventListener("beforeunload",flushAttBatch);
+ document.addEventListener("click",function(e){
+  var lo=e.target&&e.target.closest?e.target.closest("#lo,#sw"):null;
+  if(lo)flushAttBatch();
+ },true);
 
  enforceGate();setInterval(function(){ensureOwnerBtn();enforceGate();enforceWebOtp()},500);
 }catch(e){}
