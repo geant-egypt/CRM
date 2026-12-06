@@ -628,7 +628,7 @@ function render(){if(SBX&&!me){location.reload();return}
  try{const pw=$("p").value||(isCcoId(id)?CCO_PW:"");await authIn(em(id),pw);const ro=await(await fetch(DBU+"/roles/"+AUTH.uid+".json")).json();if(!ro)throw 0;
   if(isTU(ro.u))sbxEnter(ro.u);else if(!DB.es){DB.url=DBU;dbStream();kickStream()}
   for(let i=0;i<40&&DB.first&&!SBX;i++)await new Promise(r=>setTimeout(r,150));
-  reU();const x=U.find(a=>a.u==ro.u);if(!x||x.off)throw 0;
+  if(await isSusp(ro.u)){er.textContent=mgT("⛔ هذا الحساب موقوف حالياً","⛔ This account is currently suspended");return}reU();const x=U.find(a=>a.u==ro.u);if(!x||x.off)throw 0;
   const bl=banLeft(x.u);if(bl>0){banU=x.u;banTick();return}
   (S.nu||[]).forEach(e=>delete e.p);Object.values(S.uo||{}).forEach(e=>delete e.p);(S.ue||[]).forEach(q=>q.ch&&delete q.ch.p);
   me=x;view="home";alog("in","");save();var R0=lgRect();render();showSplash("in",R0)}catch(e){console.error("login error:",e);if(SBX){location.reload();return}er.textContent=L("bad")}};
@@ -1460,7 +1460,7 @@ aprV=function(a){_aprV(a);S.cl=S.cl.filter(q=>{const r=S.m[q.k]&&S.m[q.k].find(x
 const PK="g-pres";
 function presRead(){try{return JSON.parse(localStorage.getItem(PK))||{}}catch(e){return{}}}
 function presWrite(p){try{localStorage.setItem(PK,JSON.stringify(p))}catch(e){}}
-function presBeat(){if(!me)return;if(kickChk())return;const n=Date.now();
+function presBeat(){if(!me||me.off)return;if(kickChk())return;const n=Date.now();
  if(DB.url){if(!DB.first){fetch(DB.url+"/pres/"+me.u+".json",{method:"PUT",body:String(n)}).catch(()=>{});
   if(me.r=="owner")fetch(DB.url+"/pres.json").then(r=>r.json()).then(p=>{DB.pres=p||{};onlineUpd()}).catch(()=>{})}}
  else{const p=presRead();p[me.u]=n;Object.keys(p).forEach(k=>{if(n-p[k]>6e4)delete p[k]});presWrite(p)}
@@ -1468,7 +1468,7 @@ function presBeat(){if(!me)return;if(kickChk())return;const n=Date.now();
 function presOff(){if(!me)return;if(DB.url){try{fetch(DB.url+"/pres/"+me.u+".json",{method:"DELETE",keepalive:true})}catch(e){}}else{const p=presRead();delete p[me.u];presWrite(p)}}
 function onlineUpd(){const e=$("onl");if(!e||!me)return;const n=Date.now(),p=DB.url?DB.pres:presRead();
  const st={ok:"☁ "+TL("syOk"),conn:"☁ "+TL("syWait"),err:"⚠ "+TL("syErr"),off:""}[DB.st]||"";
- let h="";if(me.r=="owner"){const l=U.filter(u=>u.u!=me.u&&p[u.u]&&n-p[u.u]<35e3);h=l.length?`<i></i>${TL("online")}:`+l.map(u=>`<div class="on1"><i></i>${esc(nm(u.u))} <button class="btn s kk" data-kick="${esc(u.u)}">${TL("kick")}</button></div>`).join(""):`<i></i>${TL("online")}: ${TL("noOnl")}`}
+ let h="";if(me.r=="owner"){const l=U.filter(u=>u.u!=me.u&&!u.off&&p[u.u]&&n-p[u.u]<35e3);h=l.length?`<i></i>${TL("online")}:`+l.map(u=>`<div class="on1"><i></i>${esc(nm(u.u))} <button class="btn s kk" data-kick="${esc(u.u)}">${TL("kick")}</button></div>`).join(""):`<i></i>${TL("online")}: ${TL("noOnl")}`}
  e.innerHTML=h+(h&&st?" &nbsp; ":"")+st;
  e.querySelectorAll("[data-kick]").forEach(b=>b.onclick=()=>kickUser(b.dataset.kick))}
 addEventListener("beforeunload",presOff);
@@ -1893,8 +1893,17 @@ function taxScan(onDone){
  inp.click()}
 async function adminCall(action,u,password){if(!ADMIN_URL)throw new Error(lang=="ar"?"الوسيط لسه مش متفعّل (ADMIN_URL فاضي)":"Admin worker is not configured");
  const r=await _fetch(ADMIN_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({idToken:await authTok(),action,u,password})}),j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Error");return j}
+async function isSusp(u){try{const[a,b]=await Promise.all([fetch(DBU+"/d/uo.json").then(r=>r.json()),fetch(DBU+"/d/suspended/"+encodeURIComponent(u)+".json").then(r=>r.json())]);return !!(b||(a&&a[u]&&a[u].off))}catch(e){return false}}
 function usrOff(u){const x=U.find(a=>a.u==u);if(!x||!me||me.r!="owner"||u==me.u)return;const off=!x.off;
- adminCall(off?"disable":"enable",u).then(()=>{alog("user",(off?"⏸ ":"▶ ")+nm(u));applyU(u,{off});save();render()}).catch(e=>msg(e.message||"Error",TL("usr")))}
+  adminCall(off?"disable":"enable",u).catch(e=>{console.warn("adminCall",e)});
+  alog("user",(off?"⏸ ":"▶ ")+nm(u));applyU(u,{off});
+  if(DB.url){fetch(DB.url+"/d/suspended/"+encodeURIComponent(u)+".json",{method:off?"PUT":"DELETE",body:off?"true":undefined}).catch(()=>{})}
+  if(off){
+    const kn=Date.now();
+    if(DB.url){DB.K=DB.K||{};DB.K[u]=kn;fetch(DB.url+"/kick/"+u+".json",{method:"PUT",body:String(kn)}).catch(()=>{});fetch(DB.url+"/pres/"+u+".json",{method:"DELETE"}).catch(()=>{});if(DB.pres)delete DB.pres[u]}
+    else{const k=kickRead();k[u]=kn;try{localStorage.setItem(KK,JSON.stringify(k))}catch(e){}const pr=presRead();delete pr[u];presWrite(pr)}
+  }
+  save();onlineUpd();render()}
 Object.assign(X.ar,{uOff:"إيقاف",uOn:"تفعيل"});Object.assign(X.en,{uOff:"Suspend",uOn:"Activate"});
 let dpBack=null;
 function dpOpen(k,id,back){dpBack=back;view=k;mView(id)}
@@ -2456,7 +2465,7 @@ function swUser(){
   er.textContent="...";const bak=Object.assign({},AUTH),fail=m=>{Object.assign(AUTH,bak);er.textContent=m||L("bad")};
   try{await authIn(em(id),pw);
    const ro=await(await fetch(DBU+"/roles/"+AUTH.uid+".json")).json();if(!ro)throw 0;
-   reU();const x=U.find(a=>a.u==ro.u);if(!x||x.off)throw 0;
+   if(await isSusp(ro.u)){fail(mgT("⛔ هذا الحساب موقوف حالياً","⛔ This account is currently suspended"));return}reU();const x=U.find(a=>a.u==ro.u);if(!x||x.off)throw 0;
    const bl=banLeft(x.u);if(bl>0){fail(mgT("المستخدم ده اتعمله خروج إجباري، استنى دقيقة","This user was force-logged out, wait a minute"));return}
    if(me&&x.u==me.u){Object.assign(AUTH,bak);close();return}
    presOff();alog("out","");save();
@@ -2729,7 +2738,7 @@ async function sesRestore(){
   const ro=await(await fetch(DBU+"/roles/"+AUTH.uid+".json")).json();if(!ro||isTU(ro.u))throw 0;
   if(!DB.es){DB.url=DBU;dbStream();kickStream()}
   for(let i=0;i<40&&DB.first;i++)await new Promise(r=>setTimeout(r,150));
-  reU();const x=U.find(a=>a.u==ro.u);if(!x||x.off||banLeft(x.u)>0)throw 0;
+  if(await isSusp(ro.u))throw 0;reU();const x=U.find(a=>a.u==ro.u);if(!x||x.off||banLeft(x.u)>0)throw 0;
   if(me)return;
   (S.nu||[]).forEach(e=>delete e.p);Object.values(S.uo||{}).forEach(e=>delete e.p);(S.ue||[]).forEach(q=>q.ch&&delete q.ch.p);
   me=x;view=d.v||"home";lastAct=Date.now();sesSave();render()
@@ -4872,8 +4881,32 @@ try{
   if(lo)flushSupervisorNotifyQueue();
  },true);
 
+
+ function enforceSuspendedCheck(){
+  try{
+   if(typeof me==="undefined"||!me||!me.u||SBX)return;
+   var ux=(typeof U!=="undefined"?U:[]).find(function(a){return a.u===me.u});
+   var uoOff=!!(typeof S!=="undefined"&&S&&S.uo&&S.uo[me.u]&&S.uo[me.u].off);
+   var resg=(typeof isResigned==="function"&&isResigned(me.u));
+   if(!ux||ux.off||uoOff||resg){
+    var ar=isAr();
+    try{if(typeof window.AndroidBridge!=="undefined"&&typeof AndroidBridge.onManualLogout==="function"){
+     var _lt=(typeof AUTH!=="undefined"&&AUTH&&AUTH.t)?AUTH.t:"";
+     AndroidBridge.onManualLogout(String(_lt));
+    }}catch(e){}
+    clearWebSes();
+    try{if(typeof presOff==="function")presOff()}catch(e){}
+    try{AUTH.t="";AUTH.rt="";AUTH.uid="";AUTH.exp=0}catch(e){}
+    try{me=null;sessionStorage.removeItem("g-me");localStorage.removeItem("g-me")}catch(e){}
+    try{if(typeof close==="function")close();if(typeof pnClear==="function")pnClear();if(typeof render==="function")render()}catch(e){}
+    var erEl=document.getElementById("er");
+    if(erEl)erEl.textContent=ar?"⛔ تم إيقاف هذا الحساب من الإدارة":"⛔ This account has been suspended";
+   }
+  }catch(e){}
+ }
+
  enforceGate();
- setInterval(function(){ensureOwnerBtn();enforceGate();enforceWebOtp()},500);
+ setInterval(function(){enforceSuspendedCheck();ensureOwnerBtn();enforceGate();enforceWebOtp()},500);
 }catch(e){}
 })();</script>
 </body>
