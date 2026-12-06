@@ -4421,10 +4421,13 @@ try{
   }catch(e){}
  }
 
- // ================= PART B: WEB / PC OTP GATE (CCO Exempted) =================
+ // ================= PART B: WEB / PC OTP GATE (CCO Exempted, Zero Annoyance) =================
+ // Asks OTP ONCE per 8-hour shift. NEVER triggers on switching browser tabs or background throttling!
+ // Only invalidates when: (1) 8h shift expires, (2) OS screen actually locks (IdleDetector) or PC sleeps >20m, or (3) User signs out on mobile app.
  var SHIFT_MS=8*3600*1000;
  var WEB_KEY="g-web-otp-v1";
- var otpState={user:"",status:"idle",sending:false,checking:false,err:"",lastSrvCheck:0};
+ var otpState={user:"",status:"idle",sending:false,checking:false,err:"",lastSrvCheck:0,lastAutoSend:0};
+ var idleWatcherStarted=false;
 
  function isWebClient(){return typeof window.AndroidBridge==="undefined"}
  function readWebSes(){try{return JSON.parse(localStorage.getItem(WEB_KEY)||"null")}catch(e){return null}}
@@ -4437,31 +4440,48 @@ try{
  }
  function forceSignOutWeb(){
   clearWebSes();
-  otpState={user:"",status:"idle",sending:false,checking:false,err:"",lastSrvCheck:0};
+  otpState={user:"",status:"idle",sending:false,checking:false,err:"",lastSrvCheck:0,lastAutoSend:0};
   var ov=document.getElementById("__webOtpGate");if(ov)ov.remove();
   try{if(typeof presOff==="function")presOff()}catch(e){}
   try{me=null;sessionStorage.removeItem("g-me");localStorage.removeItem("g-me")}catch(e){}
   try{if(typeof close==="function")close();if(typeof pnClear==="function")pnClear();if(typeof render==="function")render()}catch(e){}
  }
 
- if(isWebClient()){
-  var lastBeat=Date.now();
-  setInterval(function(){
-   var now=Date.now(),gap=now-lastBeat;
-   lastBeat=now;
-   if(gap>45000&&typeof me!=="undefined"&&me&&me.u&&!(typeof isCco==="function"&&isCco())&&me.r!=="cco"){
-    clearWebSes();enforceWebOtp();
-   }
-  },5000);
-  if("IdleDetector"in window){
+ function startOsLockDetector(fromGesture){
+  if(idleWatcherStarted||!("IdleDetector"in window))return;
+  var run=function(){
    try{
     var idet=new IdleDetector();
     idet.addEventListener("change",function(){
-     if(idet.screenState==="locked"){clearWebSes();enforceWebOtp()}
+     if(idet.screenState==="locked"){
+      clearWebSes();
+      otpState.user="";otpState.status="idle";
+      enforceWebOtp();
+     }
     });
-    IdleDetector.requestPermission().then(function(st){if(st==="granted")idet.start({threshold:60000}).catch(function(){})}).catch(function(){});
+    idet.start({threshold:60000}).then(function(){idleWatcherStarted=true}).catch(function(){});
    }catch(e){}
-  }
+  };
+  try{
+   if(fromGesture&&typeof IdleDetector.requestPermission==="function"){
+    IdleDetector.requestPermission().then(function(st){if(st==="granted")run()}).catch(function(){});
+   }else if(navigator.permissions&&navigator.permissions.query){
+    navigator.permissions.query({name:"idle-detection"}).then(function(p){if(p.state==="granted")run()}).catch(function(){});
+   }
+  }catch(e){}
+ }
+
+ if(isWebClient()){
+  startOsLockDetector(false);
+  // Only catch real PC Sleep / Hibernate (>20 minutes of complete CPU clock suspension, NEVER Chrome 1-5 min background tab throttling!)
+  var lastWall=Date.now();
+  setInterval(function(){
+   var now=Date.now(),gap=now-lastWall;
+   lastWall=now;
+   if(gap>20*60*1000&&typeof me!=="undefined"&&me&&me.u&&!(typeof isCco==="function"&&isCco())&&me.r!=="cco"){
+    clearWebSes();otpState.user="";otpState.status="idle";enforceWebOtp();
+   }
+  },30000);
   document.addEventListener("click",function(e){
    var b=e.target&&e.target.closest?e.target.closest("#lo,#sgo"):null;
    if(b)clearWebSes();
@@ -4480,8 +4500,10 @@ try{
   return {ok:r.ok,status:r.status,data:j};
  }
 
- async function requestAppOtp(){
+ async function requestAppOtp(manual){
   if(otpState.sending||typeof me==="undefined"||!me||!me.u)return;
+  if(!manual&&Date.now()-otpState.lastAutoSend<60000){otpState.status="sent";renderOtpGate();return}
+  if(!manual)otpState.lastAutoSend=Date.now();
   otpState.sending=true;otpState.err="";renderOtpGate();
   try{
    var res=await callOtpWorker({action:"otp_request"});
@@ -4496,6 +4518,7 @@ try{
  }
 
  async function verifyAppOtp(code){
+  startOsLockDetector(true); // Activate OS screen-lock detector on user click gesture
   code=String(code||"").replace(/\D/g,"").trim();
   var ar=isAr();
   if(code.length!==6){otpState.err=ar?"أدخل الكود المكون من 6 أرقام":"Enter the 6-digit code";renderOtpGate();return}
@@ -4517,15 +4540,18 @@ try{
   renderOtpGate();
  }
 
+ // Check every 60s ONLY for explicit server revocation (phone_logout or 8h expiry). Ignore transient 401/network blips!
  async function pollServerWebSes(){
   if(!isWebClient()||typeof me==="undefined"||!me||!me.u||SBX||(typeof isCco==="function"&&isCco())||me.r==="cco")return;
   var s=validLocalWebSes(me.u);
   if(!s)return;
-  if(Date.now()-otpState.lastSrvCheck<20000)return;
+  // Keep CRM's 30-min web session alive while 8h OTP shift is valid so employee isn't logged out mid-shift while working in Excel/other tabs
+  try{if(typeof lastAct!=="undefined")lastAct=Date.now();if(typeof sesSave==="function")sesSave()}catch(e){}
+  if(Date.now()-otpState.lastSrvCheck<60000)return;
   otpState.lastSrvCheck=Date.now();
   try{
    var res=await callOtpWorker({action:"otp_check",sid:s.sid});
-   if(res.status===401||res.status===403||(res.data&&res.data.valid===false)){
+   if(res.ok&&res.data&&res.data.valid===false){
     clearWebSes();otpState.user="";otpState.status="idle";enforceWebOtp();
    }
   }catch(e){}
@@ -4536,9 +4562,9 @@ try{
   var ar=isAr();
   var dlRaw=activeDownloadUrl();
   if(!ov){ov=document.createElement("div");ov.id="__webOtpGate";document.body.appendChild(ov)}
-  ov.style.cssText="position:fixed;inset:0;z-index:2147483645;background:linear-gradient(160deg,#7a0a11,#241417);color:#fff;display:flex;align-items:center;justify-content:center;padding:20px;direction:"+(ar?"rtl":"ltr")+";font-family:Cairo,Tahoma,sans-serif";
+  ov.style.cssText="position:fixed;inset:0;z-index:2147483645;background:linear-gradient(160deg,#7a0a11,#241417);color:#fff;display:flex;align-items:center;justify-content:center;padding:20px;direction:"+(ar?"rtl":"ltr")+";font-family:Cairo,Tahoma,sans-serif;color-scheme:light";
   var uName=(typeof me!=="undefined"&&me&&typeof nm==="function")?nm(me.u):(me?me.u:"");
-  var html='<div style="background:#fff;color:#241417;max-width:430px;width:100%;border-radius:18px;padding:26px 22px;text-align:center;box-shadow:0 20px 55px rgba(0,0,0,.5)">';
+  var html='<div style="background:#fff;color:#241417;color-scheme:light;max-width:430px;width:100%;border-radius:18px;padding:26px 22px;text-align:center;box-shadow:0 20px 55px rgba(0,0,0,.5)">';
   if(otpState.status==="no_app"){
    html+='<div style="font-size:50px;line-height:1;margin-bottom:10px">📵</div>'
     +'<h2 style="margin:0 0 8px;color:#b5121e;font-size:20px">'+(ar?"يلزم تثبيت تطبيق الموبايل أولاً":"Mobile App Required First")+'</h2>'
@@ -4558,7 +4584,7 @@ try{
         :("A <b>6-digit</b> verification code was sent to the <b>Géant CS</b> mobile app for (<b>"+escH(uName)+"</b>)."))
     +'</p>'
     +'<input id="__otpInp" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="• • • • • •" dir="ltr" '
-    +'style="width:100%;text-align:center;font-size:28px;letter-spacing:10px;font-weight:800;padding:10px 12px;border:2px solid #d7202c;border-radius:12px;margin-bottom:10px;outline:none">'
+    +'style="width:100%;background:#fff;color:#241417;color-scheme:light;text-align:center;font-size:28px;letter-spacing:10px;font-weight:800;padding:10px 12px;border:2px solid #d7202c;border-radius:12px;margin-bottom:10px;outline:none">'
     +(otpState.err?'<div style="color:#b5121e;font-size:13.5px;font-weight:700;margin-bottom:10px">'+escH(otpState.err)+'</div>':'')
     +'<button type="button" id="__otpVerify" style="width:100%;background:#2f8a22;color:#fff;border:0;padding:12px 16px;border-radius:10px;font-size:16px;font-weight:700;cursor:pointer;margin-bottom:8px">'
     +(otpState.checking?"...":(ar?"🔓 تأكيد ودخول (صالح لنهاية الشيفت 8 ساعات)":"🔓 Verify & Enter (Valid for 8h shift)"))+'</button>'
@@ -4570,8 +4596,8 @@ try{
   ov.innerHTML=html;
 
   var outBtn=document.getElementById("__otpOut");if(outBtn)outBtn.onclick=forceSignOutWeb;
-  var rtBtn=document.getElementById("__otpRetry");if(rtBtn)rtBtn.onclick=requestAppOtp;
-  var rsBtn=document.getElementById("__otpResend");if(rsBtn)rsBtn.onclick=requestAppOtp;
+  var rtBtn=document.getElementById("__otpRetry");if(rtBtn)rtBtn.onclick=function(){requestAppOtp(true)};
+  var rsBtn=document.getElementById("__otpResend");if(rsBtn)rsBtn.onclick=function(){requestAppOtp(true)};
   var vfBtn=document.getElementById("__otpVerify"),inp=document.getElementById("__otpInp");
   if(vfBtn&&inp){
    vfBtn.onclick=function(){verifyAppOtp(inp.value)};
@@ -4592,9 +4618,14 @@ try{
    }
    var ses=validLocalWebSes(me.u);
    if(ses){if(ov)ov.remove();pollServerWebSes();return}
+   // Only auto-trigger OTP when the CRM tab is actually visible in front of the user!
+   if(document.visibilityState==="hidden"){
+    if(!ov)renderOtpGate();
+    return;
+   }
    if(otpState.user!==me.u||otpState.status==="idle"){
     otpState.user=me.u;otpState.status="sending";otpState.err="";
-    renderOtpGate();requestAppOtp();
+    renderOtpGate();requestAppOtp(false);
    }else if(!ov)renderOtpGate();
   }catch(e){}
  }
