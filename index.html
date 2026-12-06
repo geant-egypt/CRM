@@ -964,7 +964,7 @@ function tkForm(){
  <label>${L("assignee")}${me.r=="owner"?sel("ag",AG.map(g=>[g,nm(g)]),AG[0]):`<select id="ag" disabled><option value="${me.u}">${nm(me.u)}</option></select>`}</label></div>
  <label>${L("det")}<textarea id="nt2" rows="3"></textarea></label><div class="row" style="margin:0"><button class="btn g" id="x">${L("cancel")}</button><button class="btn" id="sv">${L("create")}</button></div></div>`);
  $("x").onclick=close;$("sv").onclick=()=>{if(!$("br").value){$("br").focus();$("br").style.borderColor="var(--red)";return}if(!$("ch").value){$("ch").focus();$("ch").style.borderColor="var(--red)";return}if(!$("c").value.trim()){$("c").focus();$("c").placeholder=L("fillN");$("c").style.borderColor="var(--red)";return}if(!$("ti").value.trim()){$("ti").focus();$("ti").placeholder=L("fill");$("ti").style.borderColor="var(--red)";return}
-  const v=$("nt2").value.trim(),nid=S.n++;alog("new",$("ti").value.trim(),{k:"arr",p:"t",id:nid,prev:null});S.t.push({id:nid,no:++S.tn,br:$("br").value,ch:$("ch").value,cid:getCust($("c").value,$("cp").value),title:$("ti").value.trim(),pr:$("pr").value,s:"new",ag:$("ag").value,d:Date.now(),r:null,notes:v?[{t:v,d:Date.now()}]:[]});{const _nt=S.t[S.t.length-1];if(_nt&&_nt.ag&&_nt.ag!=me.u)pushNotify([_nt.ag],"شكوى جديدة مسندة ليك • "+nm(me.u),tkn(_nt)+" "+_nt.title,"tknew"+_nt.id,false)}save();close();view="tk";render();tkView(S.t[S.t.length-1].id)};
+  const v=$("nt2").value.trim(),nid=S.n++;alog("new",$("ti").value.trim(),{k:"arr",p:"t",id:nid,prev:null});S.t.push({id:nid,no:++S.tn,br:$("br").value,ch:$("ch").value,cid:getCust($("c").value,$("cp").value),title:$("ti").value.trim(),pr:$("pr").value,s:"new",ag:$("ag").value,d:Date.now(),r:null,notes:v?[{t:v,d:Date.now()}]:[]});try{const _nt=S.t[S.t.length-1];if(_nt&&_nt.ag&&_nt.ag!=me.u&&window.pushNotify)window.pushNotify([_nt.ag],"شكوى جديدة مسندة ليك • "+nm(me.u),tkn(_nt)+" "+_nt.title,"tknew"+_nt.id,false)}catch(e){}save();close();view="tk";render();tkView(S.t[S.t.length-1].id)};
 }
 
 function cuFindExisting(name,phone,einv,excludeId){
@@ -1428,7 +1428,7 @@ function caseClose(key){const[k,id]=key.split(":"),r=S.m[k].find(x=>x.id==id);if
  open(`<h2>${TL("clCase")}</h2><p><b>${esc(r.f[MOD[k].main])}</b></p><p>${ow?TL("clAskO"):TL("clAsk")}</p><div class="row" style="margin:0"><button class="btn g" id="x">${L("cancel")}</button><button class="btn gr" id="cy">${TL("clYes")}</button></div>`);
  $("x").onclick=close;$("cy").onclick=()=>{
   if(ow){if(k=="resv")dpCloseNow(r,me.u);else S.m[k]=S.m[k].filter(x=>x.id!=id)}
-  else{const c={id:S.n++,k,rid:r.id,by:me.u,br:r.f.branch||"",d:Date.now()};r.cl=c.id;S.cl.push(c);pushNotify(["owner"],"طلب قفل حالة • "+nm(me.u),r.f[MOD[k].main]||"","cl"+c.id,false)}
+  else{const c={id:S.n++,k,rid:r.id,by:me.u,br:r.f.branch||"",d:Date.now()};r.cl=c.id;S.cl.push(c);try{window.pushNotify&&window.pushNotify(["owner"],"طلب قفل حالة • "+nm(me.u),r.f[MOD[k].main]||"","cl"+c.id,false)}catch(e){}}
   save();close();pnClear();render()}}
 function caseFire(k,r,late){const box=pnBox(),el=document.createElement("div");el.className="pnc case";
  el.innerHTML=`<div class="pni">${caseIc[k]}</div><div class="pnx"><b>${TL(k)} • ${TL("clDue")}${late?" • "+TL("pnMissed"):""}</b><div>${esc(r.f[MOD[k].main])}</div><small>${fdt(caseAt(r))}${r.f.branch?" • "+esc(r.f.branch):""} • ${TL("by")}: ${nm(r.ag)}</small><div class="row" style="margin:8px 0 0"><button class="btn gr s" data-a="cc">${TL("clCase")}</button><button class="btn g s" data-a="ok">${TL("pnOk")}</button></div></div>`;
@@ -1579,7 +1579,7 @@ const tcN=()=>S.t.filter(t=>t.cr&&!t.closed).length;
 function tkDone(t){alog("close",tkn(t)+" "+t.title,{k:"arr",p:"t",id:t.id,prev:_cp(t)});t.s="done";if(!t.r)t.r=Date.now();t.closed=Date.now();delete t.cr}
 function tkClose(id){const t=S.t.find(x=>x.id==id);if(!t||t.cr||t.closed)return;const ow=can("cls");
  open(`<h2>${TL("clCase")}</h2><p><b>${tkn(t)} ${esc(t.title)}</b></p><p>${ow?TL("tcAskO"):TL("tcAsk")}</p><div class="row" style="margin:0"><button class="btn g" id="x">${L("cancel")}</button><button class="btn gr" id="cy">${TL("clYes")}</button></div>`);
- $("x").onclick=close;$("cy").onclick=()=>{if(ow)tkDone(t);else{t.cr={id:S.n++,by:me.u,d:Date.now()};pushNotify(["owner"],"طلب قفل شكوى • "+nm(me.u),tkn(t)+" "+t.title,"tc"+t.cr.id,false)}save();close();render()}}
+ $("x").onclick=close;$("cy").onclick=()=>{if(ow)tkDone(t);else{t.cr={id:S.n++,by:me.u,d:Date.now()};try{window.pushNotify&&window.pushNotify(["owner"],"طلب قفل شكوى • "+nm(me.u),tkn(t)+" "+t.title,"tc"+t.cr.id,false)}catch(e){}}save();close();render()}}
 const _aprV2=aprV;
 aprV=function(a){_aprV2(a);const l=S.t.filter(t=>t.cr&&!t.closed);
  a.insertAdjacentHTML("afterbegin",`<div class="box"><h3>${TL("tcReq")}${l.length?" ("+l.length+")":""}</h3>${l.map(t=>`<div class="tk cs"><span style="font-size:20px">📋</span><div class="t"><span class="tno">${tkn(t)}</span>${esc(t.title)}<small>${esc(cu(t.cid).name)} • ${TL("clBy")}: ${nm(t.cr.by)} • ${t.br?TL("branch")+": "+esc(t.br)+" • ":""}${fdt(t.cr.d)}</small></div>${vdTag(t)}<div class="row" style="margin:0"><button class="btn g s" data-dt="${t.id}">${TL("det")}</button><button class="btn gr s" data-ta="${t.id}">${TL("approve")}</button><button class="btn g s" data-tr="${t.id}">${TL("reject")}</button></div></div>`).join("")||`<div class="empty">${TL("aprE")}</div>`}</div>`);
@@ -1856,14 +1856,14 @@ window.fetch=async(u,o)=>{if(SBX&&typeof u=="string"&&u.startsWith(DBU)&&((o&&o.
 window.EventSource=function(u){if(SBX&&typeof u=="string"&&u.startsWith(DBU))return{close(){},addEventListener(){}};return new _ES(AUTH.t&&u.startsWith(DBU)?u+(u.includes("?")?"&":"?")+"auth="+AUTH.t:u)};
 setInterval(()=>{if(AUTH.t&&DB.es)authTok().then(()=>{dbStream();kickStream()})},45*6e4);
 const ADMIN_URL="https://geant-admin.mbahaa1-mb.workers.dev";
-async function pushNotify(toList,title,body,tag,alarm){
+window.pushNotify=async function(toList,title,body,tag,alarm){
  try{
   if(!ADMIN_URL||SBX||!me||!Array.isArray(toList)||!toList.length)return;
   const idToken=await authTok();if(!idToken)return;
   _fetch(ADMIN_URL,{method:"POST",headers:{"Content-Type":"application/json"},
    body:JSON.stringify({idToken,action:"push_send",to:toList,title:String(title||"Géant CS"),body:String(body||""),tag:String(tag||""),alarm:alarm?"1":"0"})}).catch(()=>{});
  }catch(e){}
-}
+};
 /* ضع هنا رابط الـ Cloudflare Worker بعد النشر */
 const TAX_OCR_URL="https://geant-tax-ocr.mbahaa1-mb.workers.dev";/* ضع هنا رابط الـ Cloudflare Worker الخاص بقراءة البطاقة الضريبية بعد النشر */
 function taxResize(file){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);
@@ -2151,7 +2151,7 @@ function mgSend(){const x=$("mgx").value.trim(),k=(document.querySelector('input
   m={id,f:me.u,k,x,d:Date.now(),to};if(Object.keys(to).length==tot)m.all=1;
  er.textContent="...";MG.d[id]=m;
  fetch(DB.url+"/d/mg/"+id+".json",{method:"PUT",body:JSON.stringify(m)}).then(r=>{if(!r.ok)throw 0;er.textContent="";$("mgx").value="";
-   document.querySelectorAll("#mgto input").forEach(c=>c.checked=false);try{window.mgUpd&&window.mgUpd()}catch(e){}mgPaint();pushNotify(Object.keys(to),nm(m.f)+(m.k=="t"?" • تاسك جديد":" • رسالة جديدة"),m.x,"mg"+m.id,m.k=="t")})
+   document.querySelectorAll("#mgto input").forEach(c=>c.checked=false);try{window.mgUpd&&window.mgUpd()}catch(e){}mgPaint();try{window.pushNotify&&window.pushNotify(Object.keys(to),nm(m.f)+(m.k=="t"?" • تاسك جديد":" • رسالة جديدة"),m.x,"mg"+m.id,m.k=="t")}catch(e){}})
   .catch(()=>{delete MG.d[id];er.textContent=mgT("ماتبعتتش — اتأكد من الاتصال","Not sent — check your connection");mgPaint()})}
 function mgV(a){const us=U.filter(x=>x.u!=me.u&&!x.off&&!isTU(x.u)&&x.r!="cco");
  a.innerHTML=`<div class="box mgform"><h3>${mgT("رسالة / تاسك جديد","New message / task")}</h3>
@@ -4254,6 +4254,155 @@ window.addEventListener("load",function(){goFS();sync()});
   if(!dismissed&&!inFS())goFS();
  },true);
 });
+})();</script>
+<script>(function(){
+try{
+ var DEFAULT_APK="https://drive.google.com/file/d/1O9WcFFHjXwlNKDsNJ4uXydYHN1zS0CjE/view?usp=drive_link";
+ var ownerBypass=false,cachedStaticCfg=null;
+ function isAr(){return typeof lang!=="undefined"?lang==="ar":(localStorage.getItem("g-lang")==="ar")}
+ function escH(x){return String(x||"").replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+ function normDrive(u){
+  u=String(u||"").trim();
+  var m=u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=download&)?id=)([A-Za-z0-9_-]{15,})/);
+  return m?("https://drive.usercontent.google.com/download?id="+m[1]+"&export=download&confirm=t"):u;
+ }
+ function getAppVer(){
+  if(typeof window.AndroidBridge==="undefined")return -1; // Web browser (PC) -> never block
+  try{if(typeof AndroidBridge.getVersionCode==="function")return Number(AndroidBridge.getVersionCode())||0}catch(e){}
+  return 0; // Older APK (v1.0 - v2.3)
+ }
+ function readCfg(){
+  var c=null;
+  try{if(typeof DB!=="undefined"&&DB&&DB.R&&DB.R.appUpd){c=typeof DB.R.appUpd==="string"?JSON.parse(DB.R.appUpd):DB.R.appUpd}}catch(e){}
+  if(!c&&cachedStaticCfg)c=cachedStaticCfg;
+  return c;
+ }
+ // Also check public app-version.json so even BEFORE login an older APK gets locked if force==true!
+ function pollStaticVer(){
+  fetch("app-version.json?_="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){
+   if(j&&j.force){cachedStaticCfg={on:true,minVer:Number(j.versionCode)||6,verName:j.versionName||"2.4",url:j.apkUrl||DEFAULT_APK,msgAr:j.notesAr||"",msgEn:j.notesEn||""};enforceGate()}
+  }).catch(function(){});
+ }
+ pollStaticVer();setInterval(pollStaticVer,120000);
+
+ function enforceGate(){
+  try{
+   var v=getAppVer();
+   var oldLock=document.getElementById("__apkGateLock");
+   if(v<0){if(oldLock)oldLock.remove();return} // PC/Web browser
+   var cfg=readCfg();
+   var locked=!!(cfg&&cfg.on&&v<(Number(cfg.minVer)||6)&&!ownerBypass);
+   if(!locked){if(oldLock)oldLock.remove();return}
+   var ar=isAr();
+   var rawUrl=String(cfg.url||DEFAULT_APK).trim()||DEFAULT_APK;
+   var dlUrl=normDrive(rawUrl);
+   var msg=(ar?(cfg.msgAr||"يتوفر تحديث إجباري هام للتطبيق. لا يمكن الدخول قبل تحميل وتثبيت التحديث الجديد."):(cfg.msgEn||"A mandatory app update is required. Please download and install the latest version to continue."));
+   var sig=ar+"|"+dlUrl+"|"+msg+"|"+(typeof me!=="undefined"&&me&&me.r==="owner"?1:0);
+   if(oldLock&&oldLock.dataset.sig===sig)return;
+   if(oldLock)oldLock.remove();
+   var d=document.createElement("div");
+   d.id="__apkGateLock";d.dataset.sig=sig;
+   d.style.cssText="position:fixed;inset:0;z-index:2147483646;background:linear-gradient(160deg,#7a0a11,#b5121e);color:#fff;display:flex;align-items:center;justify-content:center;padding:20px;direction:"+(ar?"rtl":"ltr")+";font-family:Cairo,Tahoma,sans-serif";
+   var card=document.createElement("div");
+   card.style.cssText="background:#fff;color:#241417;max-width:420px;width:100%;border-radius:18px;padding:26px 22px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.45)";
+   card.innerHTML='<div style="font-size:48px;line-height:1;margin-bottom:10px">📲</div>'
+    +'<h2 style="margin:0 0 8px;color:#b5121e;font-size:21px">'+(ar?"تحديث إجباري للتطبيق":"Mandatory App Update")+'</h2>'
+    +'<p style="margin:0 0 18px;font-size:15px;line-height:1.65;color:#4a3538">'+escH(msg)+'</p>'
+    +'<button type="button" id="__apkDlBtn" style="width:100%;background:#2f8a22;color:#fff;border:0;padding:13px 16px;border-radius:10px;font-size:16px;font-weight:700;cursor:pointer;margin-bottom:10px">'+(ar?"⬇ تحميل وتثبيت التحديث الآن":"⬇ Download & Install Update Now")+'</button>'
+    +'<a id="__apkExtLnk" href="'+escH(rawUrl)+'" target="_blank" rel="noopener" style="display:block;font-size:13px;color:#7a0a11;text-decoration:underline;padding:6px">'+(ar?"أو اضغط هنا لفتح رابط التحميل خارجياً":"Or tap here to open download link externally")+'</a>'
+    +((typeof me!=="undefined"&&me&&me.r==="owner")?'<button type="button" id="__apkOwnSkip" style="margin-top:12px;background:none;border:0;color:#888;font-size:12px;cursor:pointer;text-decoration:underline">'+(ar?"تخطي مؤقت (للـ Owner فقط)":"Temporary bypass (Owner only)")+'</button>':'');
+   d.appendChild(card);document.body.appendChild(d);
+   document.getElementById("__apkDlBtn").onclick=function(){
+    try{
+     if(typeof window.AndroidBridge!=="undefined"&&typeof AndroidBridge.installUpdateUrl==="function"){
+      AndroidBridge.installUpdateUrl(rawUrl,String(cfg.verName||""));return;
+     }
+    }catch(e){}
+    location.href=dlUrl;
+   };
+   var sk=document.getElementById("__apkOwnSkip");
+   if(sk)sk.onclick=function(){ownerBypass=true;d.remove()};
+  }catch(e){}
+ }
+
+ function openOwnerUpdateModal(){
+  var ar=isAr();
+  var cur=readCfg()||{on:false,minVer:6,verName:"2.4",url:DEFAULT_APK,msgAr:"يتوفر تحديث إجباري هام للتطبيق. لا يمكن استخدام التطبيق قبل تحميل وتثبيت النسخة الجديدة.",msgEn:"A mandatory app update is required. Please download and install the new version to continue."};
+  var old=document.getElementById("__apupModal");if(old)old.remove();
+  var ovEl=document.createElement("div");ovEl.id="__apupModal";
+  ovEl.style.cssText="position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;direction:"+(ar?"rtl":"ltr")+";font-family:Cairo,Tahoma,sans-serif";
+  var box=document.createElement("div");
+  box.style.cssText="background:#fff;color:#241417;max-width:480px;width:100%;border-radius:16px;padding:20px;max-height:90vh;overflow:auto;box-shadow:0 16px 40px rgba(0,0,0,.35)";
+  var myAppVer=getAppVer();
+  box.innerHTML='<h2 style="margin:0 0 12px;color:#b5121e;font-size:19px">📲 '+(ar?"التحكم في تحديث الأبلكيشن الإجباري":"Mandatory App Update Control")+'</h2>'
+   +'<label style="display:flex;align-items:center;gap:8px;padding:10px;background:#fff4f5;border:1px solid #f0cfd3;border-radius:10px;font-weight:700;margin-bottom:12px;cursor:pointer">'
+   +'<input type="checkbox" id="__au_on" style="width:18px;height:18px" '+(cur.on?"checked":"")+'> '
+   +(ar?"🔒 قفل الأبلكيشن وإجبار الشباب على التحديث قبل الدخول":"🔒 Lock app & force employees to update before entering")+'</label>'
+   +'<div style="display:flex;flex-direction:column;gap:10px;font-size:14px">'
+   +'<label>'+(ar?"لينك التحديث (Google Drive أو لينك مباشر):":"Update Link (Google Drive or direct APK URL):")
+   +'<input id="__au_url" dir="ltr" value="'+escH(cur.url||DEFAULT_APK)+'" placeholder="https://drive.google.com/file/d/..." style="width:100%;padding:8px 10px;border:1px solid #ccc;border-radius:8px;margin-top:4px"></label>'
+   +'<div style="display:flex;gap:10px">'
+   +'<label style="flex:1">'+(ar?"أقل رقم إصدار مسموح (الكود الحالي 6):":"Min allowed version code (latest is 6):")
+   +'<input id="__au_ver" type="number" min="1" value="'+(Number(cur.minVer)||6)+'" style="width:100%;padding:8px 10px;border:1px solid #ccc;border-radius:8px;margin-top:4px"></label>'
+   +'<label style="width:120px">'+(ar?"اسم الإصدار:":"Version name:")
+   +'<input id="__au_vn" dir="ltr" value="'+escH(cur.verName||"2.4")+'" style="width:100%;padding:8px 10px;border:1px solid #ccc;border-radius:8px;margin-top:4px"></label>'
+   +'</div>'
+   +(myAppVer>=0?'<small style="color:#6f5d60">'+(ar?("إصدار التطبيق على جهازك الحالي: كود "+myAppVer):("Your current device APK code: "+myAppVer))+'</small>':'')
+   +'<label>'+(ar?"رسالة القفل (عربي):":"Lock message (Arabic):")
+   +'<textarea id="__au_ma" rows="2" style="width:100%;padding:8px 10px;border:1px solid #ccc;border-radius:8px;margin-top:4px">'+escH(cur.msgAr||"")+'</textarea></label>'
+   +'<label>'+(ar?"رسالة القفل (English):":"Lock message (English):")
+   +'<textarea id="__au_me" rows="2" dir="ltr" style="width:100%;padding:8px 10px;border:1px solid #ccc;border-radius:8px;margin-top:4px">'+escH(cur.msgEn||"")+'</textarea></label>'
+   +'</div>'
+   +'<div style="display:flex;gap:8px;margin-top:16px">'
+   +'<button type="button" id="__au_sv" class="btn gr" style="flex:1;padding:10px">'+(ar?"💾 حفظ وإرسال إشعار للشباب":"💾 Save & Notify Team")+'</button>'
+   +'<button type="button" id="__au_cx" class="btn g" style="padding:10px 16px">'+(ar?"إغلاق":"Close")+'</button>'
+   +'</div>';
+  ovEl.appendChild(box);document.body.appendChild(ovEl);
+  document.getElementById("__au_cx").onclick=function(){ovEl.remove()};
+  document.getElementById("__au_sv").onclick=async function(){
+   var btn=this;btn.disabled=true;
+   var next={
+    on:document.getElementById("__au_on").checked,
+    url:document.getElementById("__au_url").value.trim()||DEFAULT_APK,
+    minVer:Math.max(1,parseInt(document.getElementById("__au_ver").value,10)||6),
+    verName:document.getElementById("__au_vn").value.trim()||"2.4",
+    msgAr:document.getElementById("__au_ma").value.trim(),
+    msgEn:document.getElementById("__au_me").value.trim(),
+    ts:Date.now()
+   };
+   try{
+    var r=await fetch(DB.url+"/d/appUpd.json",{method:"PUT",body:JSON.stringify(next)});
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    if(typeof DB!=="undefined"&&DB&&DB.R)DB.R.appUpd=next;
+    if(next.on&&window.pushNotify&&typeof U!=="undefined"){
+     var targets=U.filter(function(x){return x.u!==me.u&&!x.off&&x.r!=="cco"}).map(function(x){return x.u});
+     window.pushNotify(targets,"📲 تحديث إجباري لتطبيق Géant CS",next.msgAr||"برجاء فتح التطبيق لتحميل التحديث الجديد","appupd_"+next.minVer,true);
+    }
+    ovEl.remove();
+    enforceGate();
+    alert(ar?"تم الحفظ وتفعيل إعداد التحديث بنجاح ✅":"Update gate saved & broadcast sent ✅");
+   }catch(e){
+    btn.disabled=false;
+    alert((ar?"حدث خطأ أثناء الحفظ: ":"Save failed: ")+(e.message||e));
+   }
+  };
+ }
+
+ function ensureOwnerBtn(){
+  try{
+   if(typeof me==="undefined"||!me||me.r!=="owner")return;
+   var sw=document.getElementById("sw");
+   if(!sw||document.getElementById("__apupBtn"))return;
+   var b=document.createElement("button");
+   b.type="button";b.id="__apupBtn";b.className="btn w s";
+   b.textContent="📲 "+(isAr()?"تحديث الأبلكيشن":"App Update");
+   b.onclick=openOwnerUpdateModal;
+   sw.parentNode.insertBefore(b,sw);
+  }catch(e){}
+ }
+
+ setInterval(function(){ensureOwnerBtn();enforceGate()},800);
+}catch(e){}
 })();</script>
 </body>
 </html>
