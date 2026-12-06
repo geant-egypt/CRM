@@ -524,6 +524,20 @@ header .pgt.pg2{border-radius:20px;padding:5px 22px 6px}
 /* Side menu (single column): buttons must never shrink while the tab animation runs */
 .shell .nv button,.shell .nv a{flex-shrink:0}
 </style>
+<style id="app3d">
+html.app3d .box,html.app3d .st{background-image:linear-gradient(160deg,rgba(255,255,255,.55),rgba(255,255,255,0) 45%,rgba(0,0,0,.035));box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 -2px 0 rgba(0,0,0,.05) inset,0 2px 3px rgba(60,20,20,.08),0 8px 18px rgba(60,20,20,.12),0 18px 34px -12px rgba(60,20,20,.22)!important}
+html.app3d .btn:not(.g){background-image:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0) 50%,rgba(0,0,0,.14));box-shadow:0 1px 0 rgba(255,255,255,.45) inset,0 -2px 0 rgba(0,0,0,.18) inset,0 3px 0 rgba(0,0,0,.12),0 6px 12px rgba(0,0,0,.18)!important;text-shadow:0 1px 1px rgba(0,0,0,.18)}
+html.app3d .btn.w{text-shadow:none}
+html.app3d .btn:not(.g):active{box-shadow:0 2px 4px rgba(0,0,0,.25) inset,0 1px 2px rgba(0,0,0,.1)!important}
+html.app3d .btn.g{box-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 2px 6px rgba(0,0,0,.08)!important}
+html.app3d input:not([type=checkbox]):not([type=radio]),html.app3d select,html.app3d textarea{box-shadow:0 2px 4px rgba(0,0,0,.08) inset,0 1px 0 rgba(255,255,255,.7)}
+html.app3d .ov.on>div{box-shadow:0 -10px 40px rgba(0,0,0,.35),0 1px 0 rgba(255,255,255,.6) inset}
+html.app3d .box h3{text-shadow:0 1px 0 rgba(255,255,255,.7),0 2px 3px rgba(0,0,0,.12)}
+html.app3d .box h3::before{background-image:radial-gradient(circle at 35% 30%,rgba(255,255,255,.75),rgba(255,255,255,0) 55%);box-shadow:0 1px 2px rgba(0,0,0,.25)}
+html.app3d header,html.app3d .hd,html.app3d nav{box-shadow:0 4px 14px rgba(0,0,0,.18),0 1px 0 rgba(255,255,255,.25) inset}
+html.app3d table{box-shadow:0 4px 12px rgba(0,0,0,.08);border-radius:12px}
+</style>
+<script>if(window.AndroidBridge)document.documentElement.classList.add("app3d")</script>
 </head>
 <body>
 <div id="root"></div>
