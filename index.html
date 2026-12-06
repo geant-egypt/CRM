@@ -4257,7 +4257,7 @@ window.addEventListener("load",function(){goFS();sync()});
 })();</script>
 <script>(function(){
 try{
- var DEFAULT_APK="https://drive.google.com/file/d/1JZx48eDBpgsWrCnfS3r9Oanx9dbrWKj-/view?usp=sharing";
+ var DEFAULT_APK="https://geant-egypt.github.io/CRM/Geant_CS.apk";
  var HARD_MIN_VER=7;
  var cachedStaticCfg={on:true,minVer:HARD_MIN_VER,verName:"2.5",url:DEFAULT_APK,msgAr:"يتوفر تحديث إجباري هام للتطبيق. لا يمكن استخدام التطبيق نهائياً قبل تحميل وتثبيت النسخة الجديدة.",msgEn:"A mandatory app update is required. You cannot use the app until you download and install the latest version."};
  function isAr(){return typeof lang!=="undefined"?lang==="ar":(localStorage.getItem("g-lang")==="ar")}
@@ -4330,11 +4330,28 @@ try{
     +'<a href="'+escH(rawUrl)+'" target="_blank" rel="noopener" style="display:block;font-size:13px;color:#7a0a11;text-decoration:underline;padding:6px">'+(ar?"أو اضغط هنا لفتح رابط التحميل خارجياً":"Or tap here to open download link externally")+'</a>';
    d.appendChild(card);document.body.appendChild(d);
    document.getElementById("__apkDlBtn").onclick=function(){
+    var b=this;
     try{
      if(typeof window.AndroidBridge!=="undefined"&&typeof AndroidBridge.installUpdateUrl==="function"){
       AndroidBridge.installUpdateUrl(rawUrl,String((cfg&&cfg.verName)||"2.5"));return;
      }
+     // For older APKs (v2.0-v2.3) that only have saveBase64: if same-origin Geant_CS.apk exists, fetch & save with explicit .apk extension + MIME!
+     if(typeof window.AndroidBridge!=="undefined"&&typeof AndroidBridge.saveBase64==="function"&&dlUrl.indexOf("geant-egypt.github.io")>=0){
+      b.disabled=true;b.textContent=ar?"⏳ جاري تحميل Geant_CS.apk...":"⏳ Downloading Geant_CS.apk...";
+      fetch(dlUrl+"?_="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(bl){
+       var fr=new FileReader();
+       fr.onloadend=function(){
+        var str=String(fr.result||""),i=str.indexOf(",");
+        AndroidBridge.saveBase64("Geant_CS.apk","application/vnd.android.package-archive",i>=0?str.slice(i+1):str);
+        b.disabled=false;b.textContent=ar?"✅ تم حفظ Geant_CS.apk في التنزيلات — افتحه للتثبيت":"✅ Saved Geant_CS.apk to Downloads — tap to install";
+       };
+       fr.readAsDataURL(bl);
+      }).catch(function(){b.disabled=false;location.href=dlUrl});
+      return;
+     }
     }catch(e){}
+    // Append &.apk fragment/query hint or open in external browser if Google Drive so Chrome saves as .apk not .bin
+    if(dlUrl.indexOf("drive.")>=0){window.open(rawUrl,"_blank");return}
     location.href=dlUrl;
    };
   }catch(e){}

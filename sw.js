@@ -1,5 +1,5 @@
 /* Géant CS – instant open from cache, update in background, tell the page when a new version arrives */
-const CACHE="geant-cs-v30";
+const CACHE="geant-cs-v31";
 const SCOPE=self.registration.scope;
 const INDEX=new URL("index.html",SCOPE).href;
 self.addEventListener("install",e=>{
@@ -31,6 +31,7 @@ async function swr(e,req,isIdx){
   return res||new Response("Offline",{status:503,headers:{"Content-Type":"text/plain"}});
 }
 self.addEventListener("fetch",e=>{
+  if(e.request.url.includes(".apk")||e.request.url.includes("app-version.json"))return;
   const r=e.request;
   if(r.method!=="GET")return;
   const u=new URL(r.url);
