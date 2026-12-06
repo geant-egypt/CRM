@@ -4267,9 +4267,9 @@ try{
   return m?("https://drive.usercontent.google.com/download?id="+m[1]+"&export=download&confirm=t"):u;
  }
  function getAppVer(){
-  if(typeof window.AndroidBridge==="undefined")return -1; // Web browser (PC) -> never block
+  if(typeof window.AndroidBridge==="undefined")return -1; // Web browser (PC or mobile web)
   try{if(typeof AndroidBridge.getVersionCode==="function")return Number(AndroidBridge.getVersionCode())||0}catch(e){}
-  return 0; // Older APK (v1.0 - v2.3)
+  return 0;
  }
  function readCfg(){
   var c=null;
@@ -4277,24 +4277,28 @@ try{
   if(!c&&cachedStaticCfg)c=cachedStaticCfg;
   return c;
  }
- // Also check public app-version.json so even BEFORE login an older APK gets locked if force==true!
+ function activeDownloadUrl(){
+  var c=readCfg();
+  return String((c&&c.url)||DEFAULT_APK).trim()||DEFAULT_APK;
+ }
  function pollStaticVer(){
   fetch("app-version.json?_="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){
-   if(j&&j.force){cachedStaticCfg={on:true,minVer:Number(j.versionCode)||6,verName:j.versionName||"2.4",url:j.apkUrl||DEFAULT_APK,msgAr:j.notesAr||"",msgEn:j.notesEn||""};enforceGate()}
+   if(j&&j.force){cachedStaticCfg={on:true,minVer:Number(j.versionCode)||7,verName:j.versionName||"2.5",url:j.apkUrl||DEFAULT_APK,msgAr:j.notesAr||"",msgEn:j.notesEn||""};enforceGate()}
   }).catch(function(){});
  }
  pollStaticVer();setInterval(pollStaticVer,120000);
 
+ // ================= PART A: MANDATORY APK UPDATE GATE (inside Android APK) =================
  function enforceGate(){
   try{
    var v=getAppVer();
    var oldLock=document.getElementById("__apkGateLock");
-   if(v<0){if(oldLock)oldLock.remove();return} // PC/Web browser
+   if(v<0){if(oldLock)oldLock.remove();return}
    var cfg=readCfg();
-   var locked=!!(cfg&&cfg.on&&v<(Number(cfg.minVer)||6)&&!ownerBypass);
+   var locked=!!(cfg&&cfg.on&&v<(Number(cfg.minVer)||7)&&!ownerBypass);
    if(!locked){if(oldLock)oldLock.remove();return}
    var ar=isAr();
-   var rawUrl=String(cfg.url||DEFAULT_APK).trim()||DEFAULT_APK;
+   var rawUrl=activeDownloadUrl();
    var dlUrl=normDrive(rawUrl);
    var msg=(ar?(cfg.msgAr||"يتوفر تحديث إجباري هام للتطبيق. لا يمكن الدخول قبل تحميل وتثبيت التحديث الجديد."):(cfg.msgEn||"A mandatory app update is required. Please download and install the latest version to continue."));
    var sig=ar+"|"+dlUrl+"|"+msg+"|"+(typeof me!=="undefined"&&me&&me.r==="owner"?1:0);
@@ -4309,7 +4313,7 @@ try{
     +'<h2 style="margin:0 0 8px;color:#b5121e;font-size:21px">'+(ar?"تحديث إجباري للتطبيق":"Mandatory App Update")+'</h2>'
     +'<p style="margin:0 0 18px;font-size:15px;line-height:1.65;color:#4a3538">'+escH(msg)+'</p>'
     +'<button type="button" id="__apkDlBtn" style="width:100%;background:#2f8a22;color:#fff;border:0;padding:13px 16px;border-radius:10px;font-size:16px;font-weight:700;cursor:pointer;margin-bottom:10px">'+(ar?"⬇ تحميل وتثبيت التحديث الآن":"⬇ Download & Install Update Now")+'</button>'
-    +'<a id="__apkExtLnk" href="'+escH(rawUrl)+'" target="_blank" rel="noopener" style="display:block;font-size:13px;color:#7a0a11;text-decoration:underline;padding:6px">'+(ar?"أو اضغط هنا لفتح رابط التحميل خارجياً":"Or tap here to open download link externally")+'</a>'
+    +'<a href="'+escH(rawUrl)+'" target="_blank" rel="noopener" style="display:block;font-size:13px;color:#7a0a11;text-decoration:underline;padding:6px">'+(ar?"أو اضغط هنا لفتح رابط التحميل خارجياً":"Or tap here to open download link externally")+'</a>'
     +((typeof me!=="undefined"&&me&&me.r==="owner")?'<button type="button" id="__apkOwnSkip" style="margin-top:12px;background:none;border:0;color:#888;font-size:12px;cursor:pointer;text-decoration:underline">'+(ar?"تخطي مؤقت (للـ Owner فقط)":"Temporary bypass (Owner only)")+'</button>':'');
    d.appendChild(card);document.body.appendChild(d);
    document.getElementById("__apkDlBtn").onclick=function(){
@@ -4327,7 +4331,7 @@ try{
 
  function openOwnerUpdateModal(){
   var ar=isAr();
-  var cur=readCfg()||{on:false,minVer:6,verName:"2.4",url:DEFAULT_APK,msgAr:"يتوفر تحديث إجباري هام للتطبيق. لا يمكن استخدام التطبيق قبل تحميل وتثبيت النسخة الجديدة.",msgEn:"A mandatory app update is required. Please download and install the new version to continue."};
+  var cur=readCfg()||{on:false,minVer:7,verName:"2.5",url:DEFAULT_APK,msgAr:"يتوفر تحديث إجباري هام للتطبيق. لا يمكن استخدام التطبيق قبل تحميل وتثبيت النسخة الجديدة.",msgEn:"A mandatory app update is required. Please download and install the new version to continue."};
   var old=document.getElementById("__apupModal");if(old)old.remove();
   var ovEl=document.createElement("div");ovEl.id="__apupModal";
   ovEl.style.cssText="position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;direction:"+(ar?"rtl":"ltr")+";font-family:Cairo,Tahoma,sans-serif";
@@ -4342,10 +4346,10 @@ try{
    +'<label>'+(ar?"لينك التحديث (Google Drive أو لينك مباشر):":"Update Link (Google Drive or direct APK URL):")
    +'<input id="__au_url" dir="ltr" value="'+escH(cur.url||DEFAULT_APK)+'" placeholder="https://drive.google.com/file/d/..." style="width:100%;padding:8px 10px;border:1px solid #ccc;border-radius:8px;margin-top:4px"></label>'
    +'<div style="display:flex;gap:10px">'
-   +'<label style="flex:1">'+(ar?"أقل رقم إصدار مسموح (الكود الحالي 6):":"Min allowed version code (latest is 6):")
-   +'<input id="__au_ver" type="number" min="1" value="'+(Number(cur.minVer)||6)+'" style="width:100%;padding:8px 10px;border:1px solid #ccc;border-radius:8px;margin-top:4px"></label>'
+   +'<label style="flex:1">'+(ar?"أقل رقم إصدار مسموح (الحالي 7):":"Min allowed version code (latest is 7):")
+   +'<input id="__au_ver" type="number" min="1" value="'+(Number(cur.minVer)||7)+'" style="width:100%;padding:8px 10px;border:1px solid #ccc;border-radius:8px;margin-top:4px"></label>'
    +'<label style="width:120px">'+(ar?"اسم الإصدار:":"Version name:")
-   +'<input id="__au_vn" dir="ltr" value="'+escH(cur.verName||"2.4")+'" style="width:100%;padding:8px 10px;border:1px solid #ccc;border-radius:8px;margin-top:4px"></label>'
+   +'<input id="__au_vn" dir="ltr" value="'+escH(cur.verName||"2.5")+'" style="width:100%;padding:8px 10px;border:1px solid #ccc;border-radius:8px;margin-top:4px"></label>'
    +'</div>'
    +(myAppVer>=0?'<small style="color:#6f5d60">'+(ar?("إصدار التطبيق على جهازك الحالي: كود "+myAppVer):("Your current device APK code: "+myAppVer))+'</small>':'')
    +'<label>'+(ar?"رسالة القفل (عربي):":"Lock message (Arabic):")
@@ -4364,8 +4368,8 @@ try{
    var next={
     on:document.getElementById("__au_on").checked,
     url:document.getElementById("__au_url").value.trim()||DEFAULT_APK,
-    minVer:Math.max(1,parseInt(document.getElementById("__au_ver").value,10)||6),
-    verName:document.getElementById("__au_vn").value.trim()||"2.4",
+    minVer:Math.max(1,parseInt(document.getElementById("__au_ver").value,10)||7),
+    verName:document.getElementById("__au_vn").value.trim()||"2.5",
     msgAr:document.getElementById("__au_ma").value.trim(),
     msgEn:document.getElementById("__au_me").value.trim(),
     ts:Date.now()
@@ -4378,8 +4382,7 @@ try{
      var targets=U.filter(function(x){return x.u!==me.u&&!x.off&&x.r!=="cco"}).map(function(x){return x.u});
      window.pushNotify(targets,"📲 تحديث إجباري لتطبيق Géant CS",next.msgAr||"برجاء فتح التطبيق لتحميل التحديث الجديد","appupd_"+next.minVer,true);
     }
-    ovEl.remove();
-    enforceGate();
+    ovEl.remove();enforceGate();
     alert(ar?"تم الحفظ وتفعيل إعداد التحديث بنجاح ✅":"Update gate saved & broadcast sent ✅");
    }catch(e){
     btn.disabled=false;
@@ -4401,7 +4404,224 @@ try{
   }catch(e){}
  }
 
- setInterval(function(){ensureOwnerBtn();enforceGate()},800);
+ // ================= PART B: WEB / PC OTP GATE (App-Only 2FA) =================
+ // Applies ONLY when opened outside the Android APK (window.AndroidBridge === undefined).
+ // Valid for 8h shift OR until PC screen locks OR until user logs out from phone app.
+ var SHIFT_MS=8*3600*1000;
+ var WEB_KEY="g-web-otp-v1";
+ var otpState={user:"",status:"idle",sending:false,checking:false,err:"",lastSrvCheck:0};
+
+ function isWebClient(){
+  return typeof window.AndroidBridge==="undefined";
+ }
+ function readWebSes(){
+  try{return JSON.parse(localStorage.getItem(WEB_KEY)||"null")}catch(e){return null}
+ }
+ function clearWebSes(){
+  try{localStorage.removeItem(WEB_KEY)}catch(e){}
+ }
+ function validLocalWebSes(u){
+  var s=readWebSes();
+  if(!s||s.u!==u||!s.sid||!s.exp)return null;
+  if(Date.now()>s.exp){clearWebSes();return null}
+  return s;
+ }
+ function forceSignOutWeb(){
+  clearWebSes();
+  otpState={user:"",status:"idle",sending:false,checking:false,err:"",lastSrvCheck:0};
+  var ov=document.getElementById("__webOtpGate");if(ov)ov.remove();
+  try{if(typeof presOff==="function")presOff()}catch(e){}
+  try{me=null;sessionStorage.removeItem("g-me");localStorage.removeItem("g-me")}catch(e){}
+  try{if(typeof close==="function")close();if(typeof pnClear==="function")pnClear();if(typeof render==="function")render()}catch(e){}
+ }
+
+ // Detect Windows / Mac screen lock:
+ // 1) Official Screen Idle Detector API (Chrome/Edge) when user grants or browser supports screen lock state
+ // 2) System sleep / lock suspension detector (timer freeze gap > 45s while hidden or OS lock)
+ if(isWebClient()){
+  var lastBeat=Date.now();
+  setInterval(function(){
+   var now=Date.now(),gap=now-lastBeat;
+   lastBeat=now;
+   // If OS suspended timers (sleep / lock / hibernate) for > 45 seconds while signed in -> require OTP again!
+   if(gap>45000&&typeof me!=="undefined"&&me&&me.u){
+    clearWebSes();enforceWebOtp();
+   }
+  },5000);
+  if("IdleDetector"in window){
+   try{
+    var idet=new IdleDetector();
+    idet.addEventListener("change",function(){
+     if(idet.screenState==="locked"){clearWebSes();enforceWebOtp()}
+    });
+    IdleDetector.requestPermission().then(function(st){if(st==="granted")idet.start({threshold:60000}).catch(function(){})}).catch(function(){});
+   }catch(e){}
+  }
+  // Clear web OTP session when explicitly clicking Logout (#lo) or Switch User (#sw)
+  document.addEventListener("click",function(e){
+   var b=e.target&&e.target.closest?e.target.closest("#lo,#sgo"):null;
+   if(b)clearWebSes();
+  },true);
+ }
+
+ async function callOtpWorker(payload){
+  var idToken=await authTok();
+  if(!idToken)throw new Error("Session expired");
+  var r=await _fetch(ADMIN_URL,{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify(Object.assign({idToken:idToken},payload))
+  });
+  var j=await r.json().catch(function(){return {}});
+  return {ok:r.ok,status:r.status,data:j};
+ }
+
+ async function requestAppOtp(){
+  if(otpState.sending||typeof me==="undefined"||!me||!me.u)return;
+  otpState.sending=true;otpState.err="";renderOtpGate();
+  try{
+   var res=await callOtpWorker({action:"otp_request"});
+   otpState.sending=false;
+   if(res.ok&&res.data&&res.data.ok){
+    otpState.status="sent";
+   }else if(res.data&&res.data.error==="NO_APP"){
+    otpState.status="no_app";
+   }else{
+    otpState.status="sent";
+    otpState.err=(res.data&&res.data.error)||"Error";
+   }
+  }catch(e){
+   otpState.sending=false;otpState.status="sent";otpState.err=String(e.message||e);
+  }
+  renderOtpGate();
+ }
+
+ async function verifyAppOtp(code){
+  code=String(code||"").replace(/\D/g,"").trim();
+  var ar=isAr();
+  if(code.length!==6){otpState.err=ar?"أدخل الكود المكون من 6 أرقام":"Enter the 6-digit code";renderOtpGate();return}
+  otpState.checking=true;otpState.err="";renderOtpGate();
+  try{
+   var res=await callOtpWorker({action:"otp_verify",code:code});
+   otpState.checking=false;
+   if(res.ok&&res.data&&res.data.ok&&res.data.sid){
+    var exp=res.data.exp||(Date.now()+SHIFT_MS);
+    localStorage.setItem(WEB_KEY,JSON.stringify({u:me.u,sid:res.data.sid,exp:exp}));
+    otpState.status="verified";otpState.lastSrvCheck=Date.now();
+    var ov=document.getElementById("__webOtpGate");if(ov)ov.remove();
+    return;
+   }
+   otpState.err=ar?"الكود غير صحيح أو انتهت صلاحيته":"Invalid or expired code";
+  }catch(e){
+   otpState.checking=false;
+   otpState.err=String(e.message||e);
+  }
+  renderOtpGate();
+ }
+
+ // Every 20s verify with server that: (a) 8h shift hasn't expired, and (b) user hasn't logged out of the mobile app!
+ async function pollServerWebSes(){
+  if(!isWebClient()||typeof me==="undefined"||!me||!me.u||SBX||(typeof isCco==="function"&&isCco()))return;
+  var s=validLocalWebSes(me.u);
+  if(!s)return;
+  if(Date.now()-otpState.lastSrvCheck<20000)return;
+  otpState.lastSrvCheck=Date.now();
+  try{
+   var res=await callOtpWorker({action:"otp_check",sid:s.sid});
+   if(res.status===401||res.status===403||(res.data&&res.data.valid===false)){
+    clearWebSes();
+    otpState.user="";otpState.status="idle";
+    enforceWebOtp();
+   }
+  }catch(e){}
+ }
+
+ function renderOtpGate(){
+  var ov=document.getElementById("__webOtpGate");
+  var ar=isAr();
+  var dlRaw=activeDownloadUrl();
+  if(!ov){
+   ov=document.createElement("div");ov.id="__webOtpGate";
+   document.body.appendChild(ov);
+  }
+  ov.style.cssText="position:fixed;inset:0;z-index:2147483645;background:linear-gradient(160deg,#7a0a11,#241417);color:#fff;display:flex;align-items:center;justify-content:center;padding:20px;direction:"+(ar?"rtl":"ltr")+";font-family:Cairo,Tahoma,sans-serif";
+  var uName=(typeof me!=="undefined"&&me&&typeof nm==="function")?nm(me.u):(me?me.u:"");
+  var html='<div style="background:#fff;color:#241417;max-width:430px;width:100%;border-radius:18px;padding:26px 22px;text-align:center;box-shadow:0 20px 55px rgba(0,0,0,.5)">';
+
+  if(otpState.status==="no_app"){
+   html+='<div style="font-size:50px;line-height:1;margin-bottom:10px">📵</div>'
+    +'<h2 style="margin:0 0 8px;color:#b5121e;font-size:20px">'+(ar?"يلزم تثبيت تطبيق الموبايل أولاً":"Mobile App Required First")+'</h2>'
+    +'<p style="margin:0 0 16px;font-size:14.5px;line-height:1.7;color:#4a3538">'
+    +(ar?("أهلاً <b>"+escH(uName)+"</b>، لا يمكن فتح السيستم من الكمبيوتر أو متصفح الويب إلا بعد تثبيت تطبيق <b>Géant CS</b> على موبايلك وتسجيل الدخول بحسابك عليه أولاً لاستلام كود التحقق (OTP).")
+        :("Hello <b>"+escH(uName)+"</b>, web access requires installing the <b>Géant CS</b> Android app on your phone and signing into your account first to receive your OTP code."))
+    +'</p>'
+    +'<a href="'+escH(dlRaw)+'" target="_blank" rel="noopener" style="display:block;width:100%;background:#2f8a22;color:#fff;text-decoration:none;padding:12px 16px;border-radius:10px;font-size:15.5px;font-weight:700;margin-bottom:10px">'
+    +(ar?"⬇ تحميل تطبيق Géant CS للأندرويد":"⬇ Download Géant CS Android App")+'</a>'
+    +'<button type="button" id="__otpRetry" style="width:100%;background:#d7202c;color:#fff;border:0;padding:11px 16px;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;margin-bottom:10px">'
+    +(otpState.sending?"...":(ar?"✅ نزّلت التطبيق وسجّلت دخول — أرسل الكود الآن":"✅ I installed & signed in — Send OTP now"))+'</button>';
+  }else{
+   html+='<div style="font-size:46px;line-height:1;margin-bottom:8px">🔐</div>'
+    +'<h2 style="margin:0 0 6px;color:#b5121e;font-size:20px">'+(ar?"تأكيد الدخول من تطبيق الموبايل":"Verify via Mobile App (OTP)")+'</h2>'
+    +'<p style="margin:0 0 14px;font-size:14px;line-height:1.65;color:#4a3538">'
+    +(ar?("تم إرسال كود تحقق مكوّن من <b>6 أرقام</b> إلى تطبيق <b>Géant CS</b> على موبايل حساب (<b>"+escH(uName)+"</b>). الكود يظهر في تطبيق الموبايل فقط.")
+        :("A <b>6-digit</b> verification code was sent to the <b>Géant CS</b> mobile app for (<b>"+escH(uName)+"</b>)."))
+    +'</p>'
+    +'<input id="__otpInp" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="• • • • • •" dir="ltr" '
+    +'style="width:100%;text-align:center;font-size:28px;letter-spacing:10px;font-weight:800;padding:10px 12px;border:2px solid #d7202c;border-radius:12px;margin-bottom:10px;outline:none">'
+    +(otpState.err?'<div style="color:#b5121e;font-size:13.5px;font-weight:700;margin-bottom:10px">'+escH(otpState.err)+'</div>':'')
+    +'<button type="button" id="__otpVerify" style="width:100%;background:#2f8a22;color:#fff;border:0;padding:12px 16px;border-radius:10px;font-size:16px;font-weight:700;cursor:pointer;margin-bottom:8px">'
+    +(otpState.checking?"...":(ar?"🔓 تأكيد ودخول (صالح لنهاية الشيفت 8 ساعات)":"🔓 Verify & Enter (Valid for 8h shift)"))+'</button>'
+    +'<button type="button" id="__otpResend" style="width:100%;background:#f6eef0;color:#7a0a11;border:0;padding:9px 12px;border-radius:8px;font-size:13.5px;font-weight:600;cursor:pointer;margin-bottom:8px">'
+    +(otpState.sending?"...":(ar?"🔄 إعادة إرسال الكود على التطبيق":"🔄 Resend code to mobile app"))+'</button>';
+  }
+  html+='<button type="button" id="__otpOut" style="background:none;border:0;color:#6f5d60;font-size:13px;cursor:pointer;text-decoration:underline;margin-top:4px">'
+   +(ar?"تسجيل خروج / حساب آخر":"Sign out / Another account")+'</button></div>';
+  ov.innerHTML=html;
+
+  var outBtn=document.getElementById("__otpOut");
+  if(outBtn)outBtn.onclick=forceSignOutWeb;
+  var rtBtn=document.getElementById("__otpRetry");
+  if(rtBtn)rtBtn.onclick=requestAppOtp;
+  var rsBtn=document.getElementById("__otpResend");
+  if(rsBtn)rsBtn.onclick=requestAppOtp;
+  var vfBtn=document.getElementById("__otpVerify");
+  var inp=document.getElementById("__otpInp");
+  if(vfBtn&&inp){
+   vfBtn.onclick=function(){verifyAppOtp(inp.value)};
+   inp.onkeydown=function(e){if(e.key==="Enter")verifyAppOtp(inp.value)};
+   inp.oninput=function(){if(inp.value.replace(/\D/g,"").length===6&&!otpState.checking)verifyAppOtp(inp.value)};
+   setTimeout(function(){try{inp.focus()}catch(e){}},50);
+  }
+ }
+
+ function enforceWebOtp(){
+  try{
+   var ov=document.getElementById("__webOtpGate");
+   if(!isWebClient()){if(ov)ov.remove();return}
+   // Only gate when someone is signed in (excluding sandbox test mode & branch CCO read-only lookup if any — wait: user asked ALL users including owner!)
+   if(typeof me==="undefined"||!me||!me.u||SBX||(typeof isCco==="function"&&isCco())||me.r==="cco"){
+    if(ov)ov.remove();
+    otpState.user="";otpState.status="idle";
+    return;
+   }
+   var ses=validLocalWebSes(me.u);
+   if(ses){
+    if(ov)ov.remove();
+    pollServerWebSes();
+    return;
+   }
+   // Need OTP! Trigger request once per login attempt
+   if(otpState.user!==me.u||otpState.status==="idle"){
+    otpState.user=me.u;otpState.status="sending";otpState.err="";
+    renderOtpGate();
+    requestAppOtp();
+   }else if(!ov){
+    renderOtpGate();
+   }
+  }catch(e){}
+ }
+
+ setInterval(function(){ensureOwnerBtn();enforceGate();enforceWebOtp()},800);
 }catch(e){}
 })();</script>
 </body>

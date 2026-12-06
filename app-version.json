@@ -1,8 +1,8 @@
 {
-  "versionCode": 6,
-  "versionName": "2.4",
+  "versionCode": 7,
+  "versionName": "2.5",
   "apkUrl": "https://drive.google.com/file/d/1JZx48eDBpgsWrCnfS3r9Oanx9dbrWKj-/view?usp=sharing",
-  "notesAr": "يتوفر تحديث إجباري هام للتطبيق. لا يمكن استخدام التطبيق قبل تحميل وتثبيت النسخة الجديدة.",
-  "notesEn": "A mandatory app update is required. Please download and install the new version to continue.",
+  "notesAr": "يتوفر تحديث إجباري هام للتطبيق (دعم أكواد التحقق OTP لدخول الكمبيوتر وثبات البصمة).",
+  "notesEn": "Mandatory app update: Web OTP verification support & persistent fingerprint sign-in.",
   "force": true
 }
