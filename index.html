@@ -4258,7 +4258,8 @@ window.addEventListener("load",function(){goFS();sync()});
 <script>(function(){
 try{
  var DEFAULT_APK="https://drive.google.com/file/d/1JZx48eDBpgsWrCnfS3r9Oanx9dbrWKj-/view?usp=sharing";
- var ownerBypass=false,cachedStaticCfg=null;
+ var HARD_MIN_VER=7;
+ var cachedStaticCfg={on:true,minVer:HARD_MIN_VER,verName:"2.5",url:DEFAULT_APK,msgAr:"يتوفر تحديث إجباري هام للتطبيق. لا يمكن استخدام التطبيق نهائياً قبل تحميل وتثبيت النسخة الجديدة.",msgEn:"A mandatory app update is required. You cannot use the app until you download and install the latest version."};
  function isAr(){return typeof lang!=="undefined"?lang==="ar":(localStorage.getItem("g-lang")==="ar")}
  function escH(x){return String(x||"").replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
  function normDrive(u){
@@ -4274,7 +4275,11 @@ try{
  function readCfg(){
   var c=null;
   try{if(typeof DB!=="undefined"&&DB&&DB.R&&DB.R.appUpd){c=typeof DB.R.appUpd==="string"?JSON.parse(DB.R.appUpd):DB.R.appUpd}}catch(e){}
-  if(!c&&cachedStaticCfg)c=cachedStaticCfg;
+  if(!c)return cachedStaticCfg;
+  // Never allow an old APK below HARD_MIN_VER to slip through even if DB toggle was off
+  if((Number(cachedStaticCfg.minVer)||HARD_MIN_VER)>(Number(c.minVer)||0)){
+   return Object.assign({},c,{on:true,minVer:Number(cachedStaticCfg.minVer)||HARD_MIN_VER});
+  }
   return c;
  }
  function activeDownloadUrl(){
@@ -4295,37 +4300,43 @@ try{
    var oldLock=document.getElementById("__apkGateLock");
    if(v<0){if(oldLock)oldLock.remove();return}
    var cfg=readCfg();
-   var locked=!!(cfg&&cfg.on&&v<(Number(cfg.minVer)||7)&&!ownerBypass);
-   if(!locked){if(oldLock)oldLock.remove();return}
+   var needVer=Math.max(HARD_MIN_VER,Number(cfg&&cfg.minVer)||HARD_MIN_VER);
+   var locked=(v<HARD_MIN_VER)||!!(cfg&&cfg.on&&v<needVer);
+   var rtEl=document.getElementById("root");
+   if(!locked){
+    if(oldLock)oldLock.remove();
+    if(rtEl&&rtEl.dataset.gateHid){rtEl.style.display="";delete rtEl.dataset.gateHid}
+    return;
+   }
+   // Hard-disable the entire CRM UI underneath so NOTHING can be seen, used, or bypassed (even by Owner!)
+   if(rtEl){rtEl.style.display="none";rtEl.dataset.gateHid="1"}
+   var ovSys=document.getElementById("ov");if(ovSys)ovSys.classList.remove("on");
    var ar=isAr();
    var rawUrl=activeDownloadUrl();
    var dlUrl=normDrive(rawUrl);
-   var msg=(ar?(cfg.msgAr||"يتوفر تحديث إجباري هام للتطبيق. لا يمكن الدخول قبل تحميل وتثبيت التحديث الجديد."):(cfg.msgEn||"A mandatory app update is required. Please download and install the latest version to continue."));
-   var sig=ar+"|"+dlUrl+"|"+msg+"|"+(typeof me!=="undefined"&&me&&me.r==="owner"?1:0);
+   var msg=(ar?((cfg&&cfg.msgAr)||"يتوفر تحديث إجباري هام للتطبيق. لا يمكن الدخول نهائياً قبل تحميل وتثبيت التحديث الجديد."):((cfg&&cfg.msgEn)||"A mandatory app update is required. Please download and install the latest version to continue."));
+   var sig=ar+"|"+dlUrl+"|"+msg;
    if(oldLock&&oldLock.dataset.sig===sig)return;
    if(oldLock)oldLock.remove();
    var d=document.createElement("div");
    d.id="__apkGateLock";d.dataset.sig=sig;
-   d.style.cssText="position:fixed;inset:0;z-index:2147483646;background:linear-gradient(160deg,#7a0a11,#b5121e);color:#fff;display:flex;align-items:center;justify-content:center;padding:20px;direction:"+(ar?"rtl":"ltr")+";font-family:Cairo,Tahoma,sans-serif";
+   d.style.cssText="position:fixed;inset:0;z-index:2147483647;background:linear-gradient(160deg,#7a0a11,#b5121e);color:#fff;display:flex;align-items:center;justify-content:center;padding:20px;direction:"+(ar?"rtl":"ltr")+";font-family:Cairo,Tahoma,sans-serif";
    var card=document.createElement("div");
    card.style.cssText="background:#fff;color:#241417;max-width:420px;width:100%;border-radius:18px;padding:26px 22px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.45)";
-   card.innerHTML='<div style="font-size:48px;line-height:1;margin-bottom:10px">📲</div>'
+   card.innerHTML='<div style="font-size:48px;line-height:1;margin-bottom:10px">🔒📲</div>'
     +'<h2 style="margin:0 0 8px;color:#b5121e;font-size:21px">'+(ar?"تحديث إجباري للتطبيق":"Mandatory App Update")+'</h2>'
     +'<p style="margin:0 0 18px;font-size:15px;line-height:1.65;color:#4a3538">'+escH(msg)+'</p>'
     +'<button type="button" id="__apkDlBtn" style="width:100%;background:#2f8a22;color:#fff;border:0;padding:13px 16px;border-radius:10px;font-size:16px;font-weight:700;cursor:pointer;margin-bottom:10px">'+(ar?"⬇ تحميل وتثبيت التحديث الآن":"⬇ Download & Install Update Now")+'</button>'
-    +'<a href="'+escH(rawUrl)+'" target="_blank" rel="noopener" style="display:block;font-size:13px;color:#7a0a11;text-decoration:underline;padding:6px">'+(ar?"أو اضغط هنا لفتح رابط التحميل خارجياً":"Or tap here to open download link externally")+'</a>'
-    +((typeof me!=="undefined"&&me&&me.r==="owner")?'<button type="button" id="__apkOwnSkip" style="margin-top:12px;background:none;border:0;color:#888;font-size:12px;cursor:pointer;text-decoration:underline">'+(ar?"تخطي مؤقت (للـ Owner فقط)":"Temporary bypass (Owner only)")+'</button>':'');
+    +'<a href="'+escH(rawUrl)+'" target="_blank" rel="noopener" style="display:block;font-size:13px;color:#7a0a11;text-decoration:underline;padding:6px">'+(ar?"أو اضغط هنا لفتح رابط التحميل خارجياً":"Or tap here to open download link externally")+'</a>';
    d.appendChild(card);document.body.appendChild(d);
    document.getElementById("__apkDlBtn").onclick=function(){
     try{
      if(typeof window.AndroidBridge!=="undefined"&&typeof AndroidBridge.installUpdateUrl==="function"){
-      AndroidBridge.installUpdateUrl(rawUrl,String(cfg.verName||""));return;
+      AndroidBridge.installUpdateUrl(rawUrl,String((cfg&&cfg.verName)||"2.5"));return;
      }
     }catch(e){}
     location.href=dlUrl;
    };
-   var sk=document.getElementById("__apkOwnSkip");
-   if(sk)sk.onclick=function(){ownerBypass=true;d.remove()};
   }catch(e){}
  }
 
@@ -4621,7 +4632,7 @@ try{
   }catch(e){}
  }
 
- setInterval(function(){ensureOwnerBtn();enforceGate();enforceWebOtp()},800);
+ enforceGate();setInterval(function(){ensureOwnerBtn();enforceGate();enforceWebOtp()},500);
 }catch(e){}
 })();</script>
 </body>
