@@ -1541,6 +1541,7 @@ function syncPush(){if(SBX||!DB.url||DB.first)return;
  SP.forEach(p=>{const cur=sstr(p);if(cur===DB.last[p]||DB.fl[p])return;DB.fl[p]=1;DB.wt[p]=Date.now();
   fetch(DB.url+"/d/"+skey(p)+".json",{method:"PUT",body:JSON.stringify(cur)}).then(r=>{if(!r.ok)throw r.status;DB.last[p]=cur;DB.fl[p]=0;setSt("ok");if(sstr(p)!==cur)syncPush()}).catch(()=>{DB.fl[p]=0;setSt("err")})})}
 function applyRemote(){if(SBX||!DB.url)return;
+ try{if(typeof window.__onRemoteDbUpdate==="function")window.__onRemoteDbUpdate()}catch(e){}
  if(ov.classList.contains("on")){DB.pend=true;return}
  const R=DB.R;let ch=false;
  if(DB.first){const has=SP.some(p=>R[skey(p)]!=null),mine=hasData();
@@ -2468,6 +2469,7 @@ function swUser(){
    if(await isSusp(ro.u)){fail(mgT("⛔ هذا الحساب موقوف حالياً","⛔ This account is currently suspended"));return}reU();const x=U.find(a=>a.u==ro.u);if(!x||x.off)throw 0;
    const bl=banLeft(x.u);if(bl>0){fail(mgT("المستخدم ده اتعمله خروج إجباري، استنى دقيقة","This user was force-logged out, wait a minute"));return}
    if(me&&x.u==me.u){Object.assign(AUTH,bak);close();return}
+   try{if(typeof window.__signalMobileLogout==="function"&&me)window.__signalMobileLogout(me.u)}catch(e){}
    presOff();alog("out","");save();
    (S.nu||[]).forEach(e=>delete e.p);Object.values(S.uo||{}).forEach(e=>delete e.p);(S.ue||[]).forEach(q=>q.ch&&delete q.ch.p);
    close();
@@ -2644,7 +2646,7 @@ function showUpdateSplash(){
   document.body.appendChild(p);
  }catch(e){}
 }
-try{const MGV=window.__MGV="v77";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v78";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -4447,14 +4449,62 @@ try{
   if(Date.now()>s.exp){clearWebSes();return null}
   return s;
  }
- function forceSignOutWeb(){
+ function getMobileLogoutTs(u){
+  var t=0;
+  try{
+   if(typeof DB!=="undefined"&&DB&&DB.R){
+    if(DB.R.mlogout&&DB.R.mlogout[u]!=null)t=Math.max(t,Number(DB.R.mlogout[u])||0);
+    if(DB.R["mlogout/"+u]!=null)t=Math.max(t,Number(DB.R["mlogout/"+u])||0);
+   }
+  }catch(e){}
+  return t;
+ }
+ function signalMobileLogout(u){
+  try{
+   if(isWebClient()||!u||(typeof SBX!=="undefined"&&SBX)||typeof DB==="undefined"||!DB||!DB.url)return;
+   var url=DB.url+"/d/mlogout/"+encodeURIComponent(u)+".json";
+   var tok=(typeof AUTH!=="undefined"&&AUTH&&AUTH.t)?AUTH.t:"";
+   var body=JSON.stringify({".sv":"timestamp"});
+   if(tok&&typeof _fetch==="function"){
+    _fetch(url+"?auth="+encodeURIComponent(tok),{method:"PUT",headers:{"Content-Type":"application/json"},body:body,keepalive:true,priority:"high"}).catch(function(){});
+   }else{
+    fetch(url,{method:"PUT",headers:{"Content-Type":"application/json"},body:body,keepalive:true,priority:"high"}).catch(function(){});
+   }
+  }catch(e){}
+ }
+ window.__signalMobileLogout=signalMobileLogout;
+
+ function forceSignOutWeb(reason){
   clearWebSes();
   otpState={user:"",status:"idle",sending:false,checking:false,err:"",lastSrvCheck:0,lastAutoSend:0};
   var ov=document.getElementById("__webOtpGate");if(ov)ov.remove();
   try{if(typeof presOff==="function")presOff()}catch(e){}
   try{me=null;sessionStorage.removeItem("g-me");localStorage.removeItem("g-me")}catch(e){}
   try{if(typeof close==="function")close();if(typeof pnClear==="function")pnClear();if(typeof render==="function")render()}catch(e){}
+  if(reason==="mobile_logout"){
+   try{var erEl=document.getElementById("er");if(erEl)erEl.textContent=isAr()?"تم تسجيل الخروج من تطبيق الموبايل":"Signed out from mobile app"}catch(e){}
+  }
  }
+
+ function checkMobileLogoutInstant(){
+  try{
+   if(!isWebClient()||typeof me==="undefined"||!me||!me.u||(typeof SBX!=="undefined"&&SBX)||(typeof isCco==="function"&&isCco())||me.r==="cco")return;
+   if(typeof DB==="undefined"||!DB||DB.first)return;
+   var ts=getMobileLogoutTs(me.u);
+   if(!ts)return;
+   var s=validLocalWebSes(me.u);
+   if(!s)return;
+   if(s.lts==null){
+    s.lts=ts;
+    try{localStorage.setItem(WEB_KEY,JSON.stringify(s))}catch(e){}
+    return;
+   }
+   if(ts>Number(s.lts)){
+    forceSignOutWeb("mobile_logout");
+   }
+  }catch(e){}
+ }
+ window.__onRemoteDbUpdate=checkMobileLogoutInstant;
 
  function startOsLockDetector(fromGesture){
   if(idleWatcherStarted||!("IdleDetector"in window))return;
@@ -4494,6 +4544,15 @@ try{
   document.addEventListener("click",function(e){
    var b=e.target&&e.target.closest?e.target.closest("#lo,#sgo"):null;
    if(b)clearWebSes();
+  },true);
+  document.addEventListener("visibilitychange",function(){
+   if(document.visibilityState==="visible"){checkMobileLogoutInstant();pollServerWebSes(true)}
+  });
+  window.addEventListener("focus",function(){checkMobileLogoutInstant();pollServerWebSes(true)});
+ }else{
+  document.addEventListener("click",function(e){
+   var b=e.target&&e.target.closest?e.target.closest("#lo"):null;
+   if(b&&typeof me!=="undefined"&&me&&me.u)signalMobileLogout(me.u);
   },true);
  }
 
@@ -4537,7 +4596,7 @@ try{
    otpState.checking=false;
    if(res.ok&&res.data&&res.data.ok&&res.data.sid){
     var exp=res.data.exp||(Date.now()+SHIFT_MS);
-    localStorage.setItem(WEB_KEY,JSON.stringify({u:me.u,sid:res.data.sid,exp:exp}));
+    localStorage.setItem(WEB_KEY,JSON.stringify({u:me.u,sid:res.data.sid,exp:exp,lts:getMobileLogoutTs(me.u)}));
     otpState.status="verified";otpState.lastSrvCheck=Date.now();
     var ov=document.getElementById("__webOtpGate");if(ov)ov.remove();
     return;
@@ -4549,19 +4608,19 @@ try{
   renderOtpGate();
  }
 
- // Check every 60s ONLY for explicit server revocation (phone_logout or 8h expiry). Ignore transient 401/network blips!
- async function pollServerWebSes(){
+ // Check every 10s as fallback for explicit server revocation (instant logout happens via Firebase SSE mlogout). Ignore transient 401/network blips!
+ async function pollServerWebSes(force){
   if(!isWebClient()||typeof me==="undefined"||!me||!me.u||SBX||(typeof isCco==="function"&&isCco())||me.r==="cco")return;
   var s=validLocalWebSes(me.u);
   if(!s)return;
   // Keep CRM's 30-min web session alive while 8h OTP shift is valid so employee isn't logged out mid-shift while working in Excel/other tabs
   try{if(typeof lastAct!=="undefined")lastAct=Date.now();if(typeof sesSave==="function")sesSave()}catch(e){}
-  if(Date.now()-otpState.lastSrvCheck<60000)return;
+  if(!force&&Date.now()-otpState.lastSrvCheck<10000)return;
   otpState.lastSrvCheck=Date.now();
   try{
    var res=await callOtpWorker({action:"otp_check",sid:s.sid});
    if(res.ok&&res.data&&res.data.valid===false){
-    clearWebSes();otpState.user="";otpState.status="idle";enforceWebOtp();
+    forceSignOutWeb("mobile_logout");
    }
   }catch(e){}
  }
@@ -4890,6 +4949,7 @@ try{
    var resg=(typeof isResigned==="function"&&isResigned(me.u));
    if(!ux||ux.off||uoOff||resg){
     var ar=isAr();
+    try{signalMobileLogout(me.u)}catch(e){}
     try{if(typeof window.AndroidBridge!=="undefined"&&typeof AndroidBridge.onManualLogout==="function"){
      var _lt=(typeof AUTH!=="undefined"&&AUTH&&AUTH.t)?AUTH.t:"";
      AndroidBridge.onManualLogout(String(_lt));
@@ -4906,7 +4966,7 @@ try{
  }
 
  enforceGate();
- setInterval(function(){enforceSuspendedCheck();ensureOwnerBtn();enforceGate();enforceWebOtp()},500);
+ setInterval(function(){checkMobileLogoutInstant();enforceSuspendedCheck();ensureOwnerBtn();enforceGate();enforceWebOtp()},500);
 }catch(e){}
 })();</script>
 <style id="app3d">
