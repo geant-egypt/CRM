@@ -295,7 +295,7 @@ header{position:sticky!important;top:env(safe-area-inset-top,0px)!important;z-in
 @media(prefers-reduced-motion:reduce){.ov,.md{transition:none!important}.pnc,.pnc.out{animation:none!important}}
 .pg-snap{position:fixed;overflow:hidden;pointer-events:none;background:#fff;transform-origin:50% 45%;will-change:transform,opacity}
 .pg-snap .pg-dim{position:absolute;inset:0;background:rgba(20,10,12,.22);pointer-events:none}
-.pg-win{position:fixed;overflow:hidden;pointer-events:none;background:#fff;transform-origin:0 0;will-change:transform,clip-path}
+.pg-win{position:fixed;overflow:hidden;pointer-events:none;background:var(--bg,#1a1012);transform-origin:0 0;will-change:transform}
 .pg-win .pg-inn{position:absolute;left:0;top:0;will-change:opacity}
 .pg-win .pg-card{position:absolute;left:0;top:0;margin:0!important;transform-origin:0 0;pointer-events:none;will-change:opacity}
 #app.pg-back{transform-origin:50% 38vh;will-change:transform,opacity}
@@ -355,9 +355,9 @@ body.wide .shell .cols{grid-template-columns:repeat(auto-fit,minmax(360px,1fr))}
 .nvt[aria-expanded=true] .nvb i:nth-child(3){top:6.75px;transform:rotate(-45deg)}
 .shell{--gap:14px;overflow-x:clip}
 body.wide .shell{--gap:8px}
-.shell .nv{--nvw:176px;transition:margin-left .5s cubic-bezier(.32,.72,0,1),opacity .35s ease}
+.shell .nv{--nvw:176px;will-change:transform,opacity;transition:transform .46s cubic-bezier(.32,.72,0,1),opacity .32s ease}
 .shell .nv.nv2{--nvw:clamp(260px,20vw,380px)}
-.shell.nvc .nv{margin-left:calc(-1*(var(--nvw) + var(--gap)));opacity:0;visibility:hidden;pointer-events:none;transition:margin-left .5s cubic-bezier(.32,.72,0,1),opacity .3s ease,visibility 0s linear .5s}
+.shell.nvc .nv{position:fixed;left:8px;width:var(--nvw);transform:translate3d(calc(-1*(var(--nvw) + 24px)),0,0);opacity:0;visibility:hidden;pointer-events:none;transition:transform .46s cubic-bezier(.32,.72,0,1),opacity .28s ease,visibility 0s linear .46s}
 }
 
 
@@ -557,7 +557,20 @@ let lang="en",me=null,view="home",q="",fs="",fa="",fc="";
 let navPinned=false,navOpen=false,navAnim=false,navUser=null,navQ="";
 function navLoad(){if(!me||innerWidth<=640){navPinned=navOpen=navAnim=false;return}navUser=me.u;try{navPinned=localStorage.getItem("g-navpin-"+me.u)=="1"}catch(e){navPinned=false}navOpen=navPinned;navAnim=false}
 function navSetPin(v){navPinned=v;if(me)try{localStorage.setItem("g-navpin-"+me.u,v?"1":"0")}catch(e){}}
-function navApply(){const sh=document.querySelector(".shell"),bt=document.getElementById("nvt");if(sh)sh.classList.toggle("nvc",!navOpen);if(bt){bt.setAttribute("aria-expanded",String(navOpen));bt.classList.toggle("pin",navPinned)}}
+function navApply(){
+ const sh=document.querySelector(".shell"),bt=document.getElementById("nvt"),mn=document.getElementById("app"),nv=document.getElementById("snav");
+ const x0=(mn&&innerWidth>640)?mn.getBoundingClientRect().left:0;
+ const wasClosed=!!(sh&&sh.classList.contains("nvc"));
+ if(sh)sh.classList.toggle("nvc",!navOpen);
+ if(bt){bt.setAttribute("aria-expanded",String(navOpen));bt.classList.toggle("pin",navPinned)}
+ if(mn&&innerWidth>640&&mn.animate){
+  const dx=x0-mn.getBoundingClientRect().left;
+  if(Math.abs(dx)>2)mn.animate([{transform:`translate3d(${dx}px,0,0)`},{transform:"translate3d(0,0,0)"}],{duration:440,easing:"cubic-bezier(.32,.72,0,1)"});
+ }
+ if(nv&&navOpen&&wasClosed&&innerWidth>640&&nv.animate){
+  nv.animate([{transform:"translate3d(-105%,0,0)",opacity:0},{transform:"translate3d(0,0,0)",opacity:1}],{duration:440,easing:"cubic-bezier(.32,.72,0,1)"});
+ }
+}
 function navToggle(){if(navPinned){navSetPin(false);navOpen=false}else navOpen=!navOpen;navApply()}
 function navDbl(){navSetPin(true);navOpen=true;navApply()}
 try{lang=localStorage.getItem("g-lang")||"en"}catch(e){}
@@ -2360,18 +2373,19 @@ render=function(){
   const radPx=tgt?(parseFloat(getComputedStyle(tgt).borderTopLeftRadius)||18):18;
   if(!tr){tgt=null;tr=innerWidth<=640?{left:innerWidth/2-55,top:innerHeight-95,width:110,height:54}:{left:18,top:hh+18,width:120,height:48}}
   const sr=snap.rect,g=_pgGeom(sr,tr,radPx);
+  const sx=Math.max(0.05,tr.width/Math.max(1,sr.width)),sy=Math.max(0.05,tr.height/Math.max(1,sr.height));
   const win=document.createElement("div");win.id="pg-win";win.className="pg-win";
-  win.style.cssText=`left:${sr.left}px;top:${sr.top}px;width:${sr.width}px;height:${sr.height}px;z-index:11`;
+  win.style.cssText=`left:${sr.left}px;top:${sr.top}px;width:${sr.width}px;height:${sr.height}px;border-radius:18px;z-index:11`;
   const pgEl=snap.inn;win.appendChild(pgEl);
   let cEl=null;
-  if(tgt){cEl=_pgCloneCard(tgt,tr,g.invS);cEl.style.opacity="0";win.appendChild(cEl);_pgHide(tgt)}
+  if(tgt){cEl=_pgCloneCard(tgt,tr,1);cEl.style.transform=`scale(${1/sx},${1/sy})`;cEl.style.opacity="0";win.appendChild(cEl);_pgHide(tgt)}
   document.body.appendChild(win);
   a.classList.add("pg-back");
   const dur=480,ease="cubic-bezier(.24,.9,.24,1)";
   const a1=a.animate([{transform:"scale(.95)",opacity:.68},{transform:"scale(1)",opacity:1}],{duration:dur,easing:ease});
   const a2=win.animate([
-   {transform:"translate3d(0,0,0) scale(1)",clipPath:"inset(0px 0px 0px 0px round 0px)"},
-   {transform:`translate3d(${g.dx}px,${g.dy}px,0) scale(${g.s})`,clipPath:`inset(0px ${g.ir}px ${g.ib}px 0px round ${g.rad}px)`}
+   {transform:"translate3d(0,0,0) scale(1,1)"},
+   {transform:`translate3d(${g.dx}px,${g.dy}px,0) scale(${sx},${sy})`}
   ],{duration:dur,easing:ease,fill:"forwards"});
   const a3=pgEl.animate([{opacity:1},{opacity:1,offset:.25},{opacity:0,offset:.82},{opacity:0}],{duration:dur,easing:"ease-out",fill:"forwards"});
   _pgAs=[a1,a2,a3];
@@ -2394,14 +2408,15 @@ render=function(){
   const wr={left:finLeft,top,width:finW,height:visH};
   if(!fr)fr={left:wr.left+wr.width*.32,top:wr.top+110,width:wr.width*.36,height:110};
   const g=_pgGeom(wr,fr,radPx);
+  const sx=Math.max(0.05,fr.width/Math.max(1,wr.width)),sy=Math.max(0.05,fr.height/Math.max(1,wr.height));
   const dim=document.createElement("div");dim.className="pg-dim";snap.wrap.appendChild(dim);
   snap.wrap.style.zIndex="8";document.body.appendChild(snap.wrap);
   const win=document.createElement("div");win.id="pg-win";win.className="pg-win";
-  win.style.cssText=`left:${wr.left}px;top:${wr.top}px;width:${wr.width}px;height:${wr.height}px;z-index:11`;
+  win.style.cssText=`left:${wr.left}px;top:${wr.top}px;width:${wr.width}px;height:${wr.height}px;border-radius:18px;z-index:11`;
   const pgEl=_pgClonePage(a,wr.width,rr0.top-top);win.appendChild(pgEl);
   let cEl=null;
-  if(srcO&&srcO.clone){cEl=srcO.clone;cEl.style.transform=`scale(${g.invS})`;win.appendChild(cEl)}
-  else if(isNav&&navBtn){cEl=_pgCloneCard(navBtn,fr,g.invS);win.appendChild(cEl)}
+  if(srcO&&srcO.clone){cEl=srcO.clone;cEl.style.transform=`scale(${1/sx},${1/sy})`;win.appendChild(cEl)}
+  else if(isNav&&navBtn){cEl=_pgCloneCard(navBtn,fr,1);cEl.style.transform=`scale(${1/sx},${1/sy})`;win.appendChild(cEl)}
   _pgHide(a);
   if(navBtn)_pgHide(navBtn);
   document.body.appendChild(win);
@@ -2409,8 +2424,8 @@ render=function(){
   const a1=snap.wrap.animate([{transform:"scale(1)",opacity:1},{transform:"scale(.95)",opacity:.75}],{duration:dur,easing:ease,fill:"forwards"});
   const a2=dim.animate([{opacity:0},{opacity:1}],{duration:Math.round(dur*.6),easing:"ease-out",fill:"forwards"});
   const a3=win.animate([
-   {transform:`translate3d(${g.dx}px,${g.dy}px,0) scale(${g.s})`,clipPath:`inset(0px ${g.ir}px ${g.ib}px 0px round ${g.rad}px)`},
-   {transform:"translate3d(0,0,0) scale(1)",clipPath:"inset(0px 0px 0px 0px round 0px)"}
+   {transform:`translate3d(${g.dx}px,${g.dy}px,0) scale(${sx},${sy})`},
+   {transform:"translate3d(0,0,0) scale(1,1)"}
   ],{duration:dur,easing:ease,fill:"forwards"});
   const a4=pgEl.animate([{opacity:0},{opacity:1,offset:.46},{opacity:1}],{duration:dur,easing:"ease-out",fill:"forwards"});
   _pgAs=[a1,a2,a3,a4];
