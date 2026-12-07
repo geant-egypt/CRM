@@ -4471,7 +4471,7 @@ try{
   if(Date.now()>s.exp){clearWebSes();return null}
   return s;
  }
- var mloCache={},mloEs=null,mloEsUser="",mloEsTok="",webLoginStartTs=Date.now();
+ var mloCache={},mloBase={},mloBaseReady={},mloEs=null,mloEsUser="",mloEsTok="",lastMobRegUser="";
  function getMobileLogoutTs(u){
   var t=Number(mloCache[u]||0);
   try{
@@ -4485,6 +4485,7 @@ try{
  function signalMobileLogout(u,oldAuth){
   try{
    if(isWebClient()||!u||(typeof SBX!=="undefined"&&SBX))return Promise.resolve();
+   lastMobRegUser="";
    var base=(typeof DB!=="undefined"&&DB&&DB.url)?DB.url:((typeof DBU!=="undefined"&&DBU)?DBU:"");
    if(!base)return Promise.resolve();
    var url=base+"/d/mlogout/"+encodeURIComponent(u)+".json";
@@ -4504,8 +4505,26 @@ try{
  }
  window.__signalMobileLogout=signalMobileLogout;
 
+ // On Mobile App: the exact millisecond me.u is signed in, register FCM token immediately (0ms delay instead of waiting 4s for APK timer!) AND clear stale /d/mlogout/<me.u>
+ function syncMobileLoginInstant(){
+  try{
+   if(isWebClient())return;
+   if(typeof me==="undefined"||!me||!me.u||(typeof SBX!=="undefined"&&SBX)){lastMobRegUser="";return}
+   var tok=(typeof AUTH!=="undefined"&&AUTH&&AUTH.t)?AUTH.t:"";
+   if(!tok)return;
+   if(lastMobRegUser===me.u)return;
+   lastMobRegUser=me.u;
+   try{if(typeof AndroidBridge.setUser==="function")AndroidBridge.setUser(String(me.u),String(tok))}catch(e){}
+   var base=(typeof DB!=="undefined"&&DB&&DB.url)?DB.url:((typeof DBU!=="undefined"&&DBU)?DBU:"");
+   if(base){
+    _fetch(base+"/d/mlogout/"+encodeURIComponent(me.u)+".json?auth="+encodeURIComponent(tok),{method:"DELETE"}).catch(function(){});
+   }
+  }catch(e){}
+ }
+
  function closeMloStream(){
   if(mloEs){try{mloEs.close()}catch(e){}mloEs=null}
+  if(mloEsUser){delete mloBaseReady[mloEsUser];delete mloBase[mloEsUser]}
   mloEsUser="";mloEsTok="";
  }
 
@@ -4531,64 +4550,68 @@ try{
    var base=(typeof DB!=="undefined"&&DB&&DB.url)?DB.url:((typeof DBU!=="undefined"&&DBU)?DBU:"");
    var tok=(typeof AUTH!=="undefined"&&AUTH&&AUTH.t)?AUTH.t:"";
    if(!base||!tok)return;
-   if(mloEs&&mloEsUser===me.u&&mloEsTok===tok&&mloEs.readyState!==2)return;
-   closeMloStream();
+   if(mloEs&&mloEsUser===me.u){
+    if(mloEsTok===tok&&mloEs.readyState!==2)return;
+    // Token refreshed for SAME user: keep baseline!
+    var keepB=mloBase[me.u],keepR=mloBaseReady[me.u];
+    if(mloEs){try{mloEs.close()}catch(e){}mloEs=null}
+    mloBase[me.u]=keepB;mloBaseReady[me.u]=keepR;
+   }else{
+    closeMloStream();
+   }
    var u=me.u;
-   mloEsUser=u;mloEsTok=tok;webLoginStartTs=Date.now();
+   mloEsUser=u;mloEsTok=tok;
    var streamUrl=base+"/d/mlogout/"+encodeURIComponent(u)+".json";
    var es=mloEs=new EventSource(streamUrl);
-   var firstEvent=true;
    var onVal=function(raw){
     try{
      var m=JSON.parse(raw);
      var val=(m&&m.data!=null)?Number(m.data):0;
-     if(!val)return;
-     var prev=Number(mloCache[u]||0);
-     mloCache[u]=Math.max(prev,val);
-     if(firstEvent){
-      firstEvent=false;
-      var s0=validLocalWebSes(u);
-      if(s0&&!s0.lts){
-       if(s0.at&&val>Number(s0.at)+1000){forceSignOutWeb("mobile_logout");return}
-       s0.lts=val;try{localStorage.setItem(WEB_KEY,JSON.stringify(s0))}catch(e){}
-       return;
+     mloCache[u]=val;
+     if(!mloBaseReady[u]){
+      // First snapshot upon Web login: record baseline (server timestamp at/before login), NEVER kick on past logouts!
+      var sExisting=validLocalWebSes(u);
+      if(sExisting&&sExisting.lts!=null){
+       mloBase[u]=Number(sExisting.lts)||0;
+       mloBaseReady[u]=true;
+       if(val>mloBase[u]){forceSignOutWeb("mobile_logout");return}
+      }else{
+       mloBase[u]=val;
+       mloBaseReady[u]=true;
+       if(sExisting){
+        sExisting.lts=val;
+        try{localStorage.setItem(WEB_KEY,JSON.stringify(sExisting))}catch(e){}
+       }
       }
+      return;
      }
-     checkMobileLogoutInstant();
+     if(val>Number(mloBase[u]||0)){
+      forceSignOutWeb("mobile_logout");
+     }
     }catch(err){}
    };
    es.addEventListener("put",function(ev){onVal(ev.data)});
    es.addEventListener("patch",function(ev){onVal(ev.data)});
-   es.onerror=function(){if(es.readyState===2&&mloEs===es){closeMloStream()}};
+   es.onerror=function(){
+    if(es.readyState===2&&mloEs===es){
+     var kb=mloBase[u],kr=mloBaseReady[u];
+     if(mloEs){try{mloEs.close()}catch(e){}mloEs=null}
+     mloBase[u]=kb;mloBaseReady[u]=kr;mloEsTok="";
+    }
+   };
   }catch(e){}
  }
 
  function checkMobileLogoutInstant(){
   try{
+   syncMobileLoginInstant();
    if(!isWebClient()||typeof me==="undefined"||!me||!me.u||(typeof SBX!=="undefined"&&SBX)||(typeof isCco==="function"&&isCco())||me.r==="cco")return;
    ensureMloStream();
-   var ts=getMobileLogoutTs(me.u);
-   if(!ts)return;
-   var s=validLocalWebSes(me.u);
-   if(s){
-    if(!s.lts){
-     if(s.at&&ts>Number(s.at)+1000){
-      forceSignOutWeb("mobile_logout");
-      return;
-     }
-     s.lts=ts;
-     try{localStorage.setItem(WEB_KEY,JSON.stringify(s))}catch(e){}
-     return;
-    }
-    if(ts>Number(s.lts)){
-     forceSignOutWeb("mobile_logout");
-     return;
-    }
-   }else{
-    if(ts>webLoginStartTs+1000){
-     forceSignOutWeb("mobile_logout");
-     return;
-    }
+   var u=me.u;
+   if(!mloBaseReady[u])return;
+   var ts=getMobileLogoutTs(u);
+   if(ts>Number(mloBase[u]||0)){
+    forceSignOutWeb("mobile_logout");
    }
   }catch(e){}
  }
@@ -4669,6 +4692,10 @@ try{
   otpState.sending=true;otpState.err="";renderOtpGate();
   try{
    var res=await callOtpWorker({action:"otp_request",ttlSec:300,ttlMs:300000});
+   if(res.data&&res.data.error==="NO_APP"){
+    await new Promise(function(r){setTimeout(r,950)});
+    res=await callOtpWorker({action:"otp_request",ttlSec:300,ttlMs:300000});
+   }
    otpState.sending=false;
    if(res.ok&&res.data&&res.data.ok)otpState.status="sent";
    else if(res.data&&res.data.error==="NO_APP")otpState.status="no_app";
@@ -4690,7 +4717,7 @@ try{
    var res=await callOtpWorker({action:"otp_verify",code:code});
    otpState.checking=false;
    if(res.ok&&res.data&&res.data.ok&&res.data.sid){
-    var sesObj={u:me.u,sid:res.data.sid,exp:Date.now()+SHIFT_MS,lts:getMobileLogoutTs(me.u)||null,at:Date.now()};
+    var curBase=Math.max(Number(mloBase[me.u]||0),getMobileLogoutTs(me.u)||0);mloBase[me.u]=curBase;mloBaseReady[me.u]=true;var sesObj={u:me.u,sid:res.data.sid,exp:Date.now()+SHIFT_MS,lts:curBase,at:Date.now()};
     otpState.memSes=sesObj;
     try{localStorage.setItem(WEB_KEY,JSON.stringify(sesObj))}catch(e){}
     otpState.status="verified";otpState.lastSrvCheck=Date.now();
