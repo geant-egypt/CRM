@@ -1,8 +1,8 @@
 {
-  "versionCode": 7,
-  "versionName": "2.5",
+  "versionCode": 8,
+  "versionName": "2.6",
   "apkUrl": "https://geant-egypt.github.io/CRM/Geant_CS.apk",
-  "notesAr": "يتوفر تحديث إجباري هام للتطبيق (دعم أكواد التحقق OTP لدخول الكمبيوتر وثبات البصمة).",
-  "notesEn": "Mandatory app update: Web OTP verification support & persistent fingerprint sign-in.",
-  "force": true
+  "notesAr": "تحديث التطبيق v2.6: فتح المعرض والملفات مباشرة (البطاقة الضريبية والتقارير الطبية) + صلاحية كود التحقق 5 دقائق.",
+  "notesEn": "App Update v2.6: Direct Gallery & File Picker support (Tax Card & Medical Reports) + 5-min OTP validity.",
+  "force": false
 }

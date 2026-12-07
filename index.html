@@ -1889,6 +1889,27 @@ function taxResize(file){return new Promise((res,rej)=>{const img=new Image(),u=
   const cv=document.createElement("canvas");cv.width=w;cv.height=h;cv.getContext("2d").drawImage(img,0,0,w,h);
   res(cv.toDataURL("image/jpeg",0.7).split(",")[1])};
  img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error("img"))};img.src=u})}
+
+window.__nativePickCbs={};
+window.__onNativeFilePicked=function(cbId,obj){
+ var cb=window.__nativePickCbs[cbId];
+ delete window.__nativePickCbs[cbId];
+ if(!cb||!obj||!obj.b64)return;
+ try{
+  var bin=atob(obj.b64),len=bin.length,u8=new Uint8Array(len);
+  for(var i=0;i<len;i++)u8[i]=bin.charCodeAt(i);
+  var f=new File([u8],obj.name||"file",{type:obj.type||"application/octet-stream"});
+  cb(f);
+ }catch(e){}
+};
+function hasNativePicker(){
+ return typeof window.AndroidBridge!=="undefined"&&typeof AndroidBridge.pickFile==="function";
+}
+function runNativePicker(accept,onFile){
+ var id="np_"+Date.now()+"_"+Math.random().toString(36).slice(2,6);
+ window.__nativePickCbs[id]=onFile;
+ AndroidBridge.pickFile(String(accept||"*/*"),id);
+}
 function taxScan(onDone){
  if(!TAX_OCR_URL){msg(mgT("اربط رابط الـ Cloudflare Worker في متغير TAX_OCR_URL الأول.","Set TAX_OCR_URL in index.html first."),mgT("تصوير البطاقة الضريبية","Scan Tax Card"));return}
  let txStream=null;
@@ -1933,11 +1954,12 @@ function taxScan(onDone){
   </div>
   <div class="row" style="margin:10px 0 0;gap:8px">
    <button class="btn gr" type="button" id="tx_snap" style="flex:2">📸 ${mgT("التقاط وقراءة البطاقة","Capture & Scan")}</button>
-   <label class="btn w" id="tx_gal_lbl" style="flex:1;position:relative;overflow:hidden;cursor:pointer;margin:0">🖼️ ${mgT("من المعرض","Gallery")}<input id="tx_gal_inp" type="file" accept="image/*" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer"></label>
+   ${hasNativePicker()?`<button class="btn w" type="button" id="tx_gal_nat" style="flex:1">🖼️ ${mgT("من المعرض","Gallery")}</button>`:`<label class="btn w" id="tx_gal_lbl" style="flex:1;position:relative;overflow:hidden;cursor:pointer;margin:0">🖼️ ${mgT("من المعرض","Gallery")}<input id="tx_gal_inp" type="file" accept="image/*" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer"></label>`}
    <button class="btn g" type="button" id="tx_x">${L("cancel")}</button>
   </div>`);
  $("tx_x").onclick=()=>{stopTxCam();close()};
- $("tx_gal_inp").onchange=()=>{const f=$("tx_gal_inp").files&&$("tx_gal_inp").files[0];$("tx_gal_inp").value="";handleGalleryFile(f)};
+ if($("tx_gal_nat"))$("tx_gal_nat").onclick=()=>runNativePicker("image/*",handleGalleryFile);
+ if($("tx_gal_inp"))$("tx_gal_inp").onchange=()=>{const f=$("tx_gal_inp").files&&$("tx_gal_inp").files[0];$("tx_gal_inp").value="";handleGalleryFile(f)};
  $("tx_snap").onclick=()=>{
   const v=$("tx_vid");
   if(!v||!v.videoWidth){pickFromFiles();return}
@@ -3836,7 +3858,7 @@ function attModalOpen(dk,isEdit,uObj,r){
    <small style="color:var(--mut);display:block;margin-bottom:6px">🏥 ${mgT("التقرير الطبي (صورة أو PDF) *","Medical Report (Image or PDF) *")}</small>
    <div class="row" style="margin:0 0 6px;gap:6px">
     <button class="btn gr s" type="button" id="am_cam_btn">📷 ${mgT("تصوير بالكاميرا","Take Photo")}</button>
-    <label class="btn g s" id="am_file_btn" style="position:relative;overflow:hidden;cursor:pointer;margin:0">📎 ${mgT("اختيار ملف / صورة","Choose File / Image")}<input id="am_med" type="file" accept="image/*,application/pdf,.pdf" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer"></label>
+    ${hasNativePicker()?`<button class="btn g s" type="button" id="am_file_nat">📎 ${mgT("اختيار ملف / صورة","Choose File / Image")}</button>`:`<label class="btn g s" id="am_file_btn" style="position:relative;overflow:hidden;cursor:pointer;margin:0">📎 ${mgT("اختيار ملف / صورة","Choose File / Image")}<input id="am_med" type="file" accept="image/*,application/pdf,.pdf" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer"></label>`}
    </div>
    <input id="am_cam" type="file" accept="image/*" style="position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0">
    <div id="am_cam_box" style="display:none;margin:8px 0;text-align:center">
@@ -3883,7 +3905,8 @@ function attModalOpen(dk,isEdit,uObj,r){
   try{medObj=await attResizeImg(f);medObj.d=Date.now();$("am_med_st").textContent="✓ "+medObj.name;showMedPv()}
   catch(e){medObj=null;$("am_med_st").textContent="";showMedPv();$("am_err").textContent=e.message=="PDF_BIG"?mgT("ملف الـ PDF أكبر من 650 كيلوبايت، ارفعه كصورة أو صغّره.","PDF exceeds 650 KB. Upload as image or compress it."):mgT("تعذر قراءة الملف","Could not read file")}
  };
- $("am_med").onchange=()=>{handleMedFile($("am_med").files&&$("am_med").files[0]);$("am_med").value=""};
+ if($("am_file_nat"))$("am_file_nat").onclick=()=>runNativePicker("image/*,application/pdf",handleMedFile);
+ if($("am_med"))$("am_med").onchange=()=>{handleMedFile($("am_med").files&&$("am_med").files[0]);$("am_med").value=""};
  $("am_cam").onchange=()=>{handleMedFile($("am_cam").files&&$("am_cam").files[0]);$("am_cam").value=""};
  $("am_cam_btn").onclick=async()=>{
   $("am_err").textContent="";
