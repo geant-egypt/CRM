@@ -2253,11 +2253,28 @@ function _pgFrost(el,cls,ms){
  const t=setTimeout(()=>{if(el)el.classList.remove(cls)},ms);
  _pgTs.push(t)}
 function _pgClonePage(a,w,topOffset){
- const inn=a.cloneNode(true);inn.removeAttribute("id");inn.className="pg-inn";
- inn.querySelectorAll("[id]").forEach(n=>n.removeAttribute("id"));
+ const vh=innerHeight||800;
+ const inn=a.cloneNode(false);inn.removeAttribute("id");inn.className="pg-inn";
  inn.setAttribute("dir",a.getAttribute("dir")||document.documentElement.dir||"ltr");
+ const kids=a.children;
+ for(let i=0;i<kids.length;i++){
+  const k=kids[i],kr=k.getBoundingClientRect();
+  if(kr.bottom<-120)continue;
+  if(kr.top>vh+140)break;
+  const kc=k.cloneNode(true);
+  // Trim deep offscreen rows inside a tall card (e.g. 500 ticket/log rows below the fold) so only visible rows are cloned for the 0.5s transition
+  if(kr.height>vh*1.35){
+   const rows=kc.children,origRows=k.children;
+   for(let j=rows.length-1;j>=0;j--){
+    const or=origRows[j];
+    if(or){const rr=or.getBoundingClientRect();if(rr.top>vh+140||rr.bottom<-120)rows[j].remove()}
+   }
+  }
+  inn.appendChild(kc);
+ }
+ inn.querySelectorAll("[id]").forEach(n=>n.removeAttribute("id"));
  const cs=getComputedStyle(a);
- inn.style.cssText=`left:0;top:0;margin:0;padding:${cs.padding};width:${w}px;transform:translateY(${topOffset}px)`;
+ inn.style.cssText=`left:0;top:0;margin:0;padding:${cs.padding};width:${w}px;transform:translate3d(0,${topOffset}px,0);backface-visibility:hidden;contain:layout paint style`;
  return inn}
 function _pgCloneCard(el,r,invS){
  const c=el.cloneNode(true);c.removeAttribute("id");c.querySelectorAll("[id]").forEach(n=>n.removeAttribute("id"));
@@ -5397,6 +5414,11 @@ input:focus,select:focus,textarea:focus{box-shadow:0 2px 4px var(--s3a) inset,0 
 .box h3::before{background-image:radial-gradient(circle at 35% 30%,rgba(255,255,255,.8),transparent 55%);box-shadow:0 1px 3px rgba(217,116,0,.5)}
 header,.hd,nav{box-shadow:0 6px 18px var(--s3b),0 1px 0 rgba(255,255,255,.18) inset}
 table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
+/* Pure GPU compositing & layout containment for butter-smooth 60/120fps animations without changing 1 pixel of colors, 3D shadows, or frosted glass */
+#spl,#spl .fg-spl,#spl-fg,#spl-fg::after,.pg-snap,.pg-win,.pg-win .pg-inn,.pg-win .pg-card,.pg-frost,.pg-frost::before,.pg-frost::after,.pg-frost-land,.pg-frost-land::after,.ov,.ov .md,#mgpop,#mgpop .mgc,.pnc{transform:translateZ(0);-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.pg-snap,.pg-win{contain:strict}
+#spl-fg{contain:layout paint}
+.shell main .tk{content-visibility:auto;contain-intrinsic-size:auto 62px}
 .top .btn.icb,.lt .btn.icb,#rfb{flex:0 0 auto!important;width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important;padding:0!important;border-radius:50%!important;position:relative;display:inline-flex;align-items:center;justify-content:center}
 #__apupBtn.icb{background:var(--grn)!important;color:#fff!important;border-color:var(--grn)!important}
 #lo.icb:hover{background:var(--red)!important;color:#fff!important}
