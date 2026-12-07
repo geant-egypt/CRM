@@ -730,7 +730,7 @@ function cuParseCsv(txt){
   else{if(ch=='"')q=true;else if(ch==sep){row.push(cur);cur=""}else if(ch=='\n'||ch=='\r'){if(ch=='\r'&&txt[i+1]=='\n')i++;row.push(cur);if(row.some(v=>v.trim()))rows.push(row);row=[];cur=""}else cur+=ch}}
  row.push(cur);if(row.some(v=>v.trim()))rows.push(row);return rows}
 function cuImport(onDone){
- const inp=document.createElement("input");inp.type="file";inp.accept=".xlsx,.csv,.txt";
+ const inp=document.createElement("input");inp.type="file";inp.accept=".xlsx,.csv,.txt";inp.style.cssText="position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0";document.body.appendChild(inp);inp.addEventListener("change",()=>setTimeout(()=>inp.remove(),500),{once:true});
  inp.onchange=async()=>{const f=inp.files&&inp.files[0];if(!f)return;
   try{const rows=/\.xlsx$/i.test(f.name)?await cuParseXlsx(await f.arrayBuffer()):cuParseCsv(await f.text());
    if(rows.length<2){msg(mgT("الملف فاضي أو مفيهوش بيانات.","The file is empty or has no data rows."),mgT("استيراد عملاء","Import customers"));return}
@@ -888,7 +888,7 @@ function cuTrAll(){
   <div class="row" style="margin:8px 0 0">
    <button class="btn g" id="trex" ${todo.length?"":"disabled"}>⬇ ${mgT("تصدير للترجمة","Export JSON")}</button>
    <button class="btn g" id="trim">⬆ ${mgT("استيراد الترجمة","Import JSON")}</button>
-   <input type="file" id="trf" accept=".json,application/json" style="display:none">
+   <input type="file" id="trf" accept=".json,application/json" style="position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0">
   </div>
   <div class="row" style="margin:10px 0 0"><button class="btn g" id="x">${L("cancel")}</button><button class="btn gr" id="trgo" ${todo.length?"":"disabled"}>✨ ${mgT("ابدأ الترجمة","Start Translation")}</button></div>`);
  $("x").onclick=close;
@@ -1910,9 +1910,18 @@ function taxScan(onDone){
    onDone({name:cName,co:cCo,coEn:cCoEn,einv});
   }catch(e){msg(mgT("مقدرتش أقرأ البطاقة، جرّب صورة أوضح أو اتأكد من النت.","Could not read the card. Try a clearer photo or check connection."),mgT("خطأ في القراءة","Scan error"))}
  };
+ const handleGalleryFile=async f=>{
+  if(!f)return;
+  try{const b64=await taxResize(f);processBase64(b64)}
+  catch(e){msg(mgT("تعذر قراءة الصورة","Could not read image"),mgT("خطأ","Error"))}
+ };
  const pickFromFiles=()=>{
-  const inp=document.createElement("input");inp.type="file";inp.accept="image/*";inp.capture="environment";
-  inp.onchange=async()=>{const f=inp.files&&inp.files[0];if(!f)return;try{const b64=await taxResize(f);processBase64(b64)}catch(e){msg(mgT("تعذر قراءة الصورة","Could not read image"),mgT("خطأ","Error"))}};
+  let inp=document.getElementById("__txFileTmp");
+  if(inp)inp.remove();
+  inp=document.createElement("input");inp.id="__txFileTmp";inp.type="file";inp.accept="image/*";
+  inp.style.cssText="position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0";
+  document.body.appendChild(inp);
+  inp.onchange=()=>{const f=inp.files&&inp.files[0];inp.remove();handleGalleryFile(f)};
   inp.click();
  };
  if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){pickFromFiles();return}
@@ -1924,11 +1933,11 @@ function taxScan(onDone){
   </div>
   <div class="row" style="margin:10px 0 0;gap:8px">
    <button class="btn gr" type="button" id="tx_snap" style="flex:2">📸 ${mgT("التقاط وقراءة البطاقة","Capture & Scan")}</button>
-   <button class="btn w" type="button" id="tx_gal" style="flex:1">🖼️ ${mgT("من المعرض","Gallery")}</button>
+   <label class="btn w" id="tx_gal_lbl" style="flex:1;position:relative;overflow:hidden;cursor:pointer;margin:0">🖼️ ${mgT("من المعرض","Gallery")}<input id="tx_gal_inp" type="file" accept="image/*" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer"></label>
    <button class="btn g" type="button" id="tx_x">${L("cancel")}</button>
   </div>`);
  $("tx_x").onclick=()=>{stopTxCam();close()};
- $("tx_gal").onclick=()=>pickFromFiles();
+ $("tx_gal_inp").onchange=()=>{const f=$("tx_gal_inp").files&&$("tx_gal_inp").files[0];$("tx_gal_inp").value="";handleGalleryFile(f)};
  $("tx_snap").onclick=()=>{
   const v=$("tx_vid");
   if(!v||!v.videoWidth){pickFromFiles();return}
@@ -2485,7 +2494,7 @@ setInterval(()=>{if(me&&MG.es)authTok().then(()=>{if(me)mgStream()})},45*6e4);
 Object.assign(X.ar,{la_clr:"مسح سجل",la_undo:"تراجع (Undo)"});Object.assign(X.en,{la_clr:"Cleared log",la_undo:"Undo"});
 const _mgLogV=logV;
 logV=function(a){_mgLogV(a);if(!me||me.r!="owner")return;
- a.insertAdjacentHTML("afterbegin",`<div class="box"><h3>🧹 ${mgT("مسح من السجل","Clear audit log")}</h3><div class="row" style="align-items:flex-end"><label style="font-size:12px;color:var(--mut)">${mgT("من (تاريخ وساعة)","From (date & time)")}<input type="datetime-local" id="lcf"></label><label style="font-size:12px;color:var(--mut)">${mgT("إلى (تاريخ وساعة)","To (date & time)")}<input type="datetime-local" id="lct"></label><button class="btn gr" id="lcb">${mgT("مسح","Clear")}</button><button class="btn" id="bkp">💾 ${mgT("نسخة احتياطية","Backup JSON")}</button><button class="btn g" id="rst">♻ ${mgT("استرجاع نسخة","Restore JSON")}</button><input type="file" id="rstf" accept=".json,application/json" style="display:none"></div><div class="err" id="lce"></div></div>`);
+ a.insertAdjacentHTML("afterbegin",`<div class="box"><h3>🧹 ${mgT("مسح من السجل","Clear audit log")}</h3><div class="row" style="align-items:flex-end"><label style="font-size:12px;color:var(--mut)">${mgT("من (تاريخ وساعة)","From (date & time)")}<input type="datetime-local" id="lcf"></label><label style="font-size:12px;color:var(--mut)">${mgT("إلى (تاريخ وساعة)","To (date & time)")}<input type="datetime-local" id="lct"></label><button class="btn gr" id="lcb">${mgT("مسح","Clear")}</button><button class="btn" id="bkp">💾 ${mgT("نسخة احتياطية","Backup JSON")}</button><button class="btn g" id="rst">♻ ${mgT("استرجاع نسخة","Restore JSON")}</button><input type="file" id="rstf" accept=".json,application/json" style="position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0"></div><div class="err" id="lce"></div></div>`);
 if($("bkp"))$("bkp").onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:"application/json"})),l=document.createElement("a");l.href=u;l.download="geant-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)};
 if($("rst")&&$("rstf")){$("rst").onclick=()=>$("rstf").click();$("rstf").onchange=async()=>{const f=$("rstf").files&&$("rstf").files[0];$("rstf").value="";if(!f)return;
  try{const d=JSON.parse(await f.text());if(!d||!Array.isArray(d.c)||!Array.isArray(d.t)||!d.m||typeof d.m!="object")throw 0;
@@ -3827,10 +3836,9 @@ function attModalOpen(dk,isEdit,uObj,r){
    <small style="color:var(--mut);display:block;margin-bottom:6px">🏥 ${mgT("التقرير الطبي (صورة أو PDF) *","Medical Report (Image or PDF) *")}</small>
    <div class="row" style="margin:0 0 6px;gap:6px">
     <button class="btn gr s" type="button" id="am_cam_btn">📷 ${mgT("تصوير بالكاميرا","Take Photo")}</button>
-    <button class="btn g s" type="button" id="am_file_btn">📎 ${mgT("اختيار ملف / صورة","Choose File / Image")}</button>
+    <label class="btn g s" id="am_file_btn" style="position:relative;overflow:hidden;cursor:pointer;margin:0">📎 ${mgT("اختيار ملف / صورة","Choose File / Image")}<input id="am_med" type="file" accept="image/*,application/pdf,.pdf" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer"></label>
    </div>
-   <input id="am_med" type="file" accept="image/*,.pdf" style="display:none">
-   <input id="am_cam" type="file" accept="image/*" capture="environment" style="display:none">
+   <input id="am_cam" type="file" accept="image/*" style="position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0">
    <div id="am_cam_box" style="display:none;margin:8px 0;text-align:center">
     <video id="am_vid" autoplay playsinline style="width:100%;max-height:240px;border-radius:10px;background:#000;object-fit:cover"></video>
     <div class="row" style="margin:6px 0 0"><button class="btn gr s" type="button" id="am_snap">📸 ${mgT("التقاط الصورة","Capture")}</button><button class="btn g s" type="button" id="am_cam_x">${L("cancel")}</button></div>
@@ -3875,7 +3883,6 @@ function attModalOpen(dk,isEdit,uObj,r){
   try{medObj=await attResizeImg(f);medObj.d=Date.now();$("am_med_st").textContent="✓ "+medObj.name;showMedPv()}
   catch(e){medObj=null;$("am_med_st").textContent="";showMedPv();$("am_err").textContent=e.message=="PDF_BIG"?mgT("ملف الـ PDF أكبر من 650 كيلوبايت، ارفعه كصورة أو صغّره.","PDF exceeds 650 KB. Upload as image or compress it."):mgT("تعذر قراءة الملف","Could not read file")}
  };
- $("am_file_btn").onclick=()=>$("am_med").click();
  $("am_med").onchange=()=>{handleMedFile($("am_med").files&&$("am_med").files[0]);$("am_med").value=""};
  $("am_cam").onchange=()=>{handleMedFile($("am_cam").files&&$("am_cam").files[0]);$("am_cam").value=""};
  $("am_cam_btn").onclick=async()=>{
@@ -4218,7 +4225,7 @@ function attExtractFromRows(rows){
 }
 function attImport(uObj){
  if(!me||me.r!="owner")return;
- const inp=document.createElement("input");inp.type="file";inp.accept=".xlsx,.csv";inp.multiple=true;
+ const inp=document.createElement("input");inp.type="file";inp.accept=".xlsx,.csv";inp.multiple=true;inp.style.cssText="position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0";document.body.appendChild(inp);inp.addEventListener("change",()=>setTimeout(()=>inp.remove(),500),{once:true});
  inp.onchange=async()=>{
   const files=[...(inp.files||[])];if(!files.length)return;
   const found={},metaAll={};let encCnt=0,okFiles=0;
