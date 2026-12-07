@@ -1351,7 +1351,7 @@ function moreMenu(tabs){const l=tabs;
  const mq=$("mgq"),ml=$("mgl");
  if(mq&&ml){const fl=()=>{const s=mq.value.trim().toLowerCase();ml.querySelectorAll("[data-q]").forEach(el=>{el.style.display=!s||el.dataset.q.includes(s)?"":"none"})};
   mq.oninput=fl;mq.onkeydown=e=>{if(e.key=="Enter"){const hit=[...ml.querySelectorAll("[data-q]")].find(el=>el.style.display!="none");if(hit)hit.click()}else if(e.key=="Escape"&&mq.value){e.stopPropagation();mq.value="";fl()}}}
- $("x").onclick=close;md.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{view=b.dataset.v;close();window.scrollTo(0,0);render()})}
+ $("x").onclick=close;md.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{view=b.dataset.v;close();render()})}
 
 /* ---- personal notes / alarms / reminders ---- */
 const fdt=d=>new Date(d).toLocaleString(lang=="ar"?"ar-EG":"en-GB",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
@@ -2321,7 +2321,7 @@ render=function(){
  const closing=(view=="home"&&prev!="home");
  if(ch&&closing&&isMob){
   _pgFrom={v:null,isNav:false};
-  if(_homeY)scrollTo(0,_homeY);
+  
   if(snap)snap.wrap.remove();
   return;
  }
@@ -2330,14 +2330,14 @@ render=function(){
  const h=document.querySelector("header"),hh=h?h.offsetHeight:0;
  const sh=document.querySelector(".shell"),navVis=!!(sh&&!sh.classList.contains("nvc")&&innerWidth>640);
  if(closing){
-  if(_homeY)scrollTo(0,_homeY);
+  
   const fromNav=(_pgFrom.v==prev&&_pgFrom.isNav);
   _pgFrom={v:null,isNav:false};
   let tgt=null,tr=null;
   if(fromNav&&navVis){tgt=document.querySelector(`#snav [data-v="${prev}"]`);tr=_pgVis(tgt,hh)}
   if(!tr){
    tgt=a.querySelector(`[data-hv="${prev}"]`);tr=_pgVis(tgt,hh);
-   if(tgt&&!tr){try{tgt.scrollIntoView({block:"center",behavior:"instant"})}catch(e){tgt.scrollIntoView()}tr=_pgVis(tgt,hh)}
+   
   }
   if(!tr&&navVis){tgt=document.querySelector(`#snav [data-v="${prev}"]`);tr=_pgVis(tgt,hh)}
   const radPx=tgt?(parseFloat(getComputedStyle(tgt).borderTopLeftRadius)||18):18;
@@ -2365,7 +2365,7 @@ render=function(){
    if(landEl&&landEl.isConnected)_pgFrost(landEl,"pg-frost-land",460);
   };
  }else{
-  if(prev=="home")scrollTo(0,0);
+  
   const navBtn=navVis?document.querySelector(`#snav [data-v="${view}"]`):null;
   let fr=srcO?srcO.rect:null,radPx=srcO?srcO.rad:18,isNav=!!(srcO&&srcO.isNav);
   if(!fr&&navBtn){fr=_pgVis(navBtn,hh);if(fr){isNav=true;radPx=parseFloat(getComputedStyle(navBtn).borderTopLeftRadius)||16}}
@@ -2472,7 +2472,7 @@ function swUser(){
    if(await isSusp(ro.u)){fail(mgT("⛔ هذا الحساب موقوف حالياً","⛔ This account is currently suspended"));return}reU();const x=U.find(a=>a.u==ro.u);if(!x||x.off)throw 0;
    const bl=banLeft(x.u);if(bl>0){fail(mgT("المستخدم ده اتعمله خروج إجباري، استنى دقيقة","This user was force-logged out, wait a minute"));return}
    if(me&&x.u==me.u){Object.assign(AUTH,bak);close();return}
-   try{if(typeof window.__signalMobileLogout==="function"&&me)window.__signalMobileLogout(me.u)}catch(e){}
+   try{if(typeof window.__signalMobileLogout==="function"&&me)window.__signalMobileLogout(me.u,bak)}catch(e){}
    presOff();alog("out","");save();
    (S.nu||[]).forEach(e=>delete e.p);Object.values(S.uo||{}).forEach(e=>delete e.p);(S.ue||[]).forEach(q=>q.ch&&delete q.ch.p);
    close();
@@ -4452,8 +4452,9 @@ try{
   if(Date.now()>s.exp){clearWebSes();return null}
   return s;
  }
+ var mloCache={},mloEs=null,mloEsUser="",mloEsTok="",webLoginStartTs=Date.now();
  function getMobileLogoutTs(u){
-  var t=0;
+  var t=Number(mloCache[u]||0);
   try{
    if(typeof DB!=="undefined"&&DB&&DB.R){
     if(DB.R.mlogout&&DB.R.mlogout[u]!=null)t=Math.max(t,Number(DB.R.mlogout[u])||0);
@@ -4462,48 +4463,113 @@ try{
   }catch(e){}
   return t;
  }
- function signalMobileLogout(u){
+ function signalMobileLogout(u,oldAuth){
   try{
-   if(isWebClient()||!u||(typeof SBX!=="undefined"&&SBX)||typeof DB==="undefined"||!DB||!DB.url)return;
-   var url=DB.url+"/d/mlogout/"+encodeURIComponent(u)+".json";
-   var tok=(typeof AUTH!=="undefined"&&AUTH&&AUTH.t)?AUTH.t:"";
+   if(isWebClient()||!u||(typeof SBX!=="undefined"&&SBX))return Promise.resolve();
+   var base=(typeof DB!=="undefined"&&DB&&DB.url)?DB.url:((typeof DBU!=="undefined"&&DBU)?DBU:"");
+   if(!base)return Promise.resolve();
+   var url=base+"/d/mlogout/"+encodeURIComponent(u)+".json";
    var body=JSON.stringify({".sv":"timestamp"});
-   if(tok&&typeof _fetch==="function"){
-    _fetch(url+"?auth="+encodeURIComponent(tok),{method:"PUT",headers:{"Content-Type":"application/json"},body:body,keepalive:true,priority:"high"}).catch(function(){});
-   }else{
-    fetch(url,{method:"PUT",headers:{"Content-Type":"application/json"},body:body,keepalive:true,priority:"high"}).catch(function(){});
+   var runPut=function(tok){
+    var target=tok?(url+"?auth="+encodeURIComponent(tok)):url;
+    return _fetch(target,{method:"PUT",headers:{"Content-Type":"application/json"},body:body,keepalive:true,priority:"high"}).catch(function(){});
+   };
+   if(oldAuth&&oldAuth.t&&(!oldAuth.exp||Date.now()<oldAuth.exp-15000)){
+    return runPut(oldAuth.t);
    }
-  }catch(e){}
+   if(typeof authTok==="function"){
+    return authTok().then(function(tok){return runPut(tok)}).catch(function(){return runPut("")});
+   }
+   return runPut((typeof AUTH!=="undefined"&&AUTH&&AUTH.t)?AUTH.t:"");
+  }catch(e){return Promise.resolve()}
  }
  window.__signalMobileLogout=signalMobileLogout;
 
+ function closeMloStream(){
+  if(mloEs){try{mloEs.close()}catch(e){}mloEs=null}
+  mloEsUser="";mloEsTok="";
+ }
+
  function forceSignOutWeb(reason){
+  closeMloStream();
   clearWebSes();
   otpState={user:"",status:"idle",sending:false,checking:false,err:"",lastSrvCheck:0,lastAutoSend:0,memSes:null};
   var ov=document.getElementById("__webOtpGate");if(ov)ov.remove();
   try{if(typeof presOff==="function")presOff()}catch(e){}
+  try{AUTH.t="";AUTH.rt="";AUTH.uid="";AUTH.exp=0}catch(e){}
   try{me=null;sessionStorage.removeItem("g-me");localStorage.removeItem("g-me")}catch(e){}
   try{if(typeof close==="function")close();if(typeof pnClear==="function")pnClear();if(typeof render==="function")render()}catch(e){}
   if(reason==="mobile_logout"){
-   try{var erEl=document.getElementById("er");if(erEl)erEl.textContent=isAr()?"تم تسجيل الخروج من تطبيق الموبايل":"Signed out from mobile app"}catch(e){}
+   try{var erEl=document.getElementById("er");if(erEl)erEl.textContent=isAr()?"تم تسجيل الخروج الفوري بعد الخروج من الموبايل":"Signed out immediately after mobile sign-out"}catch(e){}
   }
+ }
+
+ function ensureMloStream(){
+  try{
+   if(!isWebClient()||typeof me==="undefined"||!me||!me.u||(typeof SBX!=="undefined"&&SBX)||(typeof isCco==="function"&&isCco())||me.r==="cco"){
+    closeMloStream();return;
+   }
+   var base=(typeof DB!=="undefined"&&DB&&DB.url)?DB.url:((typeof DBU!=="undefined"&&DBU)?DBU:"");
+   var tok=(typeof AUTH!=="undefined"&&AUTH&&AUTH.t)?AUTH.t:"";
+   if(!base||!tok)return;
+   if(mloEs&&mloEsUser===me.u&&mloEsTok===tok&&mloEs.readyState!==2)return;
+   closeMloStream();
+   var u=me.u;
+   mloEsUser=u;mloEsTok=tok;webLoginStartTs=Date.now();
+   var streamUrl=base+"/d/mlogout/"+encodeURIComponent(u)+".json";
+   var es=mloEs=new EventSource(streamUrl);
+   var firstEvent=true;
+   var onVal=function(raw){
+    try{
+     var m=JSON.parse(raw);
+     var val=(m&&m.data!=null)?Number(m.data):0;
+     if(!val)return;
+     var prev=Number(mloCache[u]||0);
+     mloCache[u]=Math.max(prev,val);
+     if(firstEvent){
+      firstEvent=false;
+      var s0=validLocalWebSes(u);
+      if(s0&&!s0.lts){
+       if(s0.at&&val>Number(s0.at)+1000){forceSignOutWeb("mobile_logout");return}
+       s0.lts=val;try{localStorage.setItem(WEB_KEY,JSON.stringify(s0))}catch(e){}
+       return;
+      }
+     }
+     checkMobileLogoutInstant();
+    }catch(err){}
+   };
+   es.addEventListener("put",function(ev){onVal(ev.data)});
+   es.addEventListener("patch",function(ev){onVal(ev.data)});
+   es.onerror=function(){if(es.readyState===2&&mloEs===es){closeMloStream()}};
+  }catch(e){}
  }
 
  function checkMobileLogoutInstant(){
   try{
    if(!isWebClient()||typeof me==="undefined"||!me||!me.u||(typeof SBX!=="undefined"&&SBX)||(typeof isCco==="function"&&isCco())||me.r==="cco")return;
-   if(typeof DB==="undefined"||!DB||DB.first)return;
+   ensureMloStream();
    var ts=getMobileLogoutTs(me.u);
    if(!ts)return;
    var s=validLocalWebSes(me.u);
-   if(!s)return;
-   if(!s.lts){
-    s.lts=ts;
-    try{localStorage.setItem(WEB_KEY,JSON.stringify(s))}catch(e){}
-    return;
-   }
-   if(ts>Number(s.lts)&&(!s.at||ts>Number(s.at)-5000)){
-    forceSignOutWeb("mobile_logout");
+   if(s){
+    if(!s.lts){
+     if(s.at&&ts>Number(s.at)+1000){
+      forceSignOutWeb("mobile_logout");
+      return;
+     }
+     s.lts=ts;
+     try{localStorage.setItem(WEB_KEY,JSON.stringify(s))}catch(e){}
+     return;
+    }
+    if(ts>Number(s.lts)){
+     forceSignOutWeb("mobile_logout");
+     return;
+    }
+   }else{
+    if(ts>webLoginStartTs+1000){
+     forceSignOutWeb("mobile_logout");
+     return;
+    }
    }
   }catch(e){}
  }
@@ -4553,10 +4619,16 @@ try{
   });
   window.addEventListener("focus",function(){checkMobileLogoutInstant();pollServerWebSes(true)});
  }else{
-  document.addEventListener("click",function(e){
+  var lastSigTs=0;
+  var fireMobOut=function(e){
    var b=e.target&&e.target.closest?e.target.closest("#lo"):null;
-   if(b&&typeof me!=="undefined"&&me&&me.u)signalMobileLogout(me.u);
-  },true);
+   if(b&&typeof me!=="undefined"&&me&&me.u&&Date.now()-lastSigTs>800){
+    lastSigTs=Date.now();
+    signalMobileLogout(me.u);
+   }
+  };
+  document.addEventListener("pointerdown",fireMobOut,true);
+  document.addEventListener("click",fireMobOut,true);
  }
 
  async function callOtpWorker(payload){
@@ -4577,7 +4649,7 @@ try{
   if(!manual)otpState.lastAutoSend=Date.now();
   otpState.sending=true;otpState.err="";renderOtpGate();
   try{
-   var res=await callOtpWorker({action:"otp_request"});
+   var res=await callOtpWorker({action:"otp_request",ttlSec:300,ttlMs:300000});
    otpState.sending=false;
    if(res.ok&&res.data&&res.data.ok)otpState.status="sent";
    else if(res.data&&res.data.error==="NO_APP")otpState.status="no_app";
@@ -4653,8 +4725,8 @@ try{
    html+='<div style="font-size:46px;line-height:1;margin-bottom:8px">🔐</div>'
     +'<h2 style="margin:0 0 6px;color:#b5121e;font-size:20px">'+(ar?"تأكيد الدخول من تطبيق الموبايل":"Verify via Mobile App (OTP)")+'</h2>'
     +'<p style="margin:0 0 14px;font-size:14px;line-height:1.65;color:#4a3538">'
-    +(ar?("تم إرسال كود تحقق مكوّن من <b>6 أرقام</b> إلى تطبيق <b>Géant CS</b> على موبايل حساب (<b>"+escH(uName)+"</b>). الكود يظهر في تطبيق الموبايل فقط.")
-        :("A <b>6-digit</b> verification code was sent to the <b>Géant CS</b> mobile app for (<b>"+escH(uName)+"</b>)."))
+    +(ar?("تم إرسال كود تحقق مكوّن من <b>6 أرقام</b> إلى تطبيق <b>Géant CS</b> على موبايل حساب (<b>"+escH(uName)+"</b>). الكود صالح لمدة <b>5 دقائق</b>.")
+        :("A <b>6-digit</b> verification code was sent to the <b>Géant CS</b> mobile app for (<b>"+escH(uName)+"</b>). Valid for <b>5 minutes</b>."))
     +'</p>'
     +'<input id="__otpInp" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="• • • • • •" dir="ltr" '
     +'style="width:100%;background:#fff;color:#241417;color-scheme:light;text-align:center;font-size:28px;letter-spacing:10px;font-weight:800;padding:10px 12px;border:2px solid #d7202c;border-radius:12px;margin-bottom:10px;outline:none">'
@@ -4968,6 +5040,109 @@ try{
     if(erEl)erEl.textContent=ar?"⛔ تم إيقاف هذا الحساب من الإدارة":"⛔ This account has been suspended";
    }
   }catch(e){}
+ }
+
+ // ================= PART D: SYSTEM-WIDE SCROLL PERSISTENCE (ACROSS REFRESH, RE-RENDERS & ALL TABS) =================
+ try{if("scrollRestoration"in history)history.scrollRestoration="manual"}catch(e){}
+ var SCROLL_STORE_KEY="g-scroll-map-v1";
+ function scrollViewKey(){
+  try{
+   if(typeof me==="undefined"||!me||!me.u)return "";
+   var v=(typeof view!=="undefined"&&view)?view:"home";
+   var sub=(v==="dash"&&typeof arSub!=="undefined")?(":"+arSub):"";
+   return me.u+"|"+v+sub;
+  }catch(e){return ""}
+ }
+ function readScrollMap(){
+  try{return JSON.parse(sessionStorage.getItem(SCROLL_STORE_KEY)||localStorage.getItem(SCROLL_STORE_KEY)||"{}")||{}}catch(e){return {}}
+ }
+ function writeScrollMap(m){
+  try{var j=JSON.stringify(m);sessionStorage.setItem(SCROLL_STORE_KEY,j);localStorage.setItem(SCROLL_STORE_KEY,j)}catch(e){}
+ }
+ var scrollSaveTimer=null,suppressScrollTrackUntil=0;
+ function captureCurrentScrollNow(){
+  try{
+   if(Date.now()<suppressScrollTrackUntil)return;
+   var k=scrollViewKey();if(!k)return;
+   var appEl=document.getElementById("app");
+   if(!appEl||!appEl.children.length)return;
+   var inners=[];
+   appEl.querySelectorAll(".scroll,[style*='overflow']").forEach(function(el,idx){
+    if(el.scrollTop>0||el.scrollLeft>0)inners.push({i:idx,t:el.scrollTop,l:el.scrollLeft});
+   });
+   var m=readScrollMap();
+   m[k]={x:window.scrollX||window.pageXOffset||0,y:window.scrollY||window.pageYOffset||0,inners:inners,ts:Date.now()};
+   writeScrollMap(m);
+  }catch(e){}
+ }
+ window.addEventListener("scroll",function(){
+  if(Date.now()<suppressScrollTrackUntil)return;
+  if(scrollSaveTimer)clearTimeout(scrollSaveTimer);
+  scrollSaveTimer=setTimeout(captureCurrentScrollNow,60);
+ },{passive:true});
+ document.addEventListener("scroll",function(e){
+  if(Date.now()<suppressScrollTrackUntil)return;
+  var t=e.target;
+  if(t&&t!==document&&t!==window&&!(t.classList&&t.classList.contains("nv"))){
+   if(scrollSaveTimer)clearTimeout(scrollSaveTimer);
+   scrollSaveTimer=setTimeout(captureCurrentScrollNow,60);
+  }
+ },true);
+ window.addEventListener("pagehide",captureCurrentScrollNow);
+ window.addEventListener("beforeunload",captureCurrentScrollNow);
+ document.addEventListener("click",function(e){
+  var rfb=e.target&&e.target.closest?e.target.closest("#rfb"):null;
+  if(rfb)captureCurrentScrollNow();
+ },true);
+
+ function applySavedScrollForCurrentView(){
+  try{
+   var k=scrollViewKey();if(!k)return;
+   var m=readScrollMap(),sv=m[k];
+   var y=(sv&&typeof sv.y==="number")?sv.y:0;
+   var x=(sv&&typeof sv.x==="number")?sv.x:0;
+   var go=function(){
+    try{window.scrollTo({left:x,top:y,behavior:"instant"})}catch(e){window.scrollTo(x,y)}
+    try{
+     if(sv&&sv.inners&&sv.inners.length){
+      var appEl=document.getElementById("app");
+      if(appEl){
+       var nodes=appEl.querySelectorAll(".scroll,[style*='overflow']");
+       sv.inners.forEach(function(it){
+        var nd=nodes[it.i];
+        if(nd){nd.scrollTop=it.t||0;nd.scrollLeft=it.l||0}
+       });
+      }
+     }
+    }catch(e){}
+   };
+   suppressScrollTrackUntil=Date.now()+140;
+   go();
+   requestAnimationFrame(function(){go();setTimeout(function(){go();suppressScrollTrackUntil=0},55)});
+  }catch(e){}
+ }
+
+ if(typeof render==="function"&&!render.__scrollWrapped){
+  var _baseRenderForScroll=render;
+  var _lastKeyBeforeRender="";
+  var wrappedRender=function(){
+   try{
+    var curK=scrollViewKey();
+    if(_lastKeyBeforeRender&&curK&&_lastKeyBeforeRender===curK){
+     captureCurrentScrollNow();
+    }
+   }catch(e){}
+   var ret=_baseRenderForScroll.apply(this,arguments);
+   try{
+    _lastKeyBeforeRender=scrollViewKey();
+    if(typeof me!=="undefined"&&me&&me.u){
+     applySavedScrollForCurrentView();
+    }
+   }catch(e){}
+   return ret;
+  };
+  wrappedRender.__scrollWrapped=true;
+  render=wrappedRender;
  }
 
  enforceGate();
