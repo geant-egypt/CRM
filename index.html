@@ -2649,7 +2649,7 @@ function showUpdateSplash(){
   document.body.appendChild(p);
  }catch(e){}
 }
-try{const MGV=window.__MGV="v82";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v83";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -4440,12 +4440,12 @@ try{
  // Only invalidates when: (1) 8h shift expires, (2) OS screen actually locks (IdleDetector) or PC sleeps >20m, or (3) User signs out on mobile app.
  var SHIFT_MS=8*3600*1000;
  var WEB_KEY="g-web-otp-v1";
- var otpState={user:"",status:"idle",sending:false,checking:false,err:"",lastSrvCheck:0,lastAutoSend:0};
+ var otpState={user:"",status:"idle",sending:false,checking:false,err:"",lastSrvCheck:0,lastAutoSend:0,memSes:null};
  var idleWatcherStarted=false;
 
  function isWebClient(){return typeof window.AndroidBridge==="undefined"}
- function readWebSes(){try{return JSON.parse(localStorage.getItem(WEB_KEY)||"null")}catch(e){return null}}
- function clearWebSes(){try{localStorage.removeItem(WEB_KEY)}catch(e){}}
+ function readWebSes(){try{var v=JSON.parse(localStorage.getItem(WEB_KEY)||"null");return v||otpState.memSes||null}catch(e){return otpState.memSes||null}}
+ function clearWebSes(){otpState.memSes=null;try{localStorage.removeItem(WEB_KEY)}catch(e){}}
  function validLocalWebSes(u){
   var s=readWebSes();
   if(!s||s.u!==u||!s.sid||!s.exp)return null;
@@ -4479,7 +4479,7 @@ try{
 
  function forceSignOutWeb(reason){
   clearWebSes();
-  otpState={user:"",status:"idle",sending:false,checking:false,err:"",lastSrvCheck:0,lastAutoSend:0};
+  otpState={user:"",status:"idle",sending:false,checking:false,err:"",lastSrvCheck:0,lastAutoSend:0,memSes:null};
   var ov=document.getElementById("__webOtpGate");if(ov)ov.remove();
   try{if(typeof presOff==="function")presOff()}catch(e){}
   try{me=null;sessionStorage.removeItem("g-me");localStorage.removeItem("g-me")}catch(e){}
@@ -4599,8 +4599,9 @@ try{
    var res=await callOtpWorker({action:"otp_verify",code:code});
    otpState.checking=false;
    if(res.ok&&res.data&&res.data.ok&&res.data.sid){
-    var exp=res.data.exp||(Date.now()+SHIFT_MS);
-    localStorage.setItem(WEB_KEY,JSON.stringify({u:me.u,sid:res.data.sid,exp:exp,lts:getMobileLogoutTs(me.u)||null,at:Date.now()}));
+    var sesObj={u:me.u,sid:res.data.sid,exp:Date.now()+SHIFT_MS,lts:getMobileLogoutTs(me.u)||null,at:Date.now()};
+    otpState.memSes=sesObj;
+    try{localStorage.setItem(WEB_KEY,JSON.stringify(sesObj))}catch(e){}
     otpState.status="verified";otpState.lastSrvCheck=Date.now();
     var ov=document.getElementById("__webOtpGate");if(ov)ov.remove();
     return;
