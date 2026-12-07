@@ -2649,7 +2649,7 @@ function showUpdateSplash(){
   document.body.appendChild(p);
  }catch(e){}
 }
-try{const MGV=window.__MGV="v81";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v82";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -4497,12 +4497,12 @@ try{
    if(!ts)return;
    var s=validLocalWebSes(me.u);
    if(!s)return;
-   if(s.lts==null){
+   if(!s.lts){
     s.lts=ts;
     try{localStorage.setItem(WEB_KEY,JSON.stringify(s))}catch(e){}
     return;
    }
-   if(ts>Number(s.lts)){
+   if(ts>Number(s.lts)&&(!s.at||ts>Number(s.at)-5000)){
     forceSignOutWeb("mobile_logout");
    }
   }catch(e){}
@@ -4589,6 +4589,7 @@ try{
  }
 
  async function verifyAppOtp(code){
+  if(otpState.checking)return;
   startOsLockDetector(true); // Activate OS screen-lock detector on user click gesture
   code=String(code||"").replace(/\D/g,"").trim();
   var ar=isAr();
@@ -4599,7 +4600,7 @@ try{
    otpState.checking=false;
    if(res.ok&&res.data&&res.data.ok&&res.data.sid){
     var exp=res.data.exp||(Date.now()+SHIFT_MS);
-    localStorage.setItem(WEB_KEY,JSON.stringify({u:me.u,sid:res.data.sid,exp:exp,lts:getMobileLogoutTs(me.u)}));
+    localStorage.setItem(WEB_KEY,JSON.stringify({u:me.u,sid:res.data.sid,exp:exp,lts:getMobileLogoutTs(me.u)||null,at:Date.now()}));
     otpState.status="verified";otpState.lastSrvCheck=Date.now();
     var ov=document.getElementById("__webOtpGate");if(ov)ov.remove();
     return;
