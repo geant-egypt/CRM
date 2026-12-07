@@ -2110,7 +2110,7 @@ function mgAbs(){if(!me||me.r!="owner")return;const n=Date.now();
 
 /* ---- toast (same look as the existing case notifications) ---- */
 function mgToast(ic,t,b,btns){const box=pnBox(),el=document.createElement("div");el.className="pnc case";
- el.innerHTML=`<div class="pni">${ic}</div><div class="pnx"><b>${esc(t)}</b><div>${esc(b)}</div><div class="row" style="margin:8px 0 0">${btns.map((x,i)=>`<button class="btn ${x[2]||"g"} s" data-i="${i}">${esc(x[0])}</button>`).join("")}</div></div>`;
+ el.innerHTML=`<div class="pni">${ic}</div><div class="pnx"><b>${esc(t)}</b><div style="line-height:1.6">${mgH(b)}</div><div class="row" style="margin:8px 0 0">${btns.map((x,i)=>`<button class="btn ${x[2]||"g"} s" data-i="${i}">${esc(x[0])}</button>`).join("")}</div></div>`;
  el.querySelectorAll("button").forEach(bt=>bt.onclick=()=>{el.remove();btns[bt.dataset.i][1]()});box.appendChild(el);beep(2)}
 
 /* ---- employee side: blocking pop-up until "Read" ---- */
@@ -2823,13 +2823,87 @@ function attDB(){if(!S.att||typeof S.att!="object")S.att={u:{},alerts:[],editReq
 function attEditReqs(){return attDB().editReqs}
 function attEditN(){return (me&&me.r=="owner")?attEditReqs().filter(q=>q&&q.s=="pend").length:0}
 function attFmtRecShort(r){
- if(!r||!r.st)return mgT("مسح اليوم","Clear day");
- const p=[r.st.trim()];
- if(r.ci||r.co)p.push((r.ci||"—")+"→"+(r.co||"—"));
- if(r.note)p.push(r.note);
+ if(!r||!r.st)return mgT("غير مسجّل / مسح اليوم","Unrecorded / Clear day");
+ const st=r.st.trim(),p=[st];
+ const hasT=r.ci&&r.ci!="off"&&r.ci!="Comp"||r.co&&r.co!="off"&&r.co!="Comp";
+ if(hasT){
+  const h=attHrs(r.ci,r.co);
+  p.push(mgT("دخول ","In ")+(r.ci||"—")+" → "+mgT("خروج ","Out ")+(r.co||"—")+(h!==""?(" ("+h+" "+mgT("ساعة","h")+")"):""));
+ }
+ if(r.note)p.push(mgT("الفرع: ","Branch: ")+r.note);
  if(r.compFor)p.push("COMP: "+r.compFor);
- if(r.holName)p.push(r.holName);
+ if(r.holName)p.push(mgT("إجازة رسمية: ","Holiday: ")+r.holName);
+ if(r.apv)p.push(mgT("موافقة: ","Approver: ")+nm(r.apv)+(r.apvNote?(" ("+r.apvNote+")"):""));
+ if(r.med&&r.med.name)p.push(mgT("تقرير طبي: ","Medical: ")+r.med.name);
  return p.join(" • ");
+}
+function attFmtRecLines(r){
+ if(!r||!r.st)return "   • "+mgT("الحالة: غير مسجّل / مسح اليوم","Status: Unrecorded / Cleared");
+ const st=r.st.trim(),lines=[];
+ lines.push("   • "+mgT("الحالة: ","Status: ")+st);
+ const hasT=(r.ci&&r.ci!="off"&&r.ci!="Comp")||(r.co&&r.co!="off"&&r.co!="Comp");
+ if(hasT){
+  const h=attHrs(r.ci,r.co);
+  lines.push("   • "+mgT("وقت الدخول (Check In): ","Check In: ")+(r.ci||mgT("غير محدد","—")));
+  lines.push("   • "+mgT("وقت الخروج (Check Out): ","Check Out: ")+(r.co||mgT("غير محدد","—")));
+  if(h!=="")lines.push("   • "+mgT("إجمالي الساعات: ","Total Hours: ")+h+mgT(" ساعة"," hrs"));
+ }
+ lines.push("   • "+mgT("الفرع / المكان: ","Branch / Location: ")+(r.note||mgT("لا يوجد","None")));
+ if(r.compFor)lines.push("   • "+mgT("مقابل رصيد COMP: ","Against COMP: ")+r.compFor);
+ if(r.holName)lines.push("   • "+mgT("اسم الإجازة الرسمية: ","Official Holiday: ")+r.holName);
+ if(r.apv)lines.push("   • "+mgT("الموافق المختار: ","Selected Approver: ")+nm(r.apv)+(r.apvNote?(" — "+mgT("ملاحظة: ","Note: ")+r.apvNote):""));
+ if(r.med&&r.med.name)lines.push("   • "+mgT("التقرير الطبي المرفق: ","Medical Report: ")+r.med.name);
+ if(r.by)lines.push("   • "+mgT("سجّله في الأصل: ","Originally saved by: ")+nm(r.by)+(r.at?(" ("+fdt(r.at)+")"):""));
+ return lines.join("\n");
+}
+function attFmtChangedFields(o,n){
+ o=o||{};n=n||{};
+ const ch=[];
+ const os=(o.st||"").trim()||"—",ns=(n.st||"").trim()||"—";
+ if(os!==ns)ch.push("• "+mgT("الحالة تغيّرت من [","Status: [")+os+mgT("] إلى [","] → [")+ns+"]");
+ const oci=(o.ci&&o.ci!="off"&&o.ci!="Comp")?o.ci:"—",nci=(n.ci&&n.ci!="off"&&n.ci!="Comp")?n.ci:"—";
+ if(oci!==nci)ch.push("• "+mgT("وقت الدخول تغيّر من [","Check In: [")+oci+mgT("] إلى [","] → [")+nci+"]");
+ const oco=(o.co&&o.co!="off"&&o.co!="Comp")?o.co:"—",nco=(n.co&&n.co!="off"&&n.co!="Comp")?n.co:"—";
+ if(oco!==nco)ch.push("• "+mgT("وقت الخروج تغيّر من [","Check Out: [")+oco+mgT("] إلى [","] → [")+nco+"]");
+ const oh=attHrs(o.ci,o.co),nh=attHrs(n.ci,n.co);
+ if(String(oh)!==String(nh))ch.push("• "+mgT("عدد الساعات تغيّر من [","Hours: [")+(oh!==""?oh:"0")+mgT("] إلى [","] → [")+(nh!==""?nh:"0")+"]");
+ const ob=o.note||"—",nb=n.note||"—";
+ if(ob!==nb)ch.push("• "+mgT("الفرع تغيّر من [","Branch: [")+ob+mgT("] إلى [","] → [")+nb+"]");
+ if((o.compFor||"")!==(n.compFor||""))ch.push("• COMP: ["+(o.compFor||"—")+"] → ["+(n.compFor||"—")+"]");
+ if((o.holName||"")!==(n.holName||""))ch.push("• "+mgT("الإجازة الرسمية: [","Holiday: [")+(o.holName||"—")+"] → ["+(n.holName||"—")+"]");
+ if((o.apv||"")!==(n.apv||"")||(o.apvNote||"")!==(n.apvNote||""))ch.push("• "+mgT("الموافقة: [","Approval: [")+(o.apv?nm(o.apv):"—")+(o.apvNote?"/"+o.apvNote:"")+"] → ["+(n.apv?nm(n.apv):"—")+(n.apvNote?"/"+n.apvNote:"")+"]");
+ return ch.length?ch.join("\n"):("• "+mgT("تحديث مرفق / تفاصيل اليوم","Updated attachment / day details"));
+}
+function attBuildEditReportText(q,dispDate,weekday){
+ const dLine=dispDate?`${dispDate} (${weekday||""}) [${q.dk}]`:q.dk;
+ return `🛡️ طلب تأكيد تعديل حضور والانصراف
+`
+  +`👤 المشرف الطالب للتعديل: ${nm(q.by)}
+`
+  +`🧑‍💼 الموظف: ${nm(q.emp)}
+`
+  +`📅 تاريخ اليوم: ${dLine}
+`
+  +`────────────────────
+`
+  +`🔴 كان إيه أصلاً (قبل التعديل):
+${attFmtRecLines(q.oldRec)}
+`
+  +`────────────────────
+`
+  +`🟢 التعديل الجديد المطلوب (بعد التعديل):
+${attFmtRecLines(q.newRec)}
+`
+  +`────────────────────
+`
+  +`⚡ ملخص اللي اتغير بالظبط:
+${attFmtChangedFields(q.oldRec,q.newRec)}
+`
+  +`📝 سبب التعديل من المشرف: ${q.reason||"—"}
+`
+  +`────────────────────
+`
+  +`افتح تاب Approvals أو Attendance للموافقة أو الرفض.`;
 }
 function attEditDecide(reqId,ans){
  if(!me||me.r!="owner")return;
@@ -2854,13 +2928,15 @@ function attEditDecide(reqId,ans){
   attSendMsg([q.by],`✅ تمت الموافقة على تعديل الحضور
 الموظف: ${nm(q.emp)}
 التاريخ: ${q.dk}
-التعديل الجديد: ${attFmtRecShort(q.newRec)}`);
+كان قبل التعديل: ${attFmtRecShort(q.oldRec)}
+أصبح بعد الموافقة: ${attFmtRecShort(q.newRec)}`);
  }else{
   alog("edit",`Rejected attendance edit (${nm(q.emp)}) ${q.dk} req by ${nm(q.by)}`);
-  attSendMsg([q.by],`❌ تم رفض طلب تعديل الحضور
+  attSendMsg([q.by],`❌ تم رفض طلب تعديل الحضور (اليوم كما هو بدون تغيير)
 الموظف: ${nm(q.emp)}
 التاريخ: ${q.dk}
-الطلب المرفوض: ${attFmtRecShort(q.newRec)}`);
+المسجّل الحالي كما هو: ${attFmtRecShort(q.oldRec)}
+التعديل المرفوض: ${attFmtRecShort(q.newRec)}`);
  }
  save();render();
 }
@@ -3171,7 +3247,7 @@ aprV=function(a){
  _aprV4(a);
  if(!me||me.r!="owner")return;
  const pend=attEditReqs().filter(q=>q&&q.s=="pend").sort((x,y)=>(y.at||0)-(x.at||0));
- a.insertAdjacentHTML("afterbegin",`<div class="box" style="border-top-color:var(--amb)"><h3>🛡️ ${mgT("طلبات تعديل الحضور والانصراف","Attendance Edit Requests")}${pend.length?" ("+pend.length+")":""}</h3>${pend.map(q=>`<div class="tk cs"><span style="font-size:20px">📝</span><div class="t"><b>${esc(nm(q.emp))}</b> • ${esc(q.dk)} <small style="display:inline;color:var(--mut)">(${mgT("طلب من","Requested by")}: <b>${esc(nm(q.by))}</b> • ${fdt(q.at)})</small><small>${mgT("المسجّل حالياً","Current")}: <b>${esc(attFmtRecShort(q.oldRec))}</b> ⬅️ ${mgT("التعديل المطلوب","Requested")}: <b style="color:var(--grn)">${esc(attFmtRecShort(q.newRec))}</b></small>${q.reason?`<small>${mgT("السبب","Reason")}: ${esc(q.reason)}</small>`:""}</div><div class="row" style="margin:0"><button class="btn gr s" data-apraed="${esc(q.id)}|ok">${TL("approve")}</button><button class="btn g s dl" data-apraed="${esc(q.id)}|rej">${TL("reject")}</button></div></div>`).join("")||`<div class="empty">${TL("aprE")}</div>`}</div>`);
+ a.insertAdjacentHTML("afterbegin",`<div class="box" style="border-top-color:var(--amb)"><h3>🛡️ ${mgT("طلبات تعديل الحضور والانصراف","Attendance Edit Requests")}${pend.length?" ("+pend.length+")":""}</h3>${pend.map(q=>`<div class="tk cs" style="align-items:flex-start"><span style="font-size:22px;margin-top:2px">📝</span><div class="t" style="line-height:1.65"><div><b>🧑‍💼 ${esc(nm(q.emp))}</b> • 📅 <b>${esc(q.dk)}</b> <small style="display:inline;color:var(--mut)">(${mgT("طلب من","Requested by")}: <b>${esc(nm(q.by))}</b> • ${fdt(q.at)})</small></div><div style="margin-top:6px;padding:7px 10px;border-radius:9px;background:rgba(215,32,44,.10);border:1px solid rgba(215,32,44,.28);font-size:13px"><b style="color:var(--red)">🔴 ${mgT("كان إيه أصلاً (قبل التعديل):","Original (Before Edit):")}</b><div style="white-space:pre-line;margin-top:2px">${esc(attFmtRecLines(q.oldRec))}</div></div><div style="margin-top:6px;padding:7px 10px;border-radius:9px;background:rgba(47,138,34,.11);border:1px solid rgba(47,138,34,.30);font-size:13px"><b style="color:var(--grn)">🟢 ${mgT("التعديل المطلوب (بعد التعديل):","Requested (After Edit):")}</b><div style="white-space:pre-line;margin-top:2px">${esc(attFmtRecLines(q.newRec))}</div></div><div style="margin-top:6px;padding:6px 10px;border-radius:9px;background:rgba(240,138,28,.10);border:1px dashed var(--amb);font-size:12.5px"><b>⚡ ${mgT("اللي اتغير بالظبط:","Exact Changes:")}</b><div style="white-space:pre-line;margin-top:2px">${esc(attFmtChangedFields(q.oldRec,q.newRec))}</div>${q.reason?`<div style="margin-top:4px"><b>📝 ${mgT("سبب التعديل:","Reason:")}</b> ${esc(q.reason)}</div>`:""}</div></div><div class="row" style="margin:4px 0 0"><button class="btn gr s" data-apraed="${esc(q.id)}|ok">${TL("approve")}</button><button class="btn g s dl" data-apraed="${esc(q.id)}|rej">${TL("reject")}</button></div></div>`).join("")||`<div class="empty">${TL("aprE")}</div>`}</div>`);
  a.querySelectorAll("[data-apraed]").forEach(b=>b.onclick=()=>{const[id,ans]=b.dataset.apraed.split("|");attEditDecide(id,ans)});
 };
 function attCheck(){
@@ -3180,9 +3256,11 @@ function attCheck(){
  if(me.r=="owner"){
   attEditReqs().forEach(q=>{
    if(q&&q.s=="pend"&&nfNew("aed:"+q.id+":"+me.u)){
-    mgToast("🛡️",mgT("طلب تعديل حضور من ","Attendance edit request from ")+nm(q.by),
-     `${nm(q.emp)} (${q.dk}): ${attFmtRecShort(q.oldRec)} ⬅️ ${attFmtRecShort(q.newRec)}${q.reason?" • "+q.reason:""}`,
-     [[mgT("موافقة","Confirm"),()=>attEditDecide(q.id,"ok"),"gr"],[mgT("رفض","Reject"),()=>attEditDecide(q.id,"rej")],[mgT("فتح","Open"),()=>{view="apr";render()}]]);
+    mgToast("🛡️",mgT("طلب تعديل حضور من ","Attendance edit request from ")+nm(q.by)+` • ${nm(q.emp)} (${q.dk})`,
+     `🔴 ${mgT("كان:","Was:")} ${attFmtRecShort(q.oldRec)}
+🟢 ${mgT("بقى:","To:")} ${attFmtRecShort(q.newRec)}
+⚡ ${attFmtChangedFields(q.oldRec,q.newRec)}${q.reason?"\n📝 "+mgT("السبب: ","Reason: ")+q.reason:""}`,
+     [[mgT("موافقة","Confirm"),()=>attEditDecide(q.id,"ok"),"gr"],[mgT("رفض","Reject"),()=>attEditDecide(q.id,"rej")],[mgT("التفاصيل","Details"),()=>{view="apr";render()}]]);
    }
   });
  }
@@ -3563,11 +3641,14 @@ function attV(a){
   if(!edVis.length)return "";
   return `<div class="box" style="border-top-color:var(--amb)">
    <h3 style="margin:0 0 8px">🛡️ ${mgT("طلبات تأكيد تعديل الحضور","Attendance Edit Confirmations")} (${edVis.length})</h3>
-   ${edVis.map(q=>`<div class="tk cs" style="border-inline-start:5px solid var(--amb);padding-inline-start:8px">
-    <div class="t"><b>${esc(nm(q.emp))}</b> • ${esc(q.dk)} <small style="display:inline;color:var(--mut)">(${mgT("بواسطة","by")} ${esc(attWho(q.by))} • ${fdt(q.at)})</small>
-     <small>${mgT("الحالي","Current")}: <b>${esc(attFmtRecShort(q.oldRec))}</b> ⬅️ ${mgT("المطلوب","Requested")}: <b style="color:var(--grn)">${esc(attFmtRecShort(q.newRec))}</b>${q.reason?` • ${mgT("السبب","Reason")}: ${esc(q.reason)}`:""}</small>
+   ${edVis.map(q=>`<div class="tk cs" style="border-inline-start:5px solid var(--amb);padding-inline-start:10px;align-items:flex-start">
+    <div class="t" style="line-height:1.65">
+     <div><b>🧑‍💼 ${esc(nm(q.emp))}</b> • 📅 <b>${esc(q.dk)}</b> <small style="display:inline;color:var(--mut)">(${mgT("طلب تعديل من","Requested by")}: <b>${esc(attWho(q.by))}</b> • ${fdt(q.at)})</small></div>
+     <div style="margin-top:6px;padding:7px 10px;border-radius:9px;background:rgba(215,32,44,.10);border:1px solid rgba(215,32,44,.28);font-size:13px"><b style="color:var(--red)">🔴 ${mgT("كان إيه أصلاً (قبل التعديل):","Original (Before Edit):")}</b><div style="white-space:pre-line;margin-top:2px">${esc(attFmtRecLines(q.oldRec))}</div></div>
+     <div style="margin-top:6px;padding:7px 10px;border-radius:9px;background:rgba(47,138,34,.11);border:1px solid rgba(47,138,34,.30);font-size:13px"><b style="color:var(--grn)">🟢 ${mgT("التعديل المطلوب (بعد التعديل):","Requested (After Edit):")}</b><div style="white-space:pre-line;margin-top:2px">${esc(attFmtRecLines(q.newRec))}</div></div>
+     <div style="margin-top:6px;padding:6px 10px;border-radius:9px;background:rgba(240,138,28,.10);border:1px dashed var(--amb);font-size:12.5px"><b>⚡ ${mgT("اللي اتغير بالظبط:","Exact Changes:")}</b><div style="white-space:pre-line;margin-top:2px">${esc(attFmtChangedFields(q.oldRec,q.newRec))}</div>${q.reason?`<div style="margin-top:4px"><b>📝 ${mgT("سبب التعديل:","Reason:")}</b> ${esc(q.reason)}</div>`:""}</div>
     </div>
-    ${me.r=="owner"?`<div class="row" style="margin:0"><button class="btn gr s" data-aed="${esc(q.id)}|ok">✓ ${mgT("موافقة","Confirm")}</button><button class="btn g s dl" data-aed="${esc(q.id)}|rej">✕ ${mgT("رفض","Reject")}</button></div>`:`<span class="tag prog">⏳ ${mgT("بانتظار موافقة المدير","Awaiting Owner Confirmation")}</span>`}
+    ${me.r=="owner"?`<div class="row" style="margin:4px 0 0"><button class="btn gr s" data-aed="${esc(q.id)}|ok">✓ ${mgT("موافقة","Confirm")}</button><button class="btn g s dl" data-aed="${esc(q.id)}|rej">✕ ${mgT("رفض","Reject")}</button></div>`:`<span class="tag prog">⏳ ${mgT("بانتظار موافقة المدير","Awaiting Owner Confirmation")}</span>`}
    </div>`).join("")}
   </div>`;
  })()}
@@ -3779,16 +3860,8 @@ function attModalOpen(dk,isEdit,uObj,r){
    const reqObj={id:reqId,emp:attEmp,dk,oldRec:_cp(r),newRec:_cp(recObj),reason:edReason,by:me.u,at:Date.now(),s:"pend"};
    reqs.push(reqObj);
    const owners=U.filter(x=>x.r=="owner"&&!x.off).map(x=>x.u);
-   const msgTxt=`🛡️ طلب تأكيد تعديل حضور
-بواسطة: ${nm(me.u)}
-الموظف: ${nm(attEmp)}
-التاريخ: ${disp} (${wd})
-الحالي: ${attFmtRecShort(r)}
-المطلوب: ${attFmtRecShort(recObj)}
-السبب: ${edReason}
-افتح تاب Approvals أو Attendance للموافقة أو الرفض.`;
+   const msgTxt=attBuildEditReportText(reqObj,disp,wd);
    attSendMsg(owners,msgTxt);
-   try{if(window.pushNotify)window.pushNotify(owners,"🛡️ طلب تعديل حضور • "+nm(attEmp),nm(me.u)+" يطلب تعديل "+dk+": "+attFmtRecShort(r)+" ← "+attFmtRecShort(recObj),"aed_"+reqId,false)}catch(e){}
    stopCam();alog("edit",`Requested attendance edit (${nm(attEmp)}) ${dk}: ${attFmtRecShort(r)} → ${attFmtRecShort(recObj)}`);
    save();close();render();
    mgToast("📨",mgT("تم إرسال طلب التعديل للمدير","Edit request sent to Owner"),mgT("هيفضل اليوم على وضعه الحالي لحد ما المدير يوافق على التعديل.","The current record remains unchanged until the Owner confirms."),[[mgT("تمام","OK"),()=>{}]]);
