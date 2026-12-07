@@ -4730,7 +4730,7 @@ try{
   closeMloStream();
   clearWebSes();
   otpState={user:"",status:"idle",sending:false,checking:false,err:"",lastSrvCheck:0,lastAutoSend:0,memSes:null};
-  var ov=document.getElementById("__webOtpGate");if(ov)ov.remove();
+  var ov=document.getElementById("__webOtpGate");if(ov)ov.remove();var _rt=document.getElementById("root");if(_rt)_rt.style.visibility="";
   try{if(typeof presOff==="function")presOff()}catch(e){}
   try{AUTH.t="";AUTH.rt="";AUTH.uid="";AUTH.exp=0}catch(e){}
   try{me=null;sessionStorage.removeItem("g-me");localStorage.removeItem("g-me")}catch(e){}
@@ -4919,7 +4919,8 @@ try{
     otpState.memSes=sesObj;
     try{localStorage.setItem(WEB_KEY,JSON.stringify(sesObj))}catch(e){}
     otpState.status="verified";otpState.lastSrvCheck=Date.now();
-    var ov=document.getElementById("__webOtpGate");if(ov)ov.remove();
+    var ov=document.getElementById("__webOtpGate");if(ov)ov.remove();var _rt=document.getElementById("root");if(_rt)_rt.style.visibility="";
+    try{if(typeof render==="function")render();if(typeof showSplash==="function")showSplash("in")}catch(e){}
     return;
    }
    otpState.err=ar?"الكود غير صحيح أو انتهت صلاحيته":"Invalid or expired code";
@@ -4950,7 +4951,7 @@ try{
   var ov=document.getElementById("__webOtpGate");
   var ar=isAr();
   var dlRaw=activeDownloadUrl();
-  if(!ov){ov=document.createElement("div");ov.id="__webOtpGate";document.body.appendChild(ov)}
+  var rtHide=document.getElementById("root");if(rtHide)rtHide.style.visibility="hidden";if(!ov){ov=document.createElement("div");ov.id="__webOtpGate";document.body.appendChild(ov)}
   ov.style.cssText="position:fixed;inset:0;z-index:2147483645;background:linear-gradient(160deg,#7a0a11,#241417);color:#fff;display:flex;align-items:center;justify-content:center;padding:20px;direction:"+(ar?"rtl":"ltr")+";font-family:Cairo,Tahoma,sans-serif;color-scheme:light";
   var uName=(typeof me!=="undefined"&&me&&typeof nm==="function")?nm(me.u):(me?me.u:"");
   var html='<div style="background:#fff;color:#241417;color-scheme:light;max-width:430px;width:100%;border-radius:18px;padding:26px 22px;text-align:center;box-shadow:0 20px 55px rgba(0,0,0,.5)">';
@@ -5410,16 +5411,43 @@ try{
  }
 
  enforceGate();
+ function needsWebOtpNow(){
+  try{
+   if(!isWebClient())return false;
+   if(typeof me==="undefined"||!me||!me.u||SBX||(typeof isCco==="function"&&isCco())||me.r==="cco")return false;
+   return !validLocalWebSes(me.u);
+  }catch(e){return false}
+ }
+ if(typeof showSplash==="function"&&!showSplash.__otpGuarded){
+  var _origSplash=showSplash;
+  var _guardedSplash=function(mode,R){
+   if(mode!=="out"&&needsWebOtpNow()){enforceWebOtp();return}
+   return _origSplash.apply(this,arguments);
+  };
+  _guardedSplash.__otpGuarded=true;
+  showSplash=_guardedSplash;
+ }
  if(typeof render==="function"&&!render.__ownerBtnHooked){
   var _prevR=render;
-  var _rWithBtn=function(){var r=_prevR.apply(this,arguments);ensureOwnerBtn();return r};
+  var _rWithBtn=function(){
+   if(needsWebOtpNow()){
+    var rt0=document.getElementById("root");if(rt0)rt0.style.visibility="hidden";
+    enforceWebOtp();
+    return;
+   }
+   var rt1=document.getElementById("root");if(rt1)rt1.style.visibility="";
+   var r=_prevR.apply(this,arguments);
+   ensureOwnerBtn();enforceGate();enforceWebOtp();
+   return r;
+  };
   _rWithBtn.__ownerBtnHooked=true;
   render=_rWithBtn;
  }
  ensureOwnerBtn();
  setInterval(function(){
+  checkMobileLogoutInstant();enforceSuspendedCheck();enforceWebOtp();
   if(document.getElementById("pg-win")||document.getElementById("spl"))return;
-  checkMobileLogoutInstant();enforceSuspendedCheck();ensureOwnerBtn();enforceGate();enforceWebOtp();
+  ensureOwnerBtn();enforceGate();
  },1500);
 }catch(e){}
 })();</script>
