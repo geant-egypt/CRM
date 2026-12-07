@@ -638,7 +638,7 @@ function render(){if(SBX&&!me){location.reload();return}
  if(isCco())view="cu";
  if(view=="rep"){view="dash";arSub="rep"}if(view=="dash"&&me.r!="owner"&&!can("rep"))view="tk";if(view=="mgv"&&isCco())view="tk";if(view=="perf")view=me.r=="owner"?"dash":"tk";if((view=="bin"||view=="log")&&me.r!="owner")view="tk";if(view=="apr"&&me.r!="owner")view="tk";if(view=="rq"&&me.r=="owner")view="home";if(view=="usr"&&me.r!="owner")view="tk";if(view=="att"&&!attCan())view="home";
  const tabs=isCco()?[["cu","cu"]]:["home","dash","tk","att","short","cm","resv","ho","rq","tpl","cu"].map(k=>[k,k]).filter(t=>(t[0]!="dash"||me.r=="owner"||can("rep"))&&(t[0]!="rq"||me.r!="owner")&&(t[0]!="att"||attCan()));if(!isCco()){tabs.push(["mgv","mgv"]);if(me.r=="owner")tabs.push(["apr","apr"],["usr","usr"],["bin","bin"],["log","log"]);tabs.push(["svy","svy"],["sch","sch"]);if(me.r!="agent")tabs.push(["svr","svr"]);}
- r.innerHTML=`<header><div class="hw"><div class="br"><button type="button" class="nvt${navPinned?" pin":""}" id="nvt" aria-label="${mgT("القائمة","Menu")}" aria-controls="snav" aria-expanded="${navOpen||navAnim}"><span class="nvb" aria-hidden="true"><i></i><i></i><i></i></span></button><span class="fg-logo hl"><img src="${LOGOH}" alt="Géant"></span></div><div class="top hb" style="direction:ltr">${lb}<button class="btn w s" id="rfb" aria-label="Refresh" title="${mgT("تحديث الصفحة","Refresh")}"><span class="gl"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg></span></button>${isCco()?`<span class="me">${nm(me.u)}</span>`:`<button class="btn w s icb" id="pf" aria-label="${esc(nm(me.u))}" title="${esc(nm(me.u))} (${L("role")[me.r]}) — ${TL("prof")}"><span class="gl"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span>${S.ue.some(q=>q.u==me.u)?'<i class="icd"></i>':""}</button>`}<button class="btn w s icb" id="sw" aria-label="${mgT("تبديل المستخدم","Switch user")}" title="${mgT("تبديل المستخدم","Switch user")}"><span class="gl"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></span></button><button class="btn w s icb" id="lo" aria-label="${L("logout")}" title="${L("logout")}"><span class="gl"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></span></button></div></div><div class="onl" id="onl"></div><h1 class="pgt" id="pgt">${TL(view)}</h1></header><div class="shell${navOpen||navAnim?"":" nvc"}"><nav id="snav" class="nv${me.r=='owner'?' nv2':''}"><input type="search" id="nvq" class="nv-q" placeholder="🔍 ${mgT("بحث في التابات...","Search tabs...")}" value="${esc(navQ)}" autocomplete="off">${tabs.map(t=>{const kq=esc(((X.ar[t[1]]||D.ar[t[1]]||"")+" "+(X.en[t[1]]||D.en[t[1]]||"")+" "+t[0]).toLowerCase());return LK[t[0]]?`<a data-q="${kq}" href="${LK[t[0]]}" target="_blank" rel="noopener">${TL(t[1])} ↗</a>`:`<button data-q="${kq}" data-v="${t[0]}" class="${view==t[0]?"on":""}">${TL(t[1])}${t[0]=="mgv"?mgBadge():""}${t[0]=="apr"&&S.ue.length+S.cl.length+tcN()+rqN()?" ("+(S.ue.length+S.cl.length+tcN()+rqN())+")":""}</button>`}).join("")}</nav><main id="app" dir="${lang=="ar"?"rtl":"ltr"}"></main></div>${bnav(tabs)}`;
+ r.innerHTML=`<header><div class="hw"><div class="br"><button type="button" class="nvt${navPinned?" pin":""}" id="nvt" aria-label="${mgT("القائمة","Menu")}" aria-controls="snav" aria-expanded="${navOpen||navAnim}"><span class="nvb" aria-hidden="true"><i></i><i></i><i></i></span></button><span class="fg-logo hl"><img src="${LOGOH}" alt="Géant"></span></div><div class="top hb" style="direction:ltr">${lb}<button class="btn w s" id="rfb" aria-label="Refresh" title="${mgT("تحديث الصفحة","Refresh")}"><span class="gl"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg></span></button>${isCco()?`<span class="me">${nm(me.u)}</span>`:`<button class="btn w s icb" id="pf" aria-label="${esc(nm(me.u))}" title="${esc(nm(me.u))} (${L("role")[me.r]}) — ${TL("prof")}"><span class="gl"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span>${S.ue.some(q=>q.u==me.u)?'<i class="icd"></i>':""}</button>`}<button class="btn w s icb" id="sw" aria-label="${mgT("تبديل المستخدم","Switch user")}" title="${mgT("تبديل المستخدم","Switch user")}"><span class="gl"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></span></button><button class="btn w s icb" id="lo" aria-label="${L("logout")}" title="${L("logout")}"><span class="gl"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></span></button></div></div><div class="onl" id="onl"></div><h1 class="pgt" id="pgt">${TL(view)}</h1></header><div class="shell${navOpen||navAnim?"":" nvc"}"><nav id="snav" class="nv${me.r=='owner'?' nv2':''}"><input type="search" id="nvq" class="nv-q" placeholder="🔍 ${mgT("بحث في التابات...","Search tabs...")}" value="${esc(navQ)}" autocomplete="off">${tabs.map(t=>{const kq=esc(((X.ar[t[1]]||D.ar[t[1]]||"")+" "+(X.en[t[1]]||D.en[t[1]]||"")+" "+t[0]).toLowerCase());return LK[t[0]]?`<a data-q="${kq}" href="${LK[t[0]]}" target="_blank" rel="noopener">${TL(t[1])} ↗</a>`:`<button data-q="${kq}" data-v="${t[0]}" class="${view==t[0]?"on":""}">${TL(t[1])}${t[0]=="mgv"?mgBadge():""}${t[0]=="apr"&&S.ue.length+S.cl.length+tcN()+rqN()+(typeof attEditN==="function"?attEditN():0)?" ("+(S.ue.length+S.cl.length+tcN()+rqN()+(typeof attEditN==="function"?attEditN():0))+")":""}</button>`}).join("")}</nav><main id="app" dir="${lang=="ar"?"rtl":"ltr"}"></main></div>${bnav(tabs)}`;
   {const nv=r.querySelector(".shell .nv");if(nv)nv.scrollTop=window.__navY||0}
   {const sh=r.querySelector(".shell"),bt=$("nvt");if(bt){bt.onclick=navToggle;bt.ondblclick=navDbl}if(sh&&navAnim){navAnim=false;const _sh=sh,_bt=bt;setTimeout(()=>{if(_sh.isConnected&&!navOpen){_sh.classList.add("nvc");if(_bt)_bt.setAttribute("aria-expanded","false")}},1080)}}
   $("lb").onclick=langMenu;if($("rfb"))$("rfb").onclick=appRefresh;if($("pf"))$("pf").onclick=profForm;$("sw").onclick=swUser;$("lo").onclick=()=>{presOff();alog("out","");save();me=null;try{sessionStorage.removeItem("g-me");localStorage.removeItem("g-me")}catch(e){}render();showSplash("out")};
@@ -1171,7 +1171,7 @@ function hubInfo(k){
  if(k=="mgv"){const n=+((mgBadge().match(/\d+/)||[0])[0]);return{n,s:mgT("رسائل / مهام جديدة","New messages / tasks"),c:n?"amb":"red"}}
  if(k=="perf"){return{n:U.filter(x=>x.r=="agent"&&!x.off&&!isTU(x.u)).length,s:mgT("موظف نشط","Active agents"),c:"amb"}}
  if(k=="rq"){return{n:RQ().filter(q=>q.s=="pend"&&(me.r=="owner"||q.u==me.u)).length,s:mgT("طلبات معلّقة","Pending requests"),c:"amb"}}
- if(k=="apr"){const n=S.ue.length+S.cl.length+tcN()+rqN();return{n,s:mgT("طلبات موافقة","Pending approvals"),c:n?"amb":"grn"}}
+ if(k=="apr"){const n=S.ue.length+S.cl.length+tcN()+rqN()+(typeof attEditN==="function"?attEditN():0);return{n,s:mgT("طلبات موافقة","Pending approvals"),c:n?"amb":"grn"}}
  if(k=="usr"){return{n:U.filter(x=>!x.off).length,s:mgT("مستخدم","Users"),c:"red"}}
  if(k=="bin"){return{n:S.bin.length,s:mgT("عنصر محذوف","Deleted items"),c:"mut"}}
  if(k=="log"){return{n:S.al.length,s:mgT("عملية مسجلة","Logged actions"),c:"mut"}}
@@ -1347,7 +1347,7 @@ function bnav(tabs){
  return `<div class="bn"><button data-b="more" aria-label="${mgT("القائمة","Menu")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>${mgT("القائمة","Menu")}</button></div>`}
 function bindBN(tabs){document.querySelectorAll(".bn button").forEach(b=>b.onclick=()=>moreMenu(tabs))}
 function moreMenu(tabs){const l=tabs;
- open(`<h2>${mgT("القائمة","Menu")}</h2><div class="mg" id="mgl">${l.map(t=>{const kq=esc(((X.ar[t[1]]||D.ar[t[1]]||"")+" "+(X.en[t[1]]||D.en[t[1]]||"")+" "+t[0]).toLowerCase());return LK[t[0]]?`<a data-q="${kq}" href="${LK[t[0]]}" target="_blank" rel="noopener">${TL(t[1])} ↗</a>`:`<button data-q="${kq}" data-v="${t[0]}" class="${view==t[0]?"on":""}">${TL(t[1])}${t[0]=="mgv"?mgBadge():""}${t[0]=="apr"&&S.ue.length+S.cl.length+tcN()+rqN()?" ("+(S.ue.length+S.cl.length+tcN()+rqN())+")":""}</button>`}).join("")}</div><input type="search" id="mgq" class="nv-q" style="margin:12px 0 0" placeholder="🔍 ${mgT("بحث في التابات...","Search tabs...")}" autocomplete="off"><div class="row" style="margin:10px 0 0"><button class="btn g" id="x">${L("close")}</button></div>`);
+ open(`<h2>${mgT("القائمة","Menu")}</h2><div class="mg" id="mgl">${l.map(t=>{const kq=esc(((X.ar[t[1]]||D.ar[t[1]]||"")+" "+(X.en[t[1]]||D.en[t[1]]||"")+" "+t[0]).toLowerCase());return LK[t[0]]?`<a data-q="${kq}" href="${LK[t[0]]}" target="_blank" rel="noopener">${TL(t[1])} ↗</a>`:`<button data-q="${kq}" data-v="${t[0]}" class="${view==t[0]?"on":""}">${TL(t[1])}${t[0]=="mgv"?mgBadge():""}${t[0]=="apr"&&S.ue.length+S.cl.length+tcN()+rqN()+(typeof attEditN==="function"?attEditN():0)?" ("+(S.ue.length+S.cl.length+tcN()+rqN()+(typeof attEditN==="function"?attEditN():0))+")":""}</button>`}).join("")}</div><input type="search" id="mgq" class="nv-q" style="margin:12px 0 0" placeholder="🔍 ${mgT("بحث في التابات...","Search tabs...")}" autocomplete="off"><div class="row" style="margin:10px 0 0"><button class="btn g" id="x">${L("close")}</button></div>`);
  const mq=$("mgq"),ml=$("mgl");
  if(mq&&ml){const fl=()=>{const s=mq.value.trim().toLowerCase();ml.querySelectorAll("[data-q]").forEach(el=>{el.style.display=!s||el.dataset.q.includes(s)?"":"none"})};
   mq.oninput=fl;mq.onkeydown=e=>{if(e.key=="Enter"){const hit=[...ml.querySelectorAll("[data-q]")].find(el=>el.style.display!="none");if(hit)hit.click()}else if(e.key=="Escape"&&mq.value){e.stopPropagation();mq.value="";fl()}}}
@@ -2818,8 +2818,52 @@ Object.assign(X.ar,{att:"الحضور والانصراف"});Object.assign(X.en,{
 const ATT_ST=["Attend","Day Off","Absent","Vacation (Annual)","COMP","Attend on Official Holiday","Un paid","Marriage Vacation","Death Vacation","Official Holiday","Sick Leave","Early Leave ","Late Attend","Half Day"];
 const ATT_BRANCHES=["Rehab","Triumph","HO"];
 const ATT_CUST_SUP=false;const attCustCan=()=>!!me&&(me.r=="owner"||(ATT_CUST_SUP&&me.r=="sup"));
-let attOff=0,attCustOn=false,attCustDate="",attCustMode="day",attShowPend=false,attShowFilled=false,attShowMed=false,attShowConf=false,attShowLog=false,attEmp="";
-function attDB(){if(!S.att||typeof S.att!="object")S.att={u:{},alerts:[]};if(!S.att.u)S.att.u={};if(!S.att.alerts)S.att.alerts=[];return S.att}
+let attOff=0,attCustOn=false,attCustDate="",attCustMode="day",attShowPend=false,attShowFilled=null,attShowMed=false,attShowConf=false,attShowLog=false,attEmp="";
+function attDB(){if(!S.att||typeof S.att!="object")S.att={u:{},alerts:[],editReqs:[]};if(!S.att.u)S.att.u={};if(!S.att.alerts)S.att.alerts=[];if(!Array.isArray(S.att.editReqs))S.att.editReqs=[];return S.att}
+function attEditReqs(){return attDB().editReqs}
+function attEditN(){return (me&&me.r=="owner")?attEditReqs().filter(q=>q&&q.s=="pend").length:0}
+function attFmtRecShort(r){
+ if(!r||!r.st)return mgT("مسح اليوم","Clear day");
+ const p=[r.st.trim()];
+ if(r.ci||r.co)p.push((r.ci||"—")+"→"+(r.co||"—"));
+ if(r.note)p.push(r.note);
+ if(r.compFor)p.push("COMP: "+r.compFor);
+ if(r.holName)p.push(r.holName);
+ return p.join(" • ");
+}
+function attEditDecide(reqId,ans){
+ if(!me||me.r!="owner")return;
+ const q=attEditReqs().find(x=>x&&x.id==reqId);
+ if(!q||q.s!="pend")return;
+ q.s=ans;q.decAt=Date.now();q.decBy=me.u;
+ const uObj=attUser(q.emp);
+ if(ans=="ok"){
+  const _pd=_cp(uObj.days[q.dk]||null);
+  if(q.clear||!q.newRec){
+   delete uObj.days[q.dk];
+   try{window.__recordAttOp&&window.__recordAttOp(q.emp,q.dk,null)}catch(e){}
+   alog("edit",`Approved attendance clear (${nm(q.emp)}) ${q.dk} req by ${nm(q.by)}`,{k:"attDay",u:q.emp,dk:q.dk,prev:_pd});
+  }else{
+   const nr=_cp(q.newRec);
+   nr._ts=Date.now();nr.editApvBy=me.u;nr.editApvAt=nr._ts;
+   uObj.days[q.dk]=nr;
+   try{window.__recordAttOp&&window.__recordAttOp(q.emp,q.dk,nr)}catch(e){}
+   attCheckLimits(q.emp);
+   alog("edit",`Approved attendance edit (${nm(q.emp)}) ${q.dk}: ${attFmtRecShort(q.oldRec)} → ${attFmtRecShort(nr)} (req by ${nm(q.by)})`,{k:"attDay",u:q.emp,dk:q.dk,prev:_pd});
+  }
+  attSendMsg([q.by],`✅ تمت الموافقة على تعديل الحضور
+الموظف: ${nm(q.emp)}
+التاريخ: ${q.dk}
+التعديل الجديد: ${attFmtRecShort(q.newRec)}`);
+ }else{
+  alog("edit",`Rejected attendance edit (${nm(q.emp)}) ${q.dk} req by ${nm(q.by)}`);
+  attSendMsg([q.by],`❌ تم رفض طلب تعديل الحضور
+الموظف: ${nm(q.emp)}
+التاريخ: ${q.dk}
+الطلب المرفوض: ${attFmtRecShort(q.newRec)}`);
+ }
+ save();render();
+}
 function attUser(u){
  const d=attDB().u;
  if(!d[u]){
@@ -3033,6 +3077,7 @@ function attAllConfs(){
 function attAllMeds(){
  const list=[];
  Object.entries(attDB().u||{}).forEach(([u,obj])=>{
+  if((!me||me.r!="owner")&&isOwnerU(u))return;
   Object.entries(obj.days||{}).forEach(([dk,r])=>{
    if(r&&r.st=="Sick Leave"&&r.med&&r.med.data)list.push({u,dk,r});
   });
@@ -3121,9 +3166,26 @@ function attCompExpiryAlerts(refNow){
  return res;
 }
 
+const _aprV4=aprV;
+aprV=function(a){
+ _aprV4(a);
+ if(!me||me.r!="owner")return;
+ const pend=attEditReqs().filter(q=>q&&q.s=="pend").sort((x,y)=>(y.at||0)-(x.at||0));
+ a.insertAdjacentHTML("afterbegin",`<div class="box" style="border-top-color:var(--amb)"><h3>🛡️ ${mgT("طلبات تعديل الحضور والانصراف","Attendance Edit Requests")}${pend.length?" ("+pend.length+")":""}</h3>${pend.map(q=>`<div class="tk cs"><span style="font-size:20px">📝</span><div class="t"><b>${esc(nm(q.emp))}</b> • ${esc(q.dk)} <small style="display:inline;color:var(--mut)">(${mgT("طلب من","Requested by")}: <b>${esc(nm(q.by))}</b> • ${fdt(q.at)})</small><small>${mgT("المسجّل حالياً","Current")}: <b>${esc(attFmtRecShort(q.oldRec))}</b> ⬅️ ${mgT("التعديل المطلوب","Requested")}: <b style="color:var(--grn)">${esc(attFmtRecShort(q.newRec))}</b></small>${q.reason?`<small>${mgT("السبب","Reason")}: ${esc(q.reason)}</small>`:""}</div><div class="row" style="margin:0"><button class="btn gr s" data-apraed="${esc(q.id)}|ok">${TL("approve")}</button><button class="btn g s dl" data-apraed="${esc(q.id)}|rej">${TL("reject")}</button></div></div>`).join("")||`<div class="empty">${TL("aprE")}</div>`}</div>`);
+ a.querySelectorAll("[data-apraed]").forEach(b=>b.onclick=()=>{const[id,ans]=b.dataset.apraed.split("|");attEditDecide(id,ans)});
+};
 function attCheck(){
  if(!me||!sup())return;
  const db=attDB(),nowT=Date.now();let ch=false;
+ if(me.r=="owner"){
+  attEditReqs().forEach(q=>{
+   if(q&&q.s=="pend"&&nfNew("aed:"+q.id+":"+me.u)){
+    mgToast("🛡️",mgT("طلب تعديل حضور من ","Attendance edit request from ")+nm(q.by),
+     `${nm(q.emp)} (${q.dk}): ${attFmtRecShort(q.oldRec)} ⬅️ ${attFmtRecShort(q.newRec)}${q.reason?" • "+q.reason:""}`,
+     [[mgT("موافقة","Confirm"),()=>attEditDecide(q.id,"ok"),"gr"],[mgT("رفض","Reject"),()=>attEditDecide(q.id,"rej")],[mgT("فتح","Open"),()=>{view="apr";render()}]]);
+   }
+  });
+ }
  /* 1. Early Leave / Late Attend confirmation notifications */
  attAllConfs().forEach(({u,dk,r})=>{
   if(r.apvSt=="pend"&&(r.apv==me.u||me.r=="owner")&&nfNew("attc:"+u+":"+dk+":"+r.at+":"+me.u)){
@@ -3391,8 +3453,8 @@ function attRepGo(sc,e,y,ed){
 }
 
 function attV(a){
- const emps=me.r=="owner"?U.filter(x=>(x.r=="owner"||x.r=="sup"||x.r=="agent")&&!isTU(x.u)):(me.r=="sup"?U.filter(x=>(x.r=="sup"||x.r=="agent")&&!x.off&&!isResigned(x.u)&&!isTU(x.u)):[me]);
- if(!attEmp||(me.r=="owner"||me.r=="sup"?!emps.some(x=>x.u==attEmp):attEmp!=me.u))attEmp=me.u;
+ const emps=me.r=="owner"?U.filter(x=>(x.r=="owner"||x.r=="sup"||x.r=="agent")&&!isTU(x.u)):(me.r=="sup"?U.filter(x=>(x.r=="sup"||x.r=="agent")&&!isOwnerU(x.u)&&!x.off&&!isResigned(x.u)&&!isTU(x.u)):[me]);
+ if(!attEmp||(me.r!="owner"&&isOwnerU(attEmp))||(me.r=="owner"||me.r=="sup"?!emps.some(x=>x.u==attEmp):attEmp!=me.u))attEmp=me.u;
 
  const uObj=attUser(attEmp),td=attTodayK(),isCust=attCustCan()&&attCustOn,P=isCust?attCustomPeriod(attCustDate||td,attCustMode):attPeriod(attOff),rec=uObj.days,st=attStats(P,rec),nowD0=new Date(),inCur=!isCust&&nowD0>=P.st&&nowD0<=P.en,balYr=isCust?P.st.getFullYear():(inCur?nowD0.getFullYear():P.st.getFullYear()),balRef=isCust?P.st:(inCur?nowD0:null),bal=attCalcBal(attEmp,balYr,balRef);
  {const pg=document.getElementById("pgt");if(pg){let sm=pg.querySelector(".pgs");if(!sm){sm=document.createElement("small");sm.className="pgs";pg.appendChild(sm)}sm.textContent=nm(attEmp)||uObj.meta.name||attEmp;pg.classList.add("pg2")}}
@@ -3495,22 +3557,38 @@ function attV(a){
    ${r.apvSt=="pend"&&(r.apv==me.u||me.r=="owner")?`<button class="btn gr s" data-cf="${esc(u)}|${dk}|ok">✓ ${mgT("تأكيد","Confirm")}</button><button class="btn g s dl" data-cf="${esc(u)}|${dk}|rej">✕ ${mgT("رفض","Reject")}</button>`:""}
   </div>`).join("")}</div>`:""}
  </div>`:""}
+ ${(()=>{
+  const edAll=attEditReqs().filter(q=>q&&!isOwnerU(q.emp)||(me.r=="owner"));
+  const edVis=me.r=="owner"?edAll.filter(q=>q.s=="pend"):edAll.filter(q=>!isOwnerU(q.emp)&&q.s=="pend");
+  if(!edVis.length)return "";
+  return `<div class="box" style="border-top-color:var(--amb)">
+   <h3 style="margin:0 0 8px">🛡️ ${mgT("طلبات تأكيد تعديل الحضور","Attendance Edit Confirmations")} (${edVis.length})</h3>
+   ${edVis.map(q=>`<div class="tk cs" style="border-inline-start:5px solid var(--amb);padding-inline-start:8px">
+    <div class="t"><b>${esc(nm(q.emp))}</b> • ${esc(q.dk)} <small style="display:inline;color:var(--mut)">(${mgT("بواسطة","by")} ${esc(attWho(q.by))} • ${fdt(q.at)})</small>
+     <small>${mgT("الحالي","Current")}: <b>${esc(attFmtRecShort(q.oldRec))}</b> ⬅️ ${mgT("المطلوب","Requested")}: <b style="color:var(--grn)">${esc(attFmtRecShort(q.newRec))}</b>${q.reason?` • ${mgT("السبب","Reason")}: ${esc(q.reason)}`:""}</small>
+    </div>
+    ${me.r=="owner"?`<div class="row" style="margin:0"><button class="btn gr s" data-aed="${esc(q.id)}|ok">✓ ${mgT("موافقة","Confirm")}</button><button class="btn g s dl" data-aed="${esc(q.id)}|rej">✕ ${mgT("رفض","Reject")}</button></div>`:`<span class="tag prog">⏳ ${mgT("بانتظار موافقة المدير","Awaiting Owner Confirmation")}</span>`}
+   </div>`).join("")}
+  </div>`;
+ })()}
  ${me.r=="owner"?`<div class="box">
   <div class="row" style="margin:0 0 8px;align-items:center">
    <h3 style="margin:0;flex:1">🏥 ${mgT("أرشيف التقارير الطبية (للـ HR)","Medical Reports Archive (HR)")} (${allMeds.length})</h3>
    <button class="btn g s" id="at_mtog">${attShowMed?mgT("إخفاء","Hide"):mgT("عرض الأرشيف","Show archive")}</button>
   </div>
   ${attShowMed?`<div class="atx" id="at_mw">${(allMeds.map(({u,dk,r})=>`<div class="tk cs"><div class="t"><b>${esc(nm(u))}</b> • ${dk}<small>${esc(r.med.name||"Medical Report")} • ${fdt(r.med.d||r.at)}</small></div><button class="btn gr s" data-vm="${esc(u)}|${dk}">👁 ${mgT("عرض / تحميل","View / Download")}</button></div>`).join("")||`<div class="empty">—</div>`)}</div>`:""}
- </div>
- <div class="box">
+ </div>`:""}
+ ${(me.r=="owner"||(me.r=="sup"&&!isOwnerU(attEmp)))?`<div class="box">
   <div class="row" style="margin:0 0 8px;align-items:center">
-   <h3 style="margin:0;flex:1">🔒 ${mgT("الأيام المسجلة (تعديل المدير فقط)","Filled Days (Owner Edit Only)")} (${filled.length})</h3>
-   <button class="btn g s" id="at_tog">${attShowFilled?mgT("إخفاء","Hide"):mgT("عرض للتعديل","Show to edit")}</button>
+   <h3 style="margin:0;flex:1">${me.r=="owner"?"🔒 "+mgT("الأيام المسجلة","Recorded Attendance Days"):"📋 "+mgT("الأيام المسجلة (أي تعديل يُرسل للمدير للتأكيد)","Recorded Days (Edits require Owner confirmation)")} (${filled.length})</h3>
+   <button class="btn g s" id="at_tog">${(attShowFilled||me.r=="sup")&&attShowFilled!==false?mgT("إخفاء","Hide"):mgT("عرض التفاصيل","Show details")}</button>
   </div>
-  ${attShowFilled?`<div id="at_done">${filled.map(x=>{
+  ${((attShowFilled===true)||(me.r=="sup"&&attShowFilled!==false))?`<div id="at_done">${filled.map(x=>{
    const r=rec[x.k],h=attHrs(r.ci,r.co);
-   const extraTxt=[r.note,r.compFor?"COMP: "+r.compFor:"",r.holName?"Holiday: "+r.holName:"",r.apv?("Apv: "+attWho(r.apv)+" ("+(r.apvSt||"pend")+")"):""].filter(Boolean).join(" • ");
-   return`<div class="tk" data-ae="${x.k}"><div class="t"><b>${x.disp}</b> (${x.wd})<small>${esc(r.ci||"—")} → ${esc(r.co||"—")}${h!==""?" • "+h+"h":""}${extraTxt?" • "+esc(extraTxt):""}</small></div>${r.med&&r.med.data?`<button class="btn g s" data-vm="${esc(attEmp)}|${x.k}">🏥</button>`:""}<span class="tag ${r.st=="Attend"?"done":r.st=="Day Off"?"lo":"prog"}">${esc(r.st)}</span><button class="btn g s" data-ae="${x.k}">✎ ${mgT("تعديل","Edit")}</button></div>`;
+   const pendEd=attEditReqs().find(q=>q&&q.s=="pend"&&q.emp==attEmp&&q.dk==x.k);
+   const byTxt=r.by?(mgT("سجّله: ","By: ")+attWho(r.by)):"";
+   const extraTxt=[r.note,r.compFor?"COMP: "+r.compFor:"",r.holName?"Holiday: "+r.holName:"",r.apv?("Apv: "+attWho(r.apv)+" ("+(r.apvSt||"pend")+")"):"",byTxt].filter(Boolean).join(" • ");
+   return`<div class="tk" data-ae="${x.k}"><div class="t"><b>${x.disp}</b> (${x.wd})${pendEd?` <span class="tag prog">⏳ ${mgT("طلب تعديل معلّق: ","Pending edit: ")}${esc(attFmtRecShort(pendEd.newRec))}</span>`:""}<small>${esc(r.ci||"—")} → ${esc(r.co||"—")}${h!==""?" • "+h+"h":""}${extraTxt?" • "+esc(extraTxt):""}</small></div>${r.med&&r.med.data&&me.r=="owner"?`<button class="btn g s" data-vm="${esc(attEmp)}|${x.k}">🏥</button>`:""}<span class="tag ${r.st=="Attend"?"done":r.st=="Day Off"?"lo":"prog"}">${esc(r.st)}</span><button class="btn g s" data-ae="${x.k}">✎ ${me.r=="owner"?mgT("تعديل","Edit"):mgT("طلب تعديل","Request Edit")}</button></div>`;
   }).join("")||`<div class="empty">—</div>`}</div>`:""}
  </div>`:""}`;
  $("at_prev").onclick=()=>{if(attCustCan()&&attCustOn){attCustDate=attShiftDate(attCustDate||td,attCustMode=="week"?-7:-1)}else attOff--;render()};
@@ -3525,7 +3603,7 @@ function attV(a){
  if($("at_srp"))$("at_srp").onclick=()=>attSplitReportModal(attEmp,bal.Y);
  if($("at_blg"))$("at_blg").onclick=()=>attTog("at_lw",()=>{attShowLog=!attShowLog},()=>attShowLog&&(uObj.bal.log||[]).length);
  if($("at_ptog"))$("at_ptog").onclick=()=>attTog("at_pw",()=>{attShowPend=!attShowPend},()=>attShowPend);
- if($("at_tog"))$("at_tog").onclick=()=>attTog("at_done",()=>{attShowFilled=!attShowFilled},()=>attShowFilled);
+ if($("at_tog"))$("at_tog").onclick=()=>attTog("at_done",()=>{const cur=(attShowFilled===true)||(me.r=="sup"&&attShowFilled!==false);attShowFilled=!cur},()=>(attShowFilled===true)||(me.r=="sup"&&attShowFilled!==false));
  if($("at_mtog"))$("at_mtog").onclick=()=>attTog("at_mw",()=>{attShowMed=!attShowMed},()=>attShowMed);
  if($("at_ctog"))$("at_ctog").onclick=()=>attTog("at_cw",()=>{attShowConf=!attShowConf},()=>attShowConf||pendConfs.length);
  if($("at_imp"))$("at_imp").onclick=()=>attImport(uObj);
@@ -3533,6 +3611,7 @@ function attV(a){
  a.querySelectorAll("[data-alak]").forEach(b=>b.onclick=()=>{const[id,act]=b.dataset.alak.split(":");attAlertAct(id,act)});
  a.querySelectorAll("[data-ceemp]").forEach(e=>e.onclick=()=>{attEmp=e.dataset.ceemp;render()});
  a.querySelectorAll("[data-cf]").forEach(b=>b.onclick=()=>{const[u,dk,ans]=b.dataset.cf.split("|");attConfirmAct(u,dk,ans)});
+ a.querySelectorAll("[data-aed]").forEach(b=>b.onclick=()=>{const[id,ans]=b.dataset.aed.split("|");attEditDecide(id,ans)});
  a.querySelectorAll("[data-vm]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();const[u,dk]=b.dataset.vm.split("|");attViewMed(u,dk)});
  a.querySelectorAll("[data-af],[data-ak]").forEach(el=>el.onclick=ev=>{ev.stopPropagation();attModal(el.dataset.af||el.dataset.ak,false)});
  a.querySelectorAll("[data-ae]").forEach(el=>el.onclick=ev=>{ev.stopPropagation();if(ev.target.closest("[data-vm]"))return;attModal(el.dataset.ae,true)});
@@ -3557,23 +3636,10 @@ function attTog(id,flip,will){
  }
 }
 function attModal(dk,isEdit){
+ if(!me||(me.r!="owner"&&isOwnerU(attEmp)))return;
  const uObj=attUser(attEmp),r=uObj.days[dk]||{};
- if(r.st&&me.r!="owner"){
-  if(!ATT_SUP)return;
-  const askPw=()=>{
-   open(`<h2>🔒 ${mgT("حماية تعديل يوم مسجّل","Edit Protection")}</h2>
-   <div class="f" style="margin-top:10px">
-    <label>${mgT("أدخل كلمة مرور التعديل","Enter edit password")}<input id="ap_pw" type="password" autocomplete="off"></label>
-    <div class="err" id="ap_er"></div>
-    <div class="row" style="margin:6px 0 0"><button class="btn g" id="x">${L("cancel")}</button><button class="btn gr" id="ap_ok">${L("confirm")||mgT("تأكيد","Confirm")}</button></div>
-   </div>`);
-   $("x").onclick=close;
-   const ch=async()=>{if(await attPwOk($("ap_pw").value))attModalOpen(dk,isEdit,uObj,r);else $("ap_er").textContent=mgT("كلمة المرور غير صحيحة","Wrong password")};
-   $("ap_ok").onclick=ch;$("ap_pw").onkeydown=e=>{if(e.key=="Enter")ch()};
-  };
-  askPw();return;
- }
- attModalOpen(dk,isEdit,uObj,r);
+ if(r.st&&me.r!="owner"&&!ATT_SUP)return;
+ attModalOpen(dk,isEdit||!!r.st,uObj,r);
 }
 function attModalOpen(dk,isEdit,uObj,r){
  const d=new Date(dk+"T00:00:00"),disp=`${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth()+1).padStart(2,"0")}/${d.getFullYear()}`,wd=d.toLocaleDateString("en-US",{weekday:"long"});
@@ -3585,7 +3651,8 @@ function attModalOpen(dk,isEdit,uObj,r){
  const compLegacy=(r.st=="COMP"&&r.compFor&&!r.compId)?[{id:"legacy:"+dk,label:r.compFor,total:1,rem:1}]:[];
  const compOpts=[...compAvail,...compLegacy];
  let medObj=r.med||null;
- open(`<h2>📅 ${disp} (${wd})</h2><div class="f" style="margin-top:10px">
+ const needOwnerConfirm=!!(r&&r.st&&me.r!="owner");
+ open(`<h2>📅 ${disp} (${wd}) — ${esc(nm(attEmp))}</h2>${needOwnerConfirm?`<div style="margin-top:8px;padding:9px 12px;border-radius:10px;background:rgba(240,138,28,.14);border:1px solid var(--amb);font-size:13px;font-weight:700;color:var(--amb)">🛡️ ${mgT("هذا اليوم مسجّل بالفعل ("+r.st.trim()+") — التعديل هيتبعت للمدير للتأكيد الأول ومش هيتطبق غير بعد موافقته.","This day is already recorded ("+r.st.trim()+") — your edit will be sent to the Owner for confirmation before taking effect.")}</div>`:""}<div class="f" style="margin-top:10px">
   <label>Status<select id="am_st">${[["","—"],...ATT_ST.map(s=>[s,s])].map(([k,t])=>`<option value="${esc(k)}" ${(r.st||"")==k?"selected":""}>${esc(t)}</option>`).join("")}</select></label>
   <div id="am_half_h" style="display:none;color:var(--amb);font-size:13px;font-weight:600">ℹ️ ${mgT("الهاف داي بيخصم نص يوم (0.5) من رصيد السنوي.","Half Day deducts 0.5 day from Annual Leave balance.")}</div>
   <div id="am_w_time" class="row" style="margin:0;display:none">
@@ -3625,9 +3692,10 @@ function attModalOpen(dk,isEdit,uObj,r){
    <label>${mgT("مين اللي وافقلك؟ *","Who approved this? *")}<select id="am_apv"><option value="">—</option>${approvers.map(x=>`<option value="${esc(x.u)}" ${(r.apv||"")==x.u?"selected":""}>${esc(attWho(x.u))}${x.r=="owner"&&me.r!="owner"?"":" ("+L("role")[x.r]+")"}</option>`).join("")}</select></label>
    <label>${mgT("سبب / ملاحظة (اختياري)","Reason / Note (optional)")}<input id="am_apvn" value="${esc(r.apvNote||"")}"></label>
   </div>
+  ${needOwnerConfirm?`<label>${mgT("سبب التعديل (يظهر للمدير) *","Reason for edit (shown to Owner) *")}<input id="am_edrs" placeholder="${mgT("مثال: تم اختيار الفرع أو الشيفت بالخطأ...","e.g. Wrong branch or shift selected...")}"></label>`:""}
   <div id="am_hr" style="font-size:13px;color:var(--mut)"></div>
   <div class="err" id="am_err"></div>
-  <div class="row" style="margin:6px 0 0"><button class="btn g" id="x">${L("cancel")}</button><button class="btn gr" id="sv">${L("save")}</button>${isEdit&&me.r=="owner"?`<button class="btn g dl" id="am_clr">${mgT("مسح اليوم","Clear day")}</button>`:""}</div>
+  <div class="row" style="margin:6px 0 0"><button class="btn g" id="x">${L("cancel")}</button><button class="btn gr" id="sv">${needOwnerConfirm?("📨 "+mgT("إرسال طلب التعديل للمدير","Send Edit Request to Owner")):L("save")}</button>${isEdit&&me.r=="owner"?`<button class="btn g dl" id="am_clr">${mgT("مسح اليوم","Clear day")}</button>`:""}</div>
  </div>`);
  const syncUI=()=>{
   const v=$("am_st").value,needT=ATT_PRES.includes(v);
@@ -3700,6 +3768,31 @@ function attModalOpen(dk,isEdit,uObj,r){
    recObj.apv=apv;recObj.apvNote=apvNote;
    recObj.apvSt=(apv==me.u&&me.r=="owner")?"ok":(r.apv==apv&&r.apvSt?r.apvSt:"pend");
    if(recObj.apvSt=="ok")recObj.apvAt=Date.now();
+  }
+  if(needOwnerConfirm){
+   const edReason=($("am_edrs")&&$("am_edrs").value.trim())||"";
+   if(!edReason){er.textContent=mgT("اكتب سبب التعديل عشان يظهر للمدير","Please enter the reason for editing");if($("am_edrs"))$("am_edrs").focus();return}
+   if(attFmtRecShort(r)===attFmtRecShort(recObj)&&(r.med==recObj.med)){er.textContent=mgT("مفيش أي تغيير عن البيانات المسجلة حالياً","No changes made to the current record");return}
+   const reqs=attEditReqs();
+   for(let i=reqs.length-1;i>=0;i--){if(reqs[i]&&reqs[i].s=="pend"&&reqs[i].emp==attEmp&&reqs[i].dk==dk)reqs.splice(i,1)}
+   const reqId="aed_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,6);
+   const reqObj={id:reqId,emp:attEmp,dk,oldRec:_cp(r),newRec:_cp(recObj),reason:edReason,by:me.u,at:Date.now(),s:"pend"};
+   reqs.push(reqObj);
+   const owners=U.filter(x=>x.r=="owner"&&!x.off).map(x=>x.u);
+   const msgTxt=`🛡️ طلب تأكيد تعديل حضور
+بواسطة: ${nm(me.u)}
+الموظف: ${nm(attEmp)}
+التاريخ: ${disp} (${wd})
+الحالي: ${attFmtRecShort(r)}
+المطلوب: ${attFmtRecShort(recObj)}
+السبب: ${edReason}
+افتح تاب Approvals أو Attendance للموافقة أو الرفض.`;
+   attSendMsg(owners,msgTxt);
+   try{if(window.pushNotify)window.pushNotify(owners,"🛡️ طلب تعديل حضور • "+nm(attEmp),nm(me.u)+" يطلب تعديل "+dk+": "+attFmtRecShort(r)+" ← "+attFmtRecShort(recObj),"aed_"+reqId,false)}catch(e){}
+   stopCam();alog("edit",`Requested attendance edit (${nm(attEmp)}) ${dk}: ${attFmtRecShort(r)} → ${attFmtRecShort(recObj)}`);
+   save();close();render();
+   mgToast("📨",mgT("تم إرسال طلب التعديل للمدير","Edit request sent to Owner"),mgT("هيفضل اليوم على وضعه الحالي لحد ما المدير يوافق على التعديل.","The current record remains unchanged until the Owner confirms."),[[mgT("تمام","OK"),()=>{}]]);
+   return;
   }
   recObj._ts=Date.now();const _pd=_cp(uObj.days[dk]||null);uObj.days[dk]=recObj;try{window.__recordAttOp&&window.__recordAttOp(attEmp,dk,recObj)}catch(e){}
   if(st=="Sick Leave"){
