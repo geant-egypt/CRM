@@ -1502,7 +1502,7 @@ function kickUser(u){if(!me||me.r!="owner"||u==me.u)return;
   fetch(DB.url+"/pres/"+u+".json",{method:"DELETE"}).catch(()=>{});delete DB.pres[u]}
  else{const k=kickRead();k[u]=n;try{localStorage.setItem(KK,JSON.stringify(k))}catch(e){}const p=presRead();delete p[u];presWrite(p)}
  onlineUpd()}
-function doKick(t){if(!me)return;const u=me.u;
+function doKick(t){if(!me)return;const u=me.u;try{if(typeof window.__signalMobileLogout==="function")window.__signalMobileLogout(u)}catch(e){}
  try{sessionStorage.setItem("g-kseen",String(t))}catch(e){}
  const b=kbRead();b[u]=Date.now();try{localStorage.setItem(KB,JSON.stringify(b))}catch(e){}
  if(DB.url){try{fetch(DB.url+"/pres/"+u+".json",{method:"DELETE"})}catch(e){}}
@@ -3141,31 +3141,73 @@ function attTenureTxt(t){
 }
 function attWho(u){const o=U.find(x=>x.u==u);return(me&&me.r!="owner"&&(u=="owner"||(o&&o.r=="owner")))?mgT("الإدارة","Management"):nm(u)}
 function attFmtD(d){return String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear()}
-function attCalcBal(u,yr,refDate){
- const uObj=attUser(u),b=uObj.bal,plan=(b.plan==30?30:21),nowD=new Date(),Y=yr||nowD.getFullYear();
+const ANN_CARRY_MAX=5;
+function attCalcBal(u,yr,refDate,_depth){
+ const uObj=attUser(u),b=uObj.bal,plan=(b.plan==30?30:21),nowD=new Date(),Y=+(yr||nowD.getFullYear());
  const mRate=Math.round((plan/12)*100)/100;
  const mElapsed=(refDate&&refDate.getFullYear()==Y)?(refDate.getMonth()+1):((Y<nowD.getFullYear())?12:(Y>nowD.getFullYear()?1:(nowD.getMonth()+1)));
+ const R=(refDate&&refDate.getFullYear()==Y)?refDate:(Y<nowD.getFullYear()?new Date(Y,11,31,23,59):(Y>nowD.getFullYear()?new Date(Y,0,1):nowD));
  let accrued=Math.round((plan/12)*mElapsed*100)/100,base=plan,hire=null;
+ const effStartD=rehireEffectiveStart(u,uObj.meta&&uObj.meta.start);
  {
-  const R=(refDate&&refDate.getFullYear()==Y)?refDate:(Y<nowD.getFullYear()?new Date(Y,11,31,23,59):(Y>nowD.getFullYear()?new Date(Y,0,1):nowD));
-  const effStart=rehireEffectiveStart(u,uObj.meta&&uObj.meta.start);const th=attTier(effStart,R);
+  const th=attTier(effStartD,R);
   if(th){
    if(th.tier===0){base=0;accrued=0;hire={t:0,six:th.six,one:th.one}}
    else if(th.tier===15){base=15;accrued=15;hire={t:15,six:th.six,one:th.one}}
    else if(th.one.getFullYear()==Y){accrued=Math.max(15,accrued);hire={t:"x",six:th.six,one:th.one}}
   }
  }
- let annUsed=0,compEarned=0,compUsed=0;
- const effStartD=rehireEffectiveStart(u,uObj.meta&&uObj.meta.start);Object.entries(uObj.days||{}).forEach(([dk,r])=>{if(effStartD&&dk<effStartD)return;
+ let annUsedQ1=0,annUsedAfterQ1=0,compEarned=0,compUsed=0,prevYearHasData=false;
+ const q1End=Y+"-03-31",prevPrefix=(Y-1)+"-";
+ Object.entries(uObj.days||{}).forEach(([dk,r])=>{
+  if(effStartD&&dk<effStartD)return;
   if(!r||!r.st)return;
+  if(dk.startsWith(prevPrefix))prevYearHasData=true;
   if(dk.startsWith(Y+"-")){
-   if(r.st=="Vacation (Annual)")annUsed+=1;
-   else if(r.st=="Half Day")annUsed+=0.5;
+   let av=0;
+   if(r.st=="Vacation (Annual)")av=1;
+   else if(r.st=="Half Day")av=0.5;
+   if(av>0){if(dk<=q1End)annUsedQ1+=av;else annUsedAfterQ1+=av;}
    if(r.st=="Attend on Official Holiday")compEarned+=1;
    if(r.st=="COMP")compUsed+=1;
   }
  });
+ if(b.annAdjY&&b.annAdjY[Y-1]!=null)prevYearHasData=true;
+ if(effStartD&&+(effStartD.slice(0,4))<=Y-1)prevYearHasData=true;
+
+ const annUsed=Math.round((annUsedQ1+annUsedAfterQ1)*100)/100;
  const annAdj=(b.annAdjY&&b.annAdjY[Y]!=null)?(+b.annAdjY[Y]||0):(Y==nowD.getFullYear()?(+b.annAdj||0):0);
+
+ // Carryover rule (all plans 21 / 30 / 15): max 5 unused days carried from Y-1 into Y, valid ONLY through 31/03 of year Y (FIFO on Q1 annual leave)!
+ let carryIn=0,carryUsed=0,carryRemNow=0,carryExpired=0;
+ const inCarryWindow=(R.getFullYear()==Y&&(R.getMonth()<2||(R.getMonth()===2&&R.getDate()<=31)));
+ if((_depth||0)<2&&prevYearHasData){
+  const prevEnd=new Date(Y-1,11,31,23,59);
+  if(!effStartD||effStartD<=((Y-1)+"-12-31")){
+   const prevBal=attCalcBal(u,Y-1,prevEnd,(_depth||0)+1);
+   if(prevBal&&prevBal.annRemOwnYear>0){
+    carryIn=Math.round(Math.min(ANN_CARRY_MAX,prevBal.annRemOwnYear)*100)/100;
+   }
+  }
+ }
+ if(carryIn>0){
+  carryUsed=Math.round(Math.min(carryIn,annUsedQ1)*100)/100;
+  const unusedCarry=Math.round(Math.max(0,carryIn-carryUsed)*100)/100;
+  if(inCarryWindow){carryRemNow=unusedCarry;carryExpired=0}
+  else{carryRemNow=0;carryExpired=unusedCarry}
+ }
+ const annUsedFromOwn=Math.round((annUsed-carryUsed)*100)/100;
+ const annOwnTotal=Math.round((base+annAdj)*100)/100;
+ const annOwnAccTotal=Math.round((accrued+annAdj)*100)/100;
+ const annRemOwnYear=Math.round((annOwnTotal-annUsedFromOwn)*100)/100;
+
+ // Effective totals including active/used carryover
+ const activeCarryCredit=Math.round((carryUsed+carryRemNow)*100)/100;
+ const annTotal=Math.round((annOwnTotal+activeCarryCredit)*100)/100;
+ const annAccTotal=Math.round((annOwnAccTotal+activeCarryCredit)*100)/100;
+ const annRemYear=Math.round((annTotal-annUsed)*100)/100;
+ const annRemNow=Math.round((annAccTotal-annUsed)*100)/100;
+
  const compLogYr=(b.log||[]).reduce((s,l)=>{
   if(!l||l.tp!="comp")return s;
   const dObj=new Date(l.d||Date.now());
@@ -3174,12 +3216,8 @@ function attCalcBal(u,yr,refDate){
   return lYr==Y?s+(+l.delta||0):s;
  },0);
  const compAdj=(b.log&&b.log.some(l=>l&&l.tp=="comp"))?Math.round(compLogYr*100)/100:(Y==nowD.getFullYear()?(+b.compAdj||0):0);
- const annTotal=Math.round((base+annAdj)*100)/100;
- const annAccTotal=Math.round((accrued+annAdj)*100)/100;
- const annRemYear=Math.round((annTotal-annUsed)*100)/100;
- const annRemNow=Math.round((annAccTotal-annUsed)*100)/100;
  const compBal=Math.round((compEarned+compAdj-compUsed)*100)/100;
- return{Y,plan,base,hire,mRate,mElapsed,accrued,annAdj,annTotal,annAccTotal,annUsed,annRemYear,annRemNow,compEarned,compUsed,compAdj,compBal};
+ return{Y,plan,base,hire,mRate,mElapsed,accrued,annAdj,annOwnTotal,annRemOwnYear,carryIn,carryUsed,carryRemNow,carryExpired,inCarryWindow,annUsedFromOwn,annTotal,annAccTotal,annUsed,annRemYear,annRemNow,compEarned,compUsed,compAdj,compBal};
 }
 function attCompPool(uObj,excludeDk,yr){
  const Y=+(yr||(excludeDk?String(excludeDk).slice(0,4):new Date().getFullYear()));
@@ -3499,17 +3537,23 @@ function attSplitReportData(u,yr){
   else if(baseBal.hire.t===15)entitled=15;
  }
  const annAdj=(b.annAdjY&&b.annAdjY[Y]!=null)?(+b.annAdjY[Y]||0):(Y==new Date().getFullYear()?(+b.annAdj||0):0);
- const annTotal=Math.round((entitled+annAdj)*100)/100;
+ const carryIn=baseBal.carryIn||0,carryUsed=baseBal.carryUsed||0,carryRemNow=baseBal.carryRemNow||0,carryExpired=baseBal.carryExpired||0,inCarryWindow=!!baseBal.inCarryWindow;
+ const annOwnTotal=Math.round((entitled+annAdj)*100)/100;
+ const annTotal=Math.round((annOwnTotal+carryUsed+carryRemNow)*100)/100;
  const annEntries=[];
+ let carryPoolLeft=carryIn;
  Object.entries(uObj.days||{}).sort((a,b2)=>a[0].localeCompare(b2[0])).forEach(([dk,r])=>{
   if(!r||!r.st||!dk.startsWith(Y+"-")||(effStartR&&dk<effStartR))return;
   if(r.st=="Vacation (Annual)"||r.st=="Half Day"){
    const dVal=r.st=="Half Day"?0.5:1;
-   annEntries.push({dk,st:r.st,days:dVal,note:r.note||""});
+   let fromCarry=0;
+   if(dk<=Y+"-03-31"&&carryPoolLeft>0){fromCarry=Math.min(carryPoolLeft,dVal);carryPoolLeft=Math.round((carryPoolLeft-fromCarry)*100)/100}
+   annEntries.push({dk,st:r.st,days:dVal,fromCarry,note:r.note||""});
   }
  });
  const annUsed=Math.round(annEntries.reduce((s,x)=>s+x.days,0)*100)/100;
  const annNet=Math.round((annTotal-annUsed)*100)/100;
+ const nextCarryPreview=Math.round(Math.min(ANN_CARRY_MAX,Math.max(0,baseBal.annRemOwnYear||0))*100)/100;
 
  // COMP entries: Official Holiday attendance (earned) + COMP balance additions + COMP days taken
  const holEarned=[],compAdjAdds=[],compTaken=[];
@@ -3534,7 +3578,7 @@ function attSplitReportData(u,yr){
  const compUsedTotal=Math.round(compTaken.length*100)/100;
  const compNet=Math.round((compEarnedTotal-compUsedTotal)*100)/100;
 
- return{u,uObj,Y,ri,plan,entitled,annAdj,annTotal,annUsed,annNet,annEntries,holEarned,compAdjAdds,compTaken,compEarnedTotal,compUsedTotal,compNet};
+ return{u,uObj,Y,ri,plan,entitled,annAdj,annOwnTotal,carryIn,carryUsed,carryRemNow,carryExpired,inCarryWindow,nextCarryPreview,annTotal,annUsed,annNet,annEntries,holEarned,compAdjAdds,compTaken,compEarnedTotal,compUsedTotal,compNet};
 }
 
 function attSplitReportModal(empU,yr){
@@ -3554,12 +3598,13 @@ function attSplitReportModal(empU,yr){
   <div class="box" style="margin:0 0 12px;border-top-color:var(--grn)">
    <h3 style="margin:0 0 8px">🌴 ${mgT("الإجازات السنوية (Annual Leave) — سنة","Annual Leave — Year")} ${repD.Y}</h3>
    <div class="stats" style="margin:0 0 10px">
-    <div class="st" style="--c:var(--amb)"><b>${repD.annTotal}</b><span>${mgT("إجمالي المستحق","Total Entitled")} (${repD.entitled}${repD.annAdj?` ${repD.annAdj>0?"+":""}${repD.annAdj}`:""})</span></div>
+    <div class="st" style="--c:var(--amb)"><b>${repD.annTotal}</b><span>${mgT("إجمالي المستحق","Total Entitled")} (${repD.entitled}${repD.annAdj?` ${repD.annAdj>0?"+":""}${repD.annAdj}`:""}${repD.carryIn>0?` + ${mgT("مُرحّل","Carry")} ${repD.carryUsed+repD.carryRemNow}`:""})</span></div>
+    <div class="st" style="--c:var(--grn)"><b>${repD.carryIn}</b><span>${mgT(`مُرحّل من ${repD.Y-1} (بحد أقصى 5 حتى 31/3)`,`Carried from ${repD.Y-1} (Max 5 till 31/03)`)}${repD.carryIn>0?(repD.inCarryWindow?` • ${mgT("متبقي","Left")}: ${repD.carryRemNow}`:` • ${mgT("استُخدم","Used")}: ${repD.carryUsed}${repD.carryExpired?` / ${mgT("سقط","Exp")}: ${repD.carryExpired}`:""}`):""}</span></div>
     <div class="st" style="--c:var(--red)"><b>${repD.annUsed}</b><span>${mgT("المستنفد خلال السنة","Used in Year")}</span></div>
-    <div class="st" style="--c:${repD.annNet<0?"var(--red)":"var(--grn)"}"><b>${repD.annNet}</b><span>${mgT("الصافي المتبقي","Net Remaining")}</span></div>
+    <div class="st" style="--c:${repD.annNet<0?"var(--red)":"var(--grn)"}"><b>${repD.annNet}</b><span>${mgT("الصافي المتبقي","Net Remaining")} (${mgT(`يُرحّل لـ ${repD.Y+1} بحد أقصى`,`Max carry to ${repD.Y+1}:`)} ${repD.nextCarryPreview}/${ANN_CARRY_MAX})</span></div>
    </div>
    <div style="font-size:13px;font-weight:700;margin-bottom:4px">${mgT("تفاصيل أيام الإجازة السنوية:","Annual Leave Days Breakdown:")}</div>
-   ${repD.annEntries.length?`<div class="scroll"><table><tr><th>${mgT("التاريخ","Date")}</th><th>${mgT("النوع","Type")}</th><th>${mgT("الخصم","Deducted")}</th><th>${mgT("ملاحظات","Notes")}</th></tr>${repD.annEntries.map(e=>`<tr><td><b>${esc(e.dk)}</b></td><td>${esc(e.st)}</td><td>-${e.days}</td><td>${esc(e.note||"—")}</td></tr>`).join("")}</table></div>`:`<div class="empty">${mgT("لا توجد إجازات سنوية مسجلة في هذه السنة","No annual leave recorded in this year")}</div>`}
+   ${repD.annEntries.length?`<div class="scroll"><table><tr><th>${mgT("التاريخ","Date")}</th><th>${mgT("النوع","Type")}</th><th>${mgT("الخصم","Deducted")}</th><th>${mgT("ملاحظات","Notes")}</th></tr>${repD.annEntries.map(e=>`<tr><td><b>${esc(e.dk)}</b></td><td>${esc(e.st)}${e.fromCarry?` <span class="tag done" style="font-size:11px">🔄 ${mgT("خُصم من مُرحّل "+(repD.Y-1),"From "+(repD.Y-1)+" carryover")} (${e.fromCarry})</span>`:""}</td><td>-${e.days}</td><td>${esc(e.note||"—")}</td></tr>`).join("")}</table></div>`:`<div class="empty">${mgT("لا توجد إجازات سنوية مسجلة في هذه السنة","No annual leave recorded in this year")}</div>`}
   </div>
   <div class="box" style="margin:0 0 12px;border-top-color:var(--red)">
    <h3 style="margin:0 0 8px">🔄 ${mgT("الكمبات والإجازات الرسمية (COMP) — سنة","COMP & Official Holidays — Year")} ${repD.Y}</h3>
@@ -3701,7 +3746,7 @@ function attV(a){
    ${sup()?`<button class="btn g s" id="at_srp">📋 ${mgT("تقرير سنوي / COMP","Annual / COMP Report")}</button>`:""}${(uObj.bal.log||[]).length?`<button class="btn g s" id="at_blg">${attShowLog?mgT("إخفاء السجل","Hide log"):mgT("سجل الرصيد","Balance log")}</button>`:""}
   </div>
   <div class="stats" style="margin:0">
-   <div class="st" style="--c:${bal.annRemNow<0?"var(--red)":"var(--grn)"}"><b>${bal.annRemNow}</b><span>${bal.hire&&bal.hire.t===0?mgT(`أقل من 6 شهور خدمة — الاستحقاق من ${attFmtD(bal.hire.six)}`,`Under 6 months — eligible from ${attFmtD(bal.hire.six)}`):bal.hire&&bal.hire.t===15?mgT(`المستحق (15 يوم بعد 6 شهور — لحد ${attFmtD(bal.hire.one)})`,`Entitled (15 days after 6 months — until ${attFmtD(bal.hire.one)})`):mgT(`المستحق حتى شهر ${bal.mElapsed} (${bal.mRate}/شهر)`,`Accrued to mo ${bal.mElapsed} (${bal.mRate}/mo)`)}</span></div>
+   <div class="st" style="--c:${bal.annRemNow<0?"var(--red)":"var(--grn)"}"><b>${bal.annRemNow}</b><span>${bal.hire&&bal.hire.t===0?mgT(`أقل من 6 شهور خدمة — الاستحقاق من ${attFmtD(bal.hire.six)}`,`Under 6 months — eligible from ${attFmtD(bal.hire.six)}`):bal.hire&&bal.hire.t===15?mgT(`المستحق (15 يوم بعد 6 شهور — لحد ${attFmtD(bal.hire.one)})`,`Entitled (15 days after 6 months — until ${attFmtD(bal.hire.one)})`):mgT(`المستحق حتى شهر ${bal.mElapsed} (${bal.mRate}/شهر)`,`Accrued to mo ${bal.mElapsed} (${bal.mRate}/mo)`)}${bal.carryIn>0?(bal.inCarryWindow?` • 🔄 ${mgT(`شامل مُرحّل من ${bal.Y-1}: متبقي ${bal.carryRemNow} من ${bal.carryIn} (صالح حتى 31/3/${bal.Y})`,`Incl. ${bal.Y-1} carryover: ${bal.carryRemNow}/${bal.carryIn} left (valid till 31/03/${bal.Y})`)}`:` • 🔄 ${mgT(`مُرحّل ${bal.Y-1}: استُخدم ${bal.carryUsed} من ${bal.carryIn}${bal.carryExpired?` وانتهى ${bal.carryExpired} بعد 31/3`:""}`,`${bal.Y-1} carryover: ${bal.carryUsed}/${bal.carryIn} used${bal.carryExpired?`, ${bal.carryExpired} expired after 31/03`:""}`)}`):""}</span></div>
    <div class="st" style="--c:${bal.compBal<0?"var(--red)":"var(--grn)"}"><b>${bal.compBal}</b><span>COMP (+${bal.compEarned+bal.compAdj} / -${bal.compUsed})</span></div>
   </div>
   ${attShowLog&&(uObj.bal.log||[]).length?(()=>{const cp=attCompPool(uObj,null);return`<div class="atx" id="at_lw" style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px">${[...uObj.bal.log].map((l,i)=>({l,i})).reverse().slice(0,25).map(({l,i})=>{const pid=l.id||("log:"+l.d+"_"+i),pi=l.tp=="comp"&&l.delta>0?cp.find(x=>x.id==pid):null,stB=pi?(pi.rem>0?` <span class="tag done">${mgT("متبقي","Rem")} ${pi.rem}/${pi.total}</span>`:` <span class="tag lo">${mgT("تم استخدامه","Used")}</span>`):"";return`<div style="font-size:13px;padding:3px 0;border-bottom:1px solid var(--line)"><b>${l.tp=="ann"?"Annual":"COMP"} ${l.delta>0?"+"+l.delta:l.delta}</b> • ${esc(l.rs)}${stB} <small style="color:var(--mut)">(${esc(attWho(l.by))} • ${fdt(l.d)})</small></div>`}).join("")}</div>`})():""}
@@ -4750,7 +4795,10 @@ try{
  function signalMobileLogout(u,oldAuth){
   try{
    if(isWebClient()||!u||(typeof SBX!=="undefined"&&SBX))return Promise.resolve();
-   lastMobRegUser="";
+   lastMobRegUser="";lastMobBeatTs=0;
+   var immTok=(oldAuth&&oldAuth.t)?oldAuth.t:((typeof AUTH!=="undefined"&&AUTH&&AUTH.t)?AUTH.t:"");
+   clearMobileActiveBeat(u,immTok);
+   try{if(typeof window.AndroidBridge!=="undefined"&&typeof AndroidBridge.onManualLogout==="function")AndroidBridge.onManualLogout(String(immTok||""))}catch(e){}
    var base=(typeof DB!=="undefined"&&DB&&DB.url)?DB.url:((typeof DBU!=="undefined"&&DBU)?DBU:"");
    if(!base)return Promise.resolve();
    var url=base+"/d/mlogout/"+encodeURIComponent(u)+".json";
@@ -4770,19 +4818,48 @@ try{
  }
  window.__signalMobileLogout=signalMobileLogout;
 
- // On Mobile App: the exact millisecond me.u is signed in, register FCM token immediately (0ms delay instead of waiting 4s for APK timer!) AND clear stale /d/mlogout/<me.u>
+ var lastMobBeatTs=0;
+ function putMobileActiveBeat(u,tok){
+  try{
+   if(isWebClient()||!u||(typeof SBX!=="undefined"&&SBX))return;
+   var base=(typeof DB!=="undefined"&&DB&&DB.url)?DB.url:((typeof DBU!=="undefined"&&DBU)?DBU:"");
+   if(!base||!tok)return;
+   lastMobBeatTs=Date.now();
+   _fetch(base+"/d/mob_active/"+encodeURIComponent(u)+".json?auth="+encodeURIComponent(tok),{
+    method:"PUT",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({ts:{".sv":"timestamp"},st:"in"}),keepalive:true
+   }).catch(function(){});
+  }catch(e){}
+ }
+ function clearMobileActiveBeat(u,tok){
+  try{
+   if(isWebClient()||!u||(typeof SBX!=="undefined"&&SBX))return;
+   var base=(typeof DB!=="undefined"&&DB&&DB.url)?DB.url:((typeof DBU!=="undefined"&&DBU)?DBU:"");
+   if(!base)return;
+   var url=base+"/d/mob_active/"+encodeURIComponent(u)+".json"+(tok?("?auth="+encodeURIComponent(tok)):"");
+   _fetch(url,{method:"DELETE",keepalive:true,priority:"high"}).catch(function(){});
+  }catch(e){}
+ }
+
+ // On Mobile App: the exact millisecond me.u is signed in, register FCM token + mark /d/mob_active/<me.u> alive + keep pulsing every 25s (even when minimized!)
  function syncMobileLoginInstant(){
   try{
    if(isWebClient())return;
-   if(typeof me==="undefined"||!me||!me.u||(typeof SBX!=="undefined"&&SBX)){lastMobRegUser="";return}
+   if(typeof me==="undefined"||!me||!me.u||(typeof SBX!=="undefined"&&SBX)){lastMobRegUser="";lastMobBeatTs=0;return}
    var tok=(typeof AUTH!=="undefined"&&AUTH&&AUTH.t)?AUTH.t:"";
    if(!tok)return;
-   if(lastMobRegUser===me.u)return;
-   lastMobRegUser=me.u;
-   try{if(typeof AndroidBridge.setUser==="function")AndroidBridge.setUser(String(me.u),String(tok))}catch(e){}
-   var base=(typeof DB!=="undefined"&&DB&&DB.url)?DB.url:((typeof DBU!=="undefined"&&DBU)?DBU:"");
-   if(base){
-    _fetch(base+"/d/mlogout/"+encodeURIComponent(me.u)+".json?auth="+encodeURIComponent(tok),{method:"DELETE"}).catch(function(){});
+   if(lastMobRegUser!==me.u){
+    lastMobRegUser=me.u;
+    try{if(typeof AndroidBridge.setUser==="function")AndroidBridge.setUser(String(me.u),String(tok))}catch(e){}
+    var base=(typeof DB!=="undefined"&&DB&&DB.url)?DB.url:((typeof DBU!=="undefined"&&DBU)?DBU:"");
+    if(base){
+     _fetch(base+"/d/mlogout/"+encodeURIComponent(me.u)+".json?auth="+encodeURIComponent(tok),{method:"DELETE"}).catch(function(){});
+    }
+    putMobileActiveBeat(me.u,tok);
+    return;
+   }
+   if(Date.now()-lastMobBeatTs>25000){
+    putMobileActiveBeat(me.u,tok);
    }
   }catch(e){}
  }
@@ -5024,15 +5101,15 @@ try{
   var html='<div style="background:#fff;color:#241417;color-scheme:light;max-width:430px;width:100%;border-radius:18px;padding:26px 22px;text-align:center;box-shadow:0 20px 55px rgba(0,0,0,.5)">';
   if(otpState.status==="no_app"){
    html+='<div style="font-size:50px;line-height:1;margin-bottom:10px">📵</div>'
-    +'<h2 style="margin:0 0 8px;color:#b5121e;font-size:20px">'+(ar?"يلزم تثبيت تطبيق الموبايل أولاً":"Mobile App Required First")+'</h2>'
+    +'<h2 style="margin:0 0 8px;color:#b5121e;font-size:19.5px">'+(ar?"يجب فتح التطبيق وتسجيل الدخول من الموبايل أولاً":"Sign In on Mobile App First")+'</h2>'
     +'<p style="margin:0 0 16px;font-size:14.5px;line-height:1.7;color:#4a3538">'
-    +(ar?("أهلاً <b>"+escH(uName)+"</b>، لا يمكن فتح السيستم من الكمبيوتر أو متصفح الويب إلا بعد تثبيت تطبيق <b>Géant CS</b> على موبايلك وتسجيل الدخول بحسابك عليه أولاً لاستلام كود التحقق (OTP).")
-        :("Hello <b>"+escH(uName)+"</b>, web access requires installing the <b>Géant CS</b> Android app on your phone and signing into your account first to receive your OTP code."))
+    +(ar?("أهلاً <b>"+escH(uName)+"</b>، لا يتم إرسال كود الـ OTP إلا إذا كنت <b>فاتح تطبيق Géant CS ومسجّل دخول بحسابك حالياً</b> على موبايلك (حتى لو التطبيق في الخلفية). لو كنت عملت تسجيل خروج أو قفلت التطبيق من الموبايل، افتحه وسجّل دخول الأول ثم اضغط إرسال الكود.")
+        :("Hello <b>"+escH(uName)+"</b>, OTP codes are only sent while you are <b>actively signed in to the Géant CS app on your phone</b> (even if minimized). Please open the mobile app and sign in first, then tap Send OTP."))
     +'</p>'
-    +'<a href="'+escH(dlRaw)+'" target="_blank" rel="noopener" style="display:block;width:100%;background:#2f8a22;color:#fff;text-decoration:none;padding:12px 16px;border-radius:10px;font-size:15.5px;font-weight:700;margin-bottom:10px">'
-    +(ar?"⬇ تحميل تطبيق Géant CS للأندرويد":"⬇ Download Géant CS Android App")+'</a>'
-    +'<button type="button" id="__otpRetry" style="width:100%;background:#d7202c;color:#fff;border:0;padding:11px 16px;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;margin-bottom:10px">'
-    +(otpState.sending?"...":(ar?"✅ نزّلت التطبيق وسجّلت دخول — أرسل الكود الآن":"✅ I installed & signed in — Send OTP now"))+'</button>';
+    +'<button type="button" id="__otpRetry" style="width:100%;background:#d7202c;color:#fff;border:0;padding:12px 16px;border-radius:10px;font-size:15.5px;font-weight:700;cursor:pointer;margin-bottom:10px">'
+    +(otpState.sending?"...":(ar?"✅ فتحت التطبيق وسجّلت دخول على الموبايل — أرسل الكود الآن":"✅ Signed in on mobile app — Send OTP now"))+'</button>'
+    +'<a href="'+escH(dlRaw)+'" target="_blank" rel="noopener" style="display:block;width:100%;background:#2f8a22;color:#fff;text-decoration:none;padding:10px 14px;border-radius:10px;font-size:14px;font-weight:700;margin-bottom:10px">'
+    +(ar?"⬇ تحميل تطبيق Géant CS للأندرويد (لو غير مثبّت)":"⬇ Download Géant CS Android App (if not installed)")+'</a>';
   }else{
    html+='<div style="font-size:46px;line-height:1;margin-bottom:8px">🔐</div>'
     +'<h2 style="margin:0 0 6px;color:#b5121e;font-size:20px">'+(ar?"تأكيد الدخول من تطبيق الموبايل":"Verify via Mobile App (OTP)")+'</h2>'
