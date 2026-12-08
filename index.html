@@ -1440,7 +1440,7 @@ function caseFeed(a){const w=a.firstElementChild;if(!w)return;
   dl=M.f.filter(x=>x[0]!=M.main&&x[1]!="area"&&x[0]!="due"&&r.f[x[0]]).map(x=>esc(fld(M,x[0]))+": "+esc(fv(r,x))).join(" • ");
   return `<div class="tk cs" data-ov="${k}:${r.id}" style="cursor:pointer"><span style="font-size:20px">${caseIc[k]}</span><div class="t">${esc(r.f[M.main])}<small>${TL(k)} • ${dl} • ${TL("by")}: ${nm(r.ag)} • ${fd(r.d)}</small>${r.f.det?`<small>${esc(r.f.det)}</small>`:""}${at?`<small class="${late?"late":""}">⏰ ${fdt(at)}${late?" • "+TL("overdue"):""}</small>`:""}</div>${r.cl?`<span class="tag" style="--c:var(--amb)">⏳ ${TL("clPend")}</span>`:`<button class="btn gr s" data-cc="${k}:${r.id}">${TL("clCase")}</button>`}</div>`}).join("")||`<div class="empty">${TL("feedE")}</div>`}</div>`);
  a.querySelectorAll("[data-cc]").forEach(b=>b.onclick=()=>caseClose(b.dataset.cc));a.querySelectorAll("#csf [data-ov]").forEach(e=>e.onclick=ev=>{if(ev.target.closest("[data-cc]"))return;const[k,id]=e.dataset.ov.split(":");dpOpen(k,id,view)})}
-function caseClose(key){const[k,id]=key.split(":"),r=S.m[k].find(x=>x.id==id);if(!r||r.cl||(k=="resv"&&dpIsClosed(r)))return;const ow=can("cls");
+function caseClose(key){const[k,id]=key.split(":"),r=S.m[k].find(x=>x.id==id),ow=can("cls");if(!r||(k=="resv"&&dpIsClosed(r))||(r.cl&&!ow))return;
  open(`<h2>${TL("clCase")}</h2><p><b>${esc(r.f[MOD[k].main])}</b></p><p>${ow?TL("clAskO"):TL("clAsk")}</p><div class="row" style="margin:0"><button class="btn g" id="x">${L("cancel")}</button><button class="btn gr" id="cy">${TL("clYes")}</button></div>`);
  $("x").onclick=close;$("cy").onclick=()=>{
   if(ow){if(k=="resv")dpCloseNow(r,me.u);else S.m[k]=S.m[k].filter(x=>x.id!=id)}
@@ -1455,7 +1455,7 @@ function caseFire(k,r,late){const box=pnBox(),el=document.createElement("div");e
  try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}
  beep(3)}
 function caseCheck(){if(!me||isCco())return;const n=Date.now();let f=false;
- if(S.cl&&S.cl.length){const _cl0=S.cl.length;S.cl=S.cl.filter(q=>{const r=S.m[q.k]&&S.m[q.k].find(x=>x.id==q.rid);return r&&!(q.k=="resv"&&dpIsClosed(r))});if(S.cl.length!=_cl0)save()}
+ let _clDirty=false;if(S.m&&S.m.resv)S.m.resv.forEach(r=>{if(r&&dpIsClosed(r)&&r.cl){delete r.cl;_clDirty=true}});if(S.cl&&S.cl.length){const _cl0=S.cl.length;S.cl=S.cl.filter(q=>{const r=S.m[q.k]&&S.m[q.k].find(x=>x.id==q.rid);return r&&!(q.k=="resv"&&dpIsClosed(r))});if(S.cl.length!=_cl0)_clDirty=true}if(_clDirty)save();
  ["ho","resv"].forEach(k=>S.m[k].forEach(r=>{if(k=="resv"&&dpIsClosed(r))return;const at=caseAt(r);if(at&&at<=n&&!r.cl&&nfNew(k+":"+r.id+":"+me.u)){caseFire(k,r,n-at>9e4)}}));
  if(me.r=="owner")S.cl.forEach(q=>{const r=S.m[q.k]&&S.m[q.k].find(x=>x.id==q.rid);if(r&&!(q.k=="resv"&&dpIsClosed(r))&&r.cl==q.id&&!DB.fl["cl"]&&nfNew("cl:"+q.id+":"+me.u)){
   const box=pnBox(),el=document.createElement("div");el.className="pnc case";
@@ -2104,6 +2104,7 @@ function mView(id,delFlag){
  if(!r&&delFlag){r=dpDelList().find(x=>x.id==id);if(r)isDel=true}
  if(!r)return;
  const isCl=dpIsClosed(r),lk=isCl&&!(me&&me.r==="owner");
+ if(isCl&&r.cl){delete r.cl;if(S.cl)S.cl=S.cl.filter(q=>!(q.k=="resv"&&q.rid==r.id));save()}
  const c=cu(r.f.cust),it=dpItems(r),tot=+r.f.vtot||it.reduce((s,x)=>s+(x.v||0),0),paid=+r.f.vpaid||0,rem=tot-paid,last=(r.ed||[]).slice(-1)[0];
  const dr=(k,v)=>`<div><small style="color:var(--mut)">${k}</small><div>${v||"—"}</div></div>`,td="padding:5px 8px;border:1px solid var(--bd,#ddd)";
  open(`<h2>#${r.no||""} ${esc(c.name)} ${isDel?`<span class="tag hi">${mgT("محذوف","Deleted")}</span>`:isCl?`<span class="tag cx">${TL("tcClosed")}</span>`:""}</h2><small style="color:var(--mut)">${nm(r.ag)} · ${fdt(r.d)}</small>
@@ -2113,7 +2114,7 @@ ${dr(L("phone"),esc(c.phone||"")+" "+cb(c.phone))}${dr(TL("branch"),esc(r.f.bran
 ${dr(TL("vtot"),dpFm(tot))}${dr(TL("vpaid"),dpFm(paid))}<div><small style="color:var(--mut)">${TL("vrem")}</small><div style="font-weight:700;color:${rem>0?"var(--red)":"var(--grn)"}">${dpFm(rem)}</div></div>
 ${isCl&&r.closed?dr(TL("tcClosed"),fdt(r.closed)+(r.closedBy?" · "+nm(r.closedBy):"")):""}
 ${isDel?dr(mgT("تاريخ الحذف","Deleted on"),fdt(r._delD)+(r._delBy?" · "+nm(r._delBy):"")):""}
-${r.cl?`<div><span class="tag" style="--c:var(--amb)">⏳ ${TL("clPend")}</span></div>`:""}
+${!isCl&&r.cl?`<div><span class="tag" style="--c:var(--amb)">⏳ ${TL("clPend")}</span></div>`:""}
 ${last?dr(dpD("آخر تعديل","Last edit"),nm(last.u)+" · "+fdt(last.d)):""}
 ${isDel?"":`<label>${L("status")}${lk?`<div><span class="tag cx">🔒 ${TL("tcClosed")}</span></div>`:sel("s",M.st.map(k=>[k,SL(k)]),r.s)}</label>
 <div class="tl">${(r.notes||[]).map((n,i)=>`<p>${esc(n.t)}${lk?"":ND("resv",r.id,i)}<small>${fd(n.d)}</small></p>`).join("")||`<small>${L("noNote")}</small>`}</div>
