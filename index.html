@@ -2289,8 +2289,10 @@ function mgPop(){let el=$("mgpop");if(!el){el=document.createElement("div");el.i
  const m=l[0];
  if(MG.shown!=m.id){MG.shown=m.id;beep(3);try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}
   try{if("Notification" in window&&Notification.permission=="granted")new Notification(nm(m.f)+(m.k=="t"?" • "+mgT("تاسك","Task"):""),{body:m.x,tag:"mg"+m.id})}catch(e){}}
- el.innerHTML=`<div class="mgc"><div style="font-size:34px;line-height:1">${m.k=="t"?"📌":"💬"}</div><h2 style="margin:6px 0 2px">${m.k=="t"?mgT("تاسك جديد","New task"):mgT("رسالة جديدة","New message")}</h2><small style="color:var(--mut)">${mgT("من","From")}: <b>${esc(nm(m.f))}</b> • ${fdt(m.d)}${l.length>1?" • "+mgT("وفي "+(l.length-1)+" كمان","+"+(l.length-1)+" more"):""}</small><div class="mgb">${mgH(m.x)}</div>${m.k=="t"?`<small style="color:var(--mut)">${mgT("التاسك ده هيفضل عندك في الحالات المفتوحة لحد ما تدوس تم.","This task stays in your open cases until you press Done.")}</small>`:""}<button class="btn gr" id="mgrd" style="width:100%;margin-top:14px">${mgT("قريت","Read")} ✓</button></div>`;
- el.classList.add("on");$("mgrd").onclick=()=>mgRead(m.id)}
+ const _ackQ=m.rqAckId?RQ().find(x=>x&&x.id==m.rqAckId&&x.u==me.u&&x.chg&&!x.ack):null;
+ const _btns=_ackQ?`<button class="btn gr" id="mgok" style="width:100%;margin-top:14px">👍 ${mgT("تمام (Okay)","Okay")}</button>`:`<button class="btn gr" id="mgrd" style="width:100%;margin-top:14px">${mgT("قريت","Read")} ✓</button>`;
+ el.innerHTML=`<div class="mgc"><div style="font-size:34px;line-height:1">${m.k=="t"?"📌":(_ackQ?"🔄":"💬")}</div><h2 style="margin:6px 0 2px">${m.k=="t"?mgT("تاسك جديد","New task"):(_ackQ?mgT("تعديل نوع الطلب","Request type changed"):mgT("رسالة جديدة","New message"))}</h2><small style="color:var(--mut)">${mgT("من","From")}: <b>${esc(nm(m.f))}</b> • ${fdt(m.d)}${l.length>1?" • "+mgT("وفي "+(l.length-1)+" كمان","+"+(l.length-1)+" more"):""}</small><div class="mgb">${mgH(m.x)}</div>${m.k=="t"?`<small style="color:var(--mut)">${mgT("التاسك ده هيفضل عندك في الحالات المفتوحة لحد ما تدوس تم.","This task stays in your open cases until you press Done.")}</small>`:""}${_btns}</div>`;
+ el.classList.add("on");if($("mgrd"))$("mgrd").onclick=()=>mgRead(m.id);if($("mgok"))$("mgok").onclick=()=>{rqAck(m.rqAckId);mgRead(m.id)}}
 function mgPatch(id,node,obj){return fetch(DB.url+"/d/mg/"+id+"/"+node+".json",{method:"PATCH",body:JSON.stringify(obj)}).then(r=>{if(!r.ok)throw 0})}
 function mgRead(id){const n=Date.now(),u=me.u;mgLocal(id,["r",u],n);
  mgPatch(id,"r",{[u]:n}).catch(()=>{mgLocal(id,["r",u],null);if(me)mgPop()});
@@ -2836,7 +2838,7 @@ function showUpdateSplash(){
   document.body.appendChild(p);
  }catch(e){}
 }
-try{const MGV=window.__MGV="v86";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v87";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -2941,15 +2943,16 @@ async function sesRestore(){
 /* ===== Requests tab: annual leave / day off / unpaid leave / shift. Each week (Sun-Sat) closes the Wednesday before it at 12:00 PM Cairo time ===== */
 Object.assign(X.ar,{rq:"الطلبات"});Object.assign(X.en,{rq:"Requests"});
 const RQ_WK=0,RQ_BK=4,RQ_EM=24,RQ_H=12,RQI={al:"🏖️",off:"🛌",cp:"🔁",up:"💸",sh:"🕒",em:"🚨"},RQ=()=>S.rq||(S.rq=[]),rqN=()=>RQ().filter(q=>q.s=="pend").length;
-const rqKL=k=>({al:mgT("إجازة سنوية","Annual leave"),off:mgT("أوف","Day off"),cp:mgT("بدل راحة (COMP)","COMP leave"),up:mgT("إجازة بدون مرتب","Unpaid leave"),sh:mgT("شفت معين","Specific shift"),em:mgT("ظرف طارئ","Emergency")})[k]||k;
+const rqKL=k=>({al:mgT("إجازة سنوية","Annual leave"),off:mgT("أوف","Day off"),cp:mgT("بدل راحة (COMP)","COMP"),up:mgT("إجازة بدون مرتب","Unpaid leave"),sh:mgT("شفت معين","Specific shift"),em:mgT("ظرف طارئ","Emergency")})[k]||k;
+const rqChgHtml=q=>{if(!q||!q.chg)return"";const c=q.chg,st=q.s=="pend"?(" • "+mgT("لا يزال قيد المراجعة ولم يُعتمد بعد","Still pending & not approved yet")):"";const ackH=q.ack?`<small style="color:var(--grn);font-weight:700">👍 ${me&&me.r=="owner"?mgT("الموظف داس تمام (Okay)","Employee pressed Okay"):mgT("تم الضغط على تمام (Okay)","You pressed Okay")} • ${fdt(q.ack.at)}</small>`:(me&&me.r=="owner"?`<small style="color:var(--mut)">⏳ ${mgT("لم يضغط Okay بعد (اختياري)","No Okay yet (optional)")}</small>`:"");return`<small style="color:var(--amb);font-weight:700">🔄 ${mgT("تم تعديل النوع من الإدارة","Type changed by management")} (${mgT("كان:","Was:")} ${esc(rqKL(c.from))} ← ${esc(rqKL(c.to))})${st}</small>${c.note?`<small style="color:var(--amb)">💬 ${esc(c.note)}</small>`:""}${ackH}`};
 const rqSL=s=>s=="am"?mgT("صباحي: 8 ص – 5 م","Morning: 8:00 AM – 5:00 PM"):mgT("مسائي: 4 م – 1 ص","Evening: 4:00 PM – 1:00 AM");
 const rqT=s=>{const[y,m,d]=s.split("-").map(Number);return Date.UTC(y,m-1,d)};
 const rqLoc=()=>lang=="ar"?"ar-EG":"en-GB";
 const rqD=s=>new Date(rqT(s)).toLocaleDateString(rqLoc(),{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"});
 const rqF=c=>new Date(c).toLocaleDateString(rqLoc(),{weekday:"long",day:"numeric",month:"long",timeZone:"UTC"});
 const rqDays=q=>Math.round((rqT(q.b||q.a)-rqT(q.a))/day)+1;
-function rqInfo(q){const e="",dCnt=rqDays(q),dLbl=dCnt+" "+(dCnt==1?mgT("يوم","day"):mgT("أيام","days"));if(q.k=="al"||q.k=="up"||q.k=="cp")return (q.b&&q.b!=q.a?(mgT("من ","From ")+rqD(q.a)+mgT(" إلى "," → ")+rqD(q.b)):rqD(q.a))+" ("+dLbl+")"+e;return rqD(q.a)+(q.k=="sh"?" • "+rqSL(q.sh):" ("+dLbl+")")+e}
-const rqMetaHtml=q=>`${q.origK&&q.origK!=q.k?`<small style="color:var(--amb);font-weight:700">🔄 ${mgT("تم تعديل النوع من الإدارة (كان: ","Changed by management (was: ")}${rqKL(q.origK)} ← ${rqKL(q.k)})${q.s=="pend"?mgT(" • لا يزال قيد المراجعة ولم يُعتمد بعد"," • Still pending approval"):""}</small>`:(q.modAt&&q.s=="pend"?`<small style="color:var(--amb);font-weight:700">🔄 ${mgT("تم تعديل الطلب من الإدارة • لا يزال قيد المراجعة ولم يُعتمد بعد","Updated by management • Still pending approval")}</small>`:"")}<small style="color:var(--ink);font-weight:600">📅 ${mgT("المطلوب:","Requested for:")} ${rqInfo(q)}</small><small>🕒 ${mgT("تاريخ الإرسال:","Sent on:")} ${fdt(q.d)}</small>${q.modNote?`<small style="color:var(--amb);font-weight:600">💬 ${mgT("ملاحظة الإدارة:","Management note:")} ${esc(q.modNote)}</small>`:""}`;
+function rqInfo(q){const e="",dCnt=rqDays(q),dLbl=dCnt+" "+(dCnt==1?mgT("يوم","day"):mgT("أيام","days"));if(q.k=="al"||q.k=="up")return (q.b&&q.b!=q.a?(mgT("من ","From ")+rqD(q.a)+mgT(" إلى "," → ")+rqD(q.b)):rqD(q.a))+" ("+dLbl+")"+e;return rqD(q.a)+(q.k=="sh"?" • "+rqSL(q.sh):" ("+dLbl+")")+e}
+const rqMetaHtml=q=>`<small style="color:var(--ink);font-weight:600">📅 ${mgT("المطلوب:","Requested for:")} ${rqInfo(q)}</small><small>🕒 ${mgT("تاريخ الإرسال:","Sent on:")} ${fdt(q.d)}</small>`;
 function rqWall(ms){const p={};new Intl.DateTimeFormat("en-US",{timeZone:"Africa/Cairo",hourCycle:"h23",year:"numeric",month:"numeric",day:"numeric",hour:"numeric",minute:"numeric",second:"numeric"}).formatToParts(ms).forEach(x=>p[x.type]=+x.value);return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second)}
 function rqCut(ds){const t=rqT(ds),off=(new Date(t).getUTCDay()-RQ_WK+7)%7;return t-off*day-RQ_BK*day+RQ_H*hr}
 const rqOk=(ds,em)=>em?rqT(ds)-rqWall(Date.now())>=RQ_EM*hr:rqWall(Date.now())<rqCut(ds);
@@ -2961,71 +2964,61 @@ function rqNext(){const w=rqWall(Date.now()),b=new Date(w);let c=Date.UTC(b.getU
 const rqTag=s=>`<span class="tag ${s=="ok"?"done":s=="rej"?"hi":"prog"}">${s=="ok"?mgT("تمت الموافقة","Approved"):s=="rej"?mgT("مرفوض","Rejected"):mgT("في الانتظار","Pending")}</span>`;
 let rqFl="all";
 const rqRow=(q,own)=>{const o=me.r=="owner",mine=q.u==me.u;let b="";
- if(o){if(q.s=="pend")b+=`<button class="btn w s" data-re="${q.id}">🔄 ${mgT("تبديل النوع","Change type")}</button>`;if(q.s!="ok")b+=`<button class="btn gr s" data-rs="${q.id}:ok">${TL("approve")}</button>`;if(q.s!="rej")b+=`<button class="btn g s" data-rs="${q.id}:rej">${TL("reject")}</button>`;if(q.s!="pend")b+=`<button class="btn g s" data-rs="${q.id}:pend">${mgT("رجوع للانتظار","Back to pending")}</button>`;b+=`<button class="btn g s" data-rd="${q.id}">${mgT("حذف","Delete")}</button>`}
- else if(mine&&q.s!="ok")b=`<button class="btn g s" data-rd="${q.id}">${q.s=="pend"?mgT("إلغاء","Cancel"):mgT("حذف","Delete")}</button>`;
- return `<div class="tk"><span style="font-size:20px">${RQI[q.k]||"📋"}</span><div class="t">${own?"":esc(nm(q.u))+" — "}${rqKL(q.k)}${rqMetaHtml(q)}${q.n?`<small>📝 ${esc(q.n)}</small>`:""}</div>${rqTag(q.s)}<div class="row" style="margin:0">${b}</div></div>`};
-function rqSet(id,s2){if(me.r!="owner")return;const q=RQ().find(x=>x.id==id);if(!q||q.s==s2)return;const _pq=_cp(q);q.s=s2;if(s2=="pend"){delete q.dec;delete q.by}else{q.dec=Date.now();q.by=me.u}alog("edit",rqKL(q.k)+" "+nm(q.u)+" "+s2,{k:"arr",p:"rq",id:q.id,prev:_pq});save();render()}
-function rqEditPend(id){
- if(!me||me.r!="owner")return;
- const q=RQ().find(x=>x.id==id);if(!q)return;
- const opts=["off","cp","up","al","sh","em"];
- open(`<h2>🔄 ${mgT("تبديل نوع الإجازة (تظل في الانتظار)","Change Request Type (Stays Pending)")}</h2>
-  <div style="margin:8px 0;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line);font-size:13px">
-   <b>${esc(nm(q.u))}</b> — ${mgT("الطلب الحالي:","Current:")} <b>${rqKL(q.k)}</b><br>
-   <span style="color:var(--mut)">📅 ${rqInfo(q)}${q.n?" • 📝 "+esc(q.n):""}</span>
-  </div>
-  <div class="f" style="margin-top:10px">
-   <label>${mgT("تبديل النوع إلى","Change type to")}${sel("rqe_k",opts.map(k=>[k,(RQI[k]||"")+" "+rqKL(k)]),q.k)}</label>
-   <label id="rqe_la"><span>${mgT("من تاريخ","From date")}</span><input id="rqe_a" type="date" value="${esc(q.a||"")}"></label>
-   <label id="rqe_lb">${mgT("إلى تاريخ","To date")}<input id="rqe_b" type="date" value="${esc(q.b||q.a||"")}"></label>
-   <label id="rqe_ls">${mgT("الشفت","Shift")}${sel("rqe_s",[["am",rqSL("am")],["pm",rqSL("pm")]],q.sh||"am")}</label>
-   <label>${mgT("رسالة / ملاحظة للموظف (اختياري)","Note to employee (optional)")}<textarea id="rqe_nt" rows="2" placeholder="${mgT("مثال: سيتم تبديلها لأوف / بدل راحة بدل السنوي لحين المراجعة والموافقة...","e.g. Will be switched to Day off / COMP instead of Annual, still pending approval...")}">${esc(q.modNote||"")}</textarea></label>
-   <div style="font-size:12.5px;color:var(--amb);font-weight:600">⏳ ${mgT("ملاحظة: الطلب هيفضل في الانتظار (Pending) بدون موافقة لحد ما تدوس Approve، وهيوصل إشعار للموظف بالتبديل.","Note: The request stays Pending (not approved yet), and the employee is notified of the switch.")}</div>
-   <div class="err" id="rqe_er"></div>
-   <div class="row" style="margin:4px 0 0"><button class="btn g" id="x">${L("cancel")}</button><button class="btn" id="rqe_sv">🔄 ${mgT("حفظ التبديل وإبلاغ الموظف (بدون موافقة)","Save Switch & Notify (Keep Pending)")}</button></div>
+ if(o){if(q.s!="ok")b+=`<button class="btn gr s" data-rs="${q.id}:ok">${TL("approve")}</button>`;if(q.s=="pend")b+=`<button class="btn g s" data-rc="${q.id}">🔄 ${mgT("تبديل النوع","Change type")}</button>`;if(q.s!="rej")b+=`<button class="btn g s" data-rs="${q.id}:rej">${TL("reject")}</button>`;if(q.s!="pend")b+=`<button class="btn g s" data-rs="${q.id}:pend">${mgT("رجوع للانتظار","Back to pending")}</button>`;b+=`<button class="btn g s" data-rd="${q.id}">${mgT("حذف","Delete")}</button>`}
+ else if(mine){if(q.s=="pend"&&q.chg&&!q.ack)b+=`<button class="btn gr s" data-rack="${q.id}">👍 ${mgT("تمام (Okay)","Okay")}</button>`;if(q.s!="ok")b+=`<button class="btn g s" data-rd="${q.id}">${q.s=="pend"?mgT("إلغاء","Cancel"):mgT("حذف","Delete")}</button>`}
+ return `<div class="tk"><span style="font-size:20px">${RQI[q.k]||"📅"}</span><div class="t">${own?"":esc(nm(q.u))+" — "}${rqKL(q.k)}${rqMetaHtml(q)}${q.n?`<small>📝 ${esc(q.n)}</small>`:""}${rqChgHtml(q)}</div>${rqTag(q.s)}<div class="row" style="margin:0">${b}</div></div>`};
+function rqAck(id){const q=RQ().find(x=>x&&x.id==id);if(!q||!me||q.u!=me.u||!q.chg||q.ack)return;q.ack={at:Date.now(),by:me.u};alog("edit","Okay: "+rqKL(q.k)+" "+q.a);save();try{window.pushNotify&&window.pushNotify(["owner"],"👍 "+nm(me.u)+" داس تمام (Okay)",rqKL(q.chg.from)+" ← "+rqKL(q.chg.to)+" • "+rqInfo(q),"rqack"+q.id,false)}catch(e){}render()}
+function rqChangeModal(id){if(!me||me.r!="owner")return;const q=RQ().find(x=>x&&x.id==id);if(!q||q.s!="pend")return;
+ const types=["off","cp","al","up","sh","em"];
+ open(`<h2>🔄 ${mgT("تبديل نوع الطلب (يبقى Pending)","Change request type (Keep Pending)")}</h2>
+  <div style="margin:6px 0 10px;font-size:13.5px;color:var(--mut)"><b>${esc(nm(q.u))}</b> • ${mgT("النوع الحالي:","Current:")} <b>${esc(rqKL(q.k))}</b></div>
+  <div class="f">
+   <label>${mgT("النوع الجديد","New type")}${sel("rqc_k",types.map(k=>[k,rqKL(k)]),q.k)}</label>
+   <label id="rqc_la"><span>${mgT("من تاريخ","From date")}</span><input id="rqc_a" type="date" value="${esc(q.a||"")}"></label>
+   <label id="rqc_lb">${mgT("إلى تاريخ","To date")}<input id="rqc_b" type="date" value="${esc(q.b||q.a||"")}"></label>
+   <label id="rqc_ls">${mgT("الشفت","Shift")}${sel("rqc_s",[["am",rqSL("am")],["pm",rqSL("pm")]],q.sh||"am")}</label>
+   <label>${mgT("ملاحظة للموظف (اختياري)","Note to employee (optional)")}<textarea id="rqc_n" rows="2" placeholder="${mgT("مثال: هيتبدل لأوف بدل سنوي...","e.g. Switching to Day off instead of Annual...")}">${esc((q.chg&&q.chg.note)||"")}</textarea></label>
+   <div style="font-size:12.5px;color:var(--amb)">⏳ ${mgT("الطلب هيفضل Pending (مش هيتعمله Approve)، وهيتبعت للموظف إشعار بالتبديل مع زرار Okay اختياري.","Request stays Pending (not approved yet). Employee gets notified with an optional Okay button.")}</div>
+   <div class="err" id="rqc_e"></div>
+   <div class="row" style="margin:4px 0 0"><button class="btn g" id="x">${L("cancel")}</button><button class="btn gr" id="rqc_sv">🔄 ${mgT("حفظ التبديل","Save change")}</button></div>
   </div>`);
- const tg=()=>{const k=$("rqe_k").value,rg=k=="al"||k=="up"||k=="cp";$("rqe_lb").style.display=rg?"":"none";$("rqe_ls").style.display=k=="sh"?"":"none";$("rqe_la").firstChild.textContent=rg?mgT("من تاريخ","From date"):mgT("التاريخ","Date")};
- $("rqe_k").onchange=tg;tg();
- $("x").onclick=close;
- $("rqe_sv").onclick=()=>{
-  const nk=$("rqe_k").value,rg=nk=="al"||nk=="up"||nk=="cp",a1=$("rqe_a").value,b1=rg?($("rqe_b").value||a1):a1,nt=$("rqe_nt").value.trim(),er=$("rqe_er");
+ const tg=()=>{const k=$("rqc_k").value,rg=k=="al"||k=="up";$("rqc_lb").style.display=rg?"":"none";$("rqc_ls").style.display=k=="sh"?"":"none";$("rqc_la").firstChild.textContent=rg?mgT("من تاريخ","From date"):mgT("التاريخ","Date")};
+ $("rqc_k").onchange=tg;tg();$("x").onclick=close;
+ $("rqc_sv").onclick=()=>{
+  const nk=$("rqc_k").value,rg=nk=="al"||nk=="up",a1=$("rqc_a").value,b1=rg?($("rqc_b").value||a1):a1,nt=$("rqc_n").value.trim(),er=$("rqc_e");
   if(!a1){er.textContent=mgT("اختار التاريخ","Pick a date");return}
   if(b1<a1){er.textContent=mgT("تاريخ النهاية قبل البداية","End date is before start date");return}
-  const _pq=_cp(q),oldKL=rqKL(q.k);
-  if(!q.origK)q.origK=q.k;
-  q.k=nk;q.a=a1;if(rg)q.b=b1;else delete q.b;
-  if(nk=="sh")q.sh=$("rqe_s").value;else delete q.sh;
-  q.s="pend";delete q.dec;delete q.by;
-  q.modAt=Date.now();q.modBy=me.u;
-  if(nt)q.modNote=nt;else delete q.modNote;
-  const newKL=rqKL(q.k);
-  alog("edit","Switch req "+nm(q.u)+": "+oldKL+" -> "+newKL+" (pending)",{k:"arr",p:"rq",id:q.id,prev:_pq});
-  save();
-  try{
-   const msgTxt="🔄 تحديث على طلب الإجازة الخاص بك (لا يزال قيد الانتظار ولم تتم الموافقة النهائية بعد):\n"
-    +"• التبديل: من ("+oldKL+") إلى ("+newKL+")\n"
-    +"• التاريخ المطلوب: "+rqInfo(q)+"\n"
-    +"• الحالة الحالية: ⏳ في الانتظار (لم يُعتمد بعد)"
-    +(nt?"\n• ملاحظة الإدارة: "+nt:"");
-   if(typeof attSendMsg==="function"&&q.u&&q.u!=me.u)attSendMsg([q.u],msgTxt);
-  }catch(e){}
-  close();render();
- };
-}
+  const _pq=_cp(q),oldK=q.k;
+  q.k=nk;q.a=a1;if(rg)q.b=b1;else delete q.b;if(nk=="sh")q.sh=$("rqc_s").value;else delete q.sh;
+  q.chg={from:oldK,to:nk,by:me.u,at:Date.now(),note:nt,orig:(q.chg&&q.chg.orig)?q.chg.orig:oldK};
+  delete q.ack;
+  alog("edit","🔄 "+nm(q.u)+": "+rqKL(oldK)+" → "+rqKL(nk)+" ("+a1+") [Pending]",{k:"arr",p:"rq",id:q.id,prev:_pq});
+  save();close();
+  const txt=`🔄 تم تعديل نوع طلبك من الإدارة\nمن: ${rqKL(oldK)} ← إلى: ${rqKL(nk)}\n📅 التاريخ: ${rqInfo(q)}\n⏳ الطلب لا يزال قيد الانتظار (Pending) ولم تتم الموافقة النهائية عليه بعد.${nt?"\n📝 ملاحظة: "+nt:""}`;
+  if(DB.url&&q.u&&q.u!=me.u){
+   const mid=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+   const m={id:mid,f:me.u,k:"m",x:txt,d:Date.now(),to:{[q.u]:1},rqAckId:q.id};
+   MG.d[mid]=m;
+   fetch(DB.url+"/d/mg/"+mid+".json",{method:"PUT",body:JSON.stringify(m)}).catch(()=>{});
+  }
+  try{window.pushNotify&&window.pushNotify([q.u],"🔄 تعديل نوع الطلب (قيد الانتظار)",`من ${rqKL(oldK)} ← ${rqKL(nk)} • ${rqInfo(q)} • لسه لم يُعتمد بعد`+(nt?" • "+nt:""),"rqchg"+q.id,false)}catch(e){}
+  render();
+ }}
+function rqSet(id,s2){if(me.r!="owner")return;const q=RQ().find(x=>x.id==id);if(!q||q.s==s2)return;const _pq=_cp(q);q.s=s2;if(s2=="pend"){delete q.dec;delete q.by}else{q.dec=Date.now();q.by=me.u}alog("edit",rqKL(q.k)+" "+nm(q.u)+" "+s2,{k:"arr",p:"rq",id:q.id,prev:_pq});save();render()}
 function rqAskDel(id){const q=RQ().find(x=>x.id==id);if(!q)return;if(me.r!="owner"&&!(q.u==me.u&&q.s!="ok"))return;
- open(`<h2>${mgT("حذف الطلب","Delete request")}</h2><div style="margin:10px 0">${RQI[q.k]||"📋"} ${esc(nm(q.u))} — ${rqKL(q.k)}<br><small>📅 ${mgT("المطلوب:","Requested for:")} ${rqInfo(q)}</small><br><small>🕒 ${mgT("تاريخ الإرسال:","Sent on:")} ${fdt(q.d)}</small></div><div>${mgT("هتحذف الطلب ده نهائيًا؟ مفيش رجوع.","Delete this request permanently? This cannot be undone.")}</div><div class="row" style="margin:10px 0 0"><button class="btn g" id="rqdn">${L("cancel")}</button><button class="btn" id="rqdy">${mgT("تأكيد الحذف","Yes, delete")}</button></div>`);
+ open(`<h2>${mgT("حذف الطلب","Delete request")}</h2><div style="margin:10px 0">${RQI[q.k]} ${esc(nm(q.u))} — ${rqKL(q.k)}<br><small>📅 ${mgT("المطلوب:","Requested for:")} ${rqInfo(q)}</small><br><small>🕒 ${mgT("تاريخ الإرسال:","Sent on:")} ${fdt(q.d)}</small></div><div>${mgT("هتحذف الطلب ده نهائيًا؟ مفيش رجوع.","Delete this request permanently? This cannot be undone.")}</div><div class="row" style="margin:10px 0 0"><button class="btn g" id="rqdn">${L("cancel")}</button><button class="btn" id="rqdy">${mgT("تأكيد الحذف","Yes, delete")}</button></div>`);
  $("rqdn").onclick=close;$("rqdy").onclick=()=>{S.rq=RQ().filter(x=>x.id!=id);alog("edit",rqKL(q.k)+" "+nm(q.u)+" del");save();close();render()}}
-function rqBind(a){a.querySelectorAll("[data-rs]").forEach(b=>b.onclick=()=>{const p=b.dataset.rs.split(":");rqSet(p[0],p[1])});a.querySelectorAll("[data-re]").forEach(b=>b.onclick=()=>rqEditPend(b.dataset.re));a.querySelectorAll("[data-rd]").forEach(b=>b.onclick=()=>rqAskDel(b.dataset.rd));a.querySelectorAll("[data-rf]").forEach(b=>b.onclick=()=>{rqFl=b.dataset.rf;render()})}
+function rqBind(a){a.querySelectorAll("[data-rs]").forEach(b=>b.onclick=()=>{const p=b.dataset.rs.split(":");rqSet(p[0],p[1])});a.querySelectorAll("[data-rd]").forEach(b=>b.onclick=()=>rqAskDel(b.dataset.rd));a.querySelectorAll("[data-rf]").forEach(b=>b.onclick=()=>{rqFl=b.dataset.rf;render()});a.querySelectorAll("[data-rc]").forEach(b=>b.onclick=()=>rqChangeModal(b.dataset.rc));a.querySelectorAll("[data-rack]").forEach(b=>b.onclick=()=>rqAck(b.dataset.rack))}
 const rqChips=()=>{const c=k=>k=="all"?RQ().length:RQ().filter(q=>q.s==k).length;return `<div class="row">${[["all",mgT("الكل","All")],["pend",mgT("في الانتظار","Pending")],["ok",mgT("تمت الموافقة","Approved")],["rej",mgT("مرفوض","Rejected")]].map(([k,t])=>`<button class="btn ${rqFl==k?"":"g "}s" data-rf="${k}">${t} (${c(k)})</button>`).join("")}</div>`};
 function rqV(a){const own=me.r!="owner",l=RQ().filter(q=>own?q.u==me.u:true).filter(q=>rqFl=="all"||q.s==rqFl).sort((x,y)=>y.d-x.d),nx=rqNext();
  a.innerHTML=`<div class="box" style="border-inline-start:6px solid var(--amb)"><b>${mgT("آخر ميعاد للطلبات: ","Requests close: ")}${rqF(nx)} ${mgT("الساعة 12 ظهرًا","at 12:00 PM")} (<span id="rqcd">${rqCd()}</span>)</b><div style="color:var(--mut);font-size:13px">${mgT("بتوقيت القاهرة، للأسبوع اللي بيبدأ ","Cairo time, for the week starting ")}${rqF(nx+RQ_BK*day)} (${mgT("الأسبوع من الأحد للسبت","week runs Sunday–Saturday")}). ${mgT("الأسابيع الأبعد متاحة لحد الأربعاء اللي قبلها. للظروف الطارئة: قبل اليوم المطلوب بـ 24 ساعة.","Later weeks stay open until the Wednesday before them. Emergencies: 24 hours before the day needed.")}</div></div><div class="row"><button class="btn w" id="rqn">+ ${mgT("طلب جديد","New request")}</button></div>${rqChips()}<div class="box">${l.map(q=>rqRow(q,own)).join("")||`<div class="empty">${TL("empty")}</div>`}</div>`;
  $("rqn").onclick=rqForm;rqBind(a)}
 function rqForm(){const mn=me.r=="owner"?"":rqMin();
- open(`<h2>${mgT("طلب جديد","New request")}</h2><div class="f" style="margin-top:10px"><label>${mgT("نوع الطلب","Request type")}${sel("rq_k",["al","off","cp","up","sh","em"].map(k=>[k,rqKL(k)]),"al")}</label><label id="rq_la"><span>${mgT("من تاريخ","From date")}</span><input id="rq_a" type="date" min="${mn}"></label><label id="rq_lb">${mgT("إلى تاريخ","To date")}<input id="rq_b" type="date" min="${mn}"></label><div id="rq_h" style="font-size:12px;color:var(--mut)"></div><label id="rq_ls">${mgT("الشفت","Shift")}${sel("rq_s",[["am",rqSL("am")],["pm",rqSL("pm")]],"am")}</label><label>${mgT("ملاحظات (اختياري)","Notes (optional)")}<textarea id="rq_n" rows="2"></textarea></label><div class="err" id="rq_e"></div><div class="row" style="margin:0"><button class="btn g" id="x">${L("cancel")}</button><button class="btn" id="sv">${mgT("إرسال","Send")}</button></div></div>`);
- const tg=()=>{const k=$("rq_k").value,rg=k=="al"||k=="up"||k=="cp";$("rq_lb").style.display=rg?"":"none";$("rq_ls").style.display=k=="sh"?"":"none";$("rq_la").firstChild.textContent=rg?mgT("من تاريخ","From date"):mgT("التاريخ","Date")};
+ open(`<h2>${mgT("طلب جديد","New request")}</h2><div class="f" style="margin-top:10px"><label>${mgT("نوع الطلب","Request type")}${sel("rq_k",["al","off","up","sh","em"].map(k=>[k,rqKL(k)]),"al")}</label><label id="rq_la"><span>${mgT("من تاريخ","From date")}</span><input id="rq_a" type="date" min="${mn}"></label><label id="rq_lb">${mgT("إلى تاريخ","To date")}<input id="rq_b" type="date" min="${mn}"></label><div id="rq_h" style="font-size:12px;color:var(--mut)"></div><label id="rq_ls">${mgT("الشفت","Shift")}${sel("rq_s",[["am",rqSL("am")],["pm",rqSL("pm")]],"am")}</label><label>${mgT("ملاحظات (اختياري)","Notes (optional)")}<textarea id="rq_n" rows="2"></textarea></label><div class="err" id="rq_e"></div><div class="row" style="margin:0"><button class="btn g" id="x">${L("cancel")}</button><button class="btn" id="sv">${mgT("إرسال","Send")}</button></div></div>`);
+ const tg=()=>{const k=$("rq_k").value,rg=k=="al"||k=="up";$("rq_lb").style.display=rg?"":"none";$("rq_ls").style.display=k=="sh"?"":"none";$("rq_la").firstChild.textContent=rg?mgT("من تاريخ","From date"):mgT("التاريخ","Date")};
  $("rq_k").onchange=()=>{tg();mn2()};tg();$("x").onclick=close;
  const mn2=()=>{const m=me.r=="owner"?"":rqMin($("rq_k").value=="em");$("rq_a").min=m;$("rq_b").min=m;$("rq_h").textContent=$("rq_k").value=="em"?mgT("الظرف الطارئ: لازم يتقدم قبل اليوم المطلوب بـ 24 ساعة على الأقل.","Emergency: must be requested at least 24 hours before the day needed."):""};mn2();
- $("sv").onclick=()=>{const k=$("rq_k").value,rg=k=="al"||k=="up"||k=="cp",em=$("rq_k").value=="em",a1=$("rq_a").value,b1=rg?($("rq_b").value||a1):a1,er=$("rq_e");
+ $("sv").onclick=()=>{const k=$("rq_k").value,rg=k=="al"||k=="up",em=$("rq_k").value=="em",a1=$("rq_a").value,b1=rg?($("rq_b").value||a1):a1,er=$("rq_e");
   if(!a1){er.textContent=mgT("اختار التاريخ","Pick a date");return}
   if(b1<a1){er.textContent=mgT("تاريخ النهاية قبل البداية","The end date is before the start date");return}
   if(me.r!="owner"&&em&&!rqOk(a1,1)){er.textContent=mgT("الطلب الطارئ لازم يتقدم قبل اليوم المطلوب بـ 24 ساعة على الأقل.","An emergency request must be made at least 24 hours before the day needed.");return}
@@ -3035,17 +3028,24 @@ function rqForm(){const mn=me.r=="owner"?"":rqMin();
 function rqDec(id,s){const q=RQ().find(x=>x.id==id);if(!q||q.s!="pend")return;const _pq=_cp(q);q.s=s;q.dec=Date.now();q.by=me.u;alog("edit",rqKL(q.k)+" "+nm(q.u)+" "+s,{k:"arr",p:"rq",id:q.id,prev:_pq});save();render()}
 const _aprV3=aprV;
 aprV=function(a){_aprV3(a);const l=RQ().filter(q=>q.s=="pend").sort((x,y)=>rqT(x.a)-rqT(y.a));
- a.insertAdjacentHTML("afterbegin",`<div class="box"><h3>${mgT("طلبات الموظفين","Staff requests")}${l.length?" ("+l.length+")":""}</h3>${l.map(q=>`<div class="tk cs"><span style="font-size:20px">${RQI[q.k]||"📋"}</span><div class="t">${esc(nm(q.u))} — ${rqKL(q.k)}${rqMetaHtml(q)}${q.n?`<small>📝 ${esc(q.n)}</small>`:""}</div><div class="row" style="margin:0"><button class="btn w s" data-re="${q.id}">🔄 ${mgT("تبديل النوع","Change type")}</button><button class="btn gr s" data-ra="${q.id}">${TL("approve")}</button><button class="btn g s" data-rr="${q.id}">${TL("reject")}</button></div></div>`).join("")||`<div class="empty">${TL("aprE")}</div>`}</div>`);
+ a.insertAdjacentHTML("afterbegin",`<div class="box"><h3>${mgT("طلبات الموظفين","Staff requests")}${l.length?" ("+l.length+")":""}</h3>${l.map(q=>`<div class="tk cs"><span style="font-size:20px">${RQI[q.k]||"📅"}</span><div class="t">${esc(nm(q.u))} — ${rqKL(q.k)}${rqMetaHtml(q)}${q.n?`<small>📝 ${esc(q.n)}</small>`:""}${rqChgHtml(q)}</div><div class="row" style="margin:0"><button class="btn gr s" data-ra="${q.id}">${TL("approve")}</button><button class="btn g s" data-rc="${q.id}">🔄 ${mgT("تبديل النوع","Change type")}</button><button class="btn g s" data-rr="${q.id}">${TL("reject")}</button></div></div>`).join("")||`<div class="empty">${TL("aprE")}</div>`}</div>`);
  {const dl=RQ().filter(q=>q.s!="pend").sort((x,y)=>(y.dec||y.d)-(x.dec||x.d)).slice(0,30);a.firstElementChild.insertAdjacentHTML("afterend",`<div class="box"><h3>${mgT("قرارات سابقة (تقدر تغيّرها أو تحذفها)","Past decisions (change or delete)")}${dl.length?" ("+dl.length+")":""}</h3>${dl.map(q=>rqRow(q,false)).join("")||`<div class="empty">${TL("empty")}</div>`}</div>`);rqBind(a)}
- a.querySelectorAll("[data-ra]").forEach(b=>b.onclick=()=>rqDec(b.dataset.ra,"ok"));a.querySelectorAll("[data-rr]").forEach(b=>b.onclick=()=>rqDec(b.dataset.rr,"rej"));a.querySelectorAll("[data-re]").forEach(b=>b.onclick=()=>rqEditPend(b.dataset.re))};
+ a.querySelectorAll("[data-ra]").forEach(b=>b.onclick=()=>rqDec(b.dataset.ra,"ok"));a.querySelectorAll("[data-rr]").forEach(b=>b.onclick=()=>rqDec(b.dataset.rr,"rej"))};
 function rqToast(ic,t,q,go){const box=pnBox(),el=document.createElement("div");el.className="pnc case";
- el.innerHTML=`<div class="pni">${ic}</div><div class="pnx"><b>${t}</b><div>${rqKL(q.k)}${q.origK&&q.origK!=q.k?" ("+mgT("بدل ","instead of ")+rqKL(q.origK)+")":""}</div><small style="display:block">📅 ${mgT("المطلوب:","Requested for:")} ${rqInfo(q)}</small><small style="display:block">🕒 ${mgT("تاريخ الإرسال:","Sent on:")} ${fdt(q.d)}</small>${q.modNote?`<small style="display:block;color:var(--amb);font-weight:600">💬 ${esc(q.modNote)}</small>`:""}<div class="row" style="margin:8px 0 0">${go?`<button class="btn gr s" data-a="go">${go==2?mgT("فتح طلباتي","Open my requests"):TL("clOpenA")}</button>`:""}<button class="btn g s" data-a="ok">${TL("pnOk")}</button></div></div>`;
- el.querySelector('[data-a="ok"]').onclick=()=>el.remove();if(go)el.querySelector('[data-a="go"]').onclick=()=>{el.remove();view=go==2?"rq":"apr";render()};box.appendChild(el);beep(2)}
+ el.innerHTML=`<div class="pni">${ic}</div><div class="pnx"><b>${t}</b><div>${rqKL(q.k)}</div><small style="display:block">📅 ${mgT("المطلوب:","Requested for:")} ${rqInfo(q)}</small><small style="display:block">🕒 ${mgT("تاريخ الإرسال:","Sent on:")} ${fdt(q.d)}</small><div class="row" style="margin:8px 0 0">${go?`<button class="btn gr s" data-a="go">${TL("clOpenA")}</button>`:""}<button class="btn g s" data-a="ok">${TL("pnOk")}</button></div></div>`;
+ el.querySelector('[data-a="ok"]').onclick=()=>el.remove();if(go)el.querySelector('[data-a="go"]').onclick=()=>{el.remove();view="apr";render()};box.appendChild(el);beep(2)}
 const _cc4=caseCheck;
 caseCheck=function(){_cc4();if(!me)return;
  RQ().forEach(q=>{if(me.r=="owner"&&q.s=="pend"&&q.u!=me.u&&nfNew("rq:"+q.id+":"+me.u))rqToast("📨",mgT("طلب جديد من ","New request from ")+esc(nm(q.u)),q,1);
-  else if(q.u==me.u&&q.s=="pend"&&q.modAt&&q.modBy&&q.modBy!=me.u&&Date.now()-q.modAt<2*day&&nfNew("rqm:"+q.id+":"+q.modAt+":"+me.u))rqToast("🔄",mgT("الإدارة عدّلت نوع طلبك (لا يزال في الانتظار ولم يُعتمد بعد)","Management changed your request type (still pending approval)"),q,2);
-  else if(q.u==me.u&&q.s!="pend"&&q.by&&q.by!=me.u&&Date.now()-(q.dec||0)<2*day&&nfNew("rqd:"+q.id+":"+q.s+":"+me.u))rqToast(q.s=="ok"?"✅":"❌",q.s=="ok"?mgT("تمت الموافقة على طلبك","Your request was approved"):mgT("تم رفض طلبك","Your request was rejected"),q,0)})};
+  else if(q.u==me.u&&q.s!="pend"&&q.by&&q.by!=me.u&&Date.now()-(q.dec||0)<2*day&&nfNew("rqd:"+q.id+":"+q.s+":"+me.u))rqToast(q.s=="ok"?"✅":"❌",q.s=="ok"?mgT("تمت الموافقة على طلبك","Your request was approved"):mgT("تم رفض طلبك","Your request was rejected"),q,0);
+  if(q.u==me.u&&q.s=="pend"&&q.chg&&!q.ack&&Date.now()-(q.chg.at||0)<7*day&&nfNew("rqchg:"+q.id+":"+q.chg.at+":"+me.u)){
+   const bTxt=mgT(`من ${rqKL(q.chg.from)} ← إلى ${rqKL(q.chg.to)}\n📅 ${rqInfo(q)}\n⏳ لا يزال قيد الانتظار ولم يُعتمد بعد`+(q.chg.note?`\n📝 ${q.chg.note}`:""),`From ${rqKL(q.chg.from)} → ${rqKL(q.chg.to)}\n📅 ${rqInfo(q)}\n⏳ Still pending approval`+(q.chg.note?`\n📝 ${q.chg.note}`:""));
+   mgToast("🔄",mgT("تم تعديل نوع طلبك من الإدارة","Your request type was changed"),bTxt,[[mgT("👍 تمام (Okay)","👍 Okay"),()=>rqAck(q.id),"gr"]]);
+  }
+  if(me.r=="owner"&&q.ack&&q.chg&&Date.now()-(q.ack.at||0)<2*day&&nfNew("rqack:"+q.id+":"+q.ack.at+":"+me.u)){
+   mgToast("👍",nm(q.u)+" "+mgT("داس تمام (Okay)","pressed Okay"),`${rqKL(q.chg.from)} ← ${rqKL(q.chg.to)}\n📅 ${rqInfo(q)}`,[[TL("clOpenA"),()=>{view="apr";render()},"gr"],[TL("pnOk"),()=>{}]]);
+  }
+ })};
 
 /* ===== Attendance tab (16th -> 15th cycle, multi-branch, COMP/Holiday/Sick/Early/Late workflows, Annual 21/30 & COMP balances, alerts & supervisor-ignore escalation) ===== */
 const ATT_SUP=true;/* غيّرها لـ true لما تحب تفعّلها للسوبر فايزر */
