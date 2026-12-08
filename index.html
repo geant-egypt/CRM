@@ -2920,9 +2920,37 @@ const ATT_ST=["Attend","Day Off","Absent","Vacation (Annual)","COMP","Attend on 
 const ATT_BRANCHES=["Rehab","Triumph","HO"];
 const ATT_CUST_SUP=false;const attCustCan=()=>!!me&&(me.r=="owner"||(ATT_CUST_SUP&&me.r=="sup"));
 let attOff=0,attCustOn=false,attCustDate="",attCustMode="day",attShowPend=false,attShowFilled=null,attShowMed=false,attShowConf=false,attShowLog=false,attEmp="";
-function attDB(){if(!S.att||typeof S.att!="object")S.att={u:{},alerts:[],editReqs:[]};if(!S.att.u)S.att.u={};if(!S.att.alerts)S.att.alerts=[];if(!Array.isArray(S.att.editReqs))S.att.editReqs=[];return S.att}
+function attDB(){if(!S.att||typeof S.att!="object")S.att={u:{},alerts:[],editReqs:[],compReqs:[]};if(!S.att.u)S.att.u={};if(!S.att.alerts)S.att.alerts=[];if(!Array.isArray(S.att.editReqs))S.att.editReqs=[];if(!Array.isArray(S.att.compReqs))S.att.compReqs=[];return S.att}
 function attEditReqs(){return attDB().editReqs}
-function attEditN(){return (me&&me.r=="owner")?attEditReqs().filter(q=>q&&q.s=="pend").length:0}
+function attCompReqs(){return attDB().compReqs}
+function attEditN(){return (me&&me.r=="owner")?(attEditReqs().filter(q=>q&&q.s=="pend").length+attCompReqs().filter(q=>q&&q.s=="pend").length):0}
+function attCompDecide(reqId,ans){
+ if(!me||me.r!="owner")return;
+ const q=attCompReqs().find(x=>x&&x.id==reqId);
+ if(!q||q.s!="pend")return;
+ q.s=ans;q.decAt=Date.now();q.decBy=me.u;
+ const tObj=attUser(q.emp),_pb=_cp(tObj.bal);
+ const yr=q.compDate?+(String(q.compDate).slice(0,4)):new Date().getFullYear();
+ if(ans=="ok"){
+  const delta=Math.round((+q.days||0)*100)/100;
+  tObj.bal.compAdj=Math.round(((+tObj.bal.compAdj||0)+delta)*100)/100;
+  tObj.bal.log.push({id:"b"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),d:Date.now(),by:q.by,apvBy:me.u,tp:"comp",delta,rs:q.rs,compType:q.compType||"",compDate:q.compDate||""});
+  alog("edit",`Approved COMP +${delta} (${nm(q.emp)}) req by ${nm(q.by)}: ${q.rs}`,{k:"attBal",u:q.emp,prev:_pb});
+  attCheckLimits(q.emp,yr);
+  const newBal=attCalcBal(q.emp,yr).compBal;
+  attSendMsg([q.by],`✅ تمت الموافقة على إضافة رصيد COMP
+الموظف: ${nm(q.emp)}
+المضاف: +${delta} يوم COMP
+السبب: ${q.rs}
+رصيد COMP الحالي بعد الإضافة: ${newBal}`);
+ }else{
+  alog("edit",`Rejected COMP +${q.days} (${nm(q.emp)}) req by ${nm(q.by)}: ${q.rs}`);
+  attSendMsg([q.by],`❌ تم رفض طلب إضافة رصيد COMP
+الموظف: ${nm(q.emp)}
+الطلب المرفوض: +${q.days} يوم COMP (${q.rs})`);
+ }
+ save();render();
+}
 function attFmtRecShort(r){
  if(!r||!r.st)return mgT("غير مسجّل / مسح اليوم","Unrecorded / Clear day");
  const st=r.st.trim(),p=[st];
@@ -3384,6 +3412,9 @@ const _aprV4=aprV;
 aprV=function(a){
  _aprV4(a);
  if(!me||me.r!="owner")return;
+ const pendComp=attCompReqs().filter(q=>q&&q.s=="pend").sort((x,y)=>(y.at||0)-(x.at||0));
+ a.insertAdjacentHTML("afterbegin",`<div class="box" style="border-top-color:var(--grn)"><h3>🔄 ${mgT("طلبات تزويد رصيد COMP (من المشرفين)","COMP Credit Addition Requests")}${pendComp.length?" ("+pendComp.length+")":""}</h3>${pendComp.map(q=>{const curB=attCalcBal(q.emp,q.compDate?+(String(q.compDate).slice(0,4)):new Date().getFullYear()).compBal,isSelf=(q.emp===q.by);return`<div class="tk cs" style="align-items:flex-start"><span style="font-size:22px;margin-top:2px">➕</span><div class="t" style="line-height:1.65"><div><b>🧑‍💼 ${esc(nm(q.emp))}</b> ${isSelf?`<span class="tag hi">${mgT("المشرف لنفسه","Supervisor for Self")}</span>`:""} • <span class="tag done">+${q.days} COMP</span> <small style="display:inline;color:var(--mut)">(${mgT("طلب من","Requested by")}: <b>${esc(nm(q.by))}</b> • ${fdt(q.at)})</small></div><div style="margin-top:5px;font-size:13px"><b>📌 ${mgT("الحالة / السبب:","Reason / Case:")}</b> ${esc(q.rs)}</div><div style="margin-top:3px;font-size:12.5px;color:var(--mut)">⚖️ ${mgT("رصيد COMP الحالي:","Current COMP:")} <b>${curB}</b> ⬅️ ${mgT("بعد الموافقة:","After approval:")} <b style="color:var(--grn)">${Math.round((curB+(+q.days||0))*100)/100}</b></div></div><div class="row" style="margin:4px 0 0"><button class="btn gr s" data-aprcmp="${esc(q.id)}|ok">${TL("approve")}</button><button class="btn g s dl" data-aprcmp="${esc(q.id)}|rej">${TL("reject")}</button></div></div>`}).join("")||`<div class="empty">${TL("aprE")}</div>`}</div>`);
+ a.querySelectorAll("[data-aprcmp]").forEach(b=>b.onclick=()=>{const[id,ans]=b.dataset.aprcmp.split("|");attCompDecide(id,ans)});
  const pend=attEditReqs().filter(q=>q&&q.s=="pend").sort((x,y)=>(y.at||0)-(x.at||0));
  a.insertAdjacentHTML("afterbegin",`<div class="box" style="border-top-color:var(--amb)"><h3>🛡️ ${mgT("طلبات تعديل الحضور والانصراف","Attendance Edit Requests")}${pend.length?" ("+pend.length+")":""}</h3>${pend.map(q=>`<div class="tk cs" style="align-items:flex-start"><span style="font-size:22px;margin-top:2px">📝</span><div class="t" style="line-height:1.65"><div><b>🧑‍💼 ${esc(nm(q.emp))}</b> • 📅 <b>${esc(q.dk)}</b> <small style="display:inline;color:var(--mut)">(${mgT("طلب من","Requested by")}: <b>${esc(nm(q.by))}</b> • ${fdt(q.at)})</small></div><div style="margin-top:6px;padding:7px 10px;border-radius:9px;background:rgba(215,32,44,.10);border:1px solid rgba(215,32,44,.28);font-size:13px"><b style="color:var(--red)">🔴 ${mgT("كان إيه أصلاً (قبل التعديل):","Original (Before Edit):")}</b><div style="white-space:pre-line;margin-top:2px">${esc(attFmtRecLines(q.oldRec))}</div></div><div style="margin-top:6px;padding:7px 10px;border-radius:9px;background:rgba(47,138,34,.11);border:1px solid rgba(47,138,34,.30);font-size:13px"><b style="color:var(--grn)">🟢 ${mgT("التعديل المطلوب (بعد التعديل):","Requested (After Edit):")}</b><div style="white-space:pre-line;margin-top:2px">${esc(attFmtRecLines(q.newRec))}</div></div><div style="margin-top:6px;padding:6px 10px;border-radius:9px;background:rgba(240,138,28,.10);border:1px dashed var(--amb);font-size:12.5px"><b>⚡ ${mgT("اللي اتغير بالظبط:","Exact Changes:")}</b><div style="white-space:pre-line;margin-top:2px">${esc(attFmtChangedFields(q.oldRec,q.newRec))}</div>${q.reason?`<div style="margin-top:4px"><b>📝 ${mgT("سبب التعديل:","Reason:")}</b> ${esc(q.reason)}</div>`:""}</div></div><div class="row" style="margin:4px 0 0"><button class="btn gr s" data-apraed="${esc(q.id)}|ok">${TL("approve")}</button><button class="btn g s dl" data-apraed="${esc(q.id)}|rej">${TL("reject")}</button></div></div>`).join("")||`<div class="empty">${TL("aprE")}</div>`}</div>`);
  a.querySelectorAll("[data-apraed]").forEach(b=>b.onclick=()=>{const[id,ans]=b.dataset.apraed.split("|");attEditDecide(id,ans)});
@@ -3392,6 +3423,15 @@ function attCheck(){
  if(!me||!sup())return;
  const db=attDB(),nowT=Date.now();let ch=false;
  if(me.r=="owner"){
+  attCompReqs().forEach(q=>{
+   if(q&&q.s=="pend"&&nfNew("acmp:"+q.id+":"+me.u)){
+    const isSelf=(q.emp===q.by);
+    mgToast("🔄",mgT("طلب تزويد COMP من ","COMP addition request from ")+nm(q.by)+(isSelf?mgT(" (لنفسه)"," (for self)"):"")+` • ${nm(q.emp)}`,
+     `➕ +${q.days} COMP
+📌 ${q.rs}`,
+     [[mgT("موافقة","Confirm"),()=>attCompDecide(q.id,"ok"),"gr"],[mgT("رفض","Reject"),()=>attCompDecide(q.id,"rej")],[mgT("الموافقات","Approvals"),()=>{view="apr";render()}]]);
+   }
+  });
   attEditReqs().forEach(q=>{
    if(q&&q.s=="pend"&&nfNew("aed:"+q.id+":"+me.u)){
     mgToast("🛡️",mgT("طلب تعديل حضور من ","Attendance edit request from ")+nm(q.by)+` • ${nm(q.emp)} (${q.dk})`,
@@ -3544,12 +3584,14 @@ function attAdjModal(empU,yr){
    </div>
    <label><span id="ab_vlb">${mgT("عدد الأيام (مثلاً 1 أو 0.5)","Days (e.g. 1 or 0.5)")}</span><input id="ab_v" type="number" step="0.5" min="0" placeholder="0"></label>
    <label id="ab_rsw">${mgT("السبب","Reason")}<input id="ab_rs" placeholder="${mgT("اكتب سبب الإضافة أو السحب","Enter reason")}"></label>
-   <div class="row" style="margin:6px 0 0"><button class="btn g" id="x">${L("cancel")}</button><button class="btn gr" id="sv">${L("save")}</button></div>
+   ${me.r!="owner"?`<div id="ab_sup_note" style="padding:8px 11px;border-radius:10px;background:rgba(240,138,28,.13);border:1px solid var(--amb);font-size:12.5px;font-weight:700;color:var(--amb)">🛡️ ${mgT("إضافة رصيد COMP بتتبعت للمدير في الموافقات (Approvals) الأول، والرصيد مش بيزيد غير بعد موافقته.","Adding COMP credits is sent to Owner Approvals first and takes effect after confirmation.")}</div>`:""}<div class="row" style="margin:6px 0 0"><button class="btn g" id="x">${L("cancel")}</button><button class="btn gr" id="sv">${L("save")}</button></div>
   </div>`);
  const syncComp=()=>{
   const isCompAdd=$("ab_tp").value=="comp"&&+$("ab_op").value===1;
   $("ab_crsw").style.display=isCompAdd?"block":"none";
   $("ab_rsw").style.display=isCompAdd?"none":"grid";
+  if($("ab_sup_note"))$("ab_sup_note").style.display=(isCompAdd&&me.r!="owner")?"block":"none";
+  if($("sv"))$("sv").textContent=(isCompAdd&&me.r!="owner")?("📨 "+mgT("إرسال للموافقة","Send for Approval")):L("save");
   $("ab_v").step=isCompAdd?"1":"0.5";
   $("ab_v").min=isCompAdd?"1":"0";
   $("ab_vlb").textContent=isCompAdd?mgT("عدد الأيام (يوم كامل فقط)","Days (Full day only)"):mgT("عدد الأيام (مثلاً 1 أو 0.5)","Days (e.g. 1 or 0.5)");
@@ -3576,6 +3618,35 @@ function attAdjModal(empU,yr){
     if(!rs){$("ab_rs").focus();$("ab_rs").style.borderColor="var(--red)";return}
    }
    const delta=Math.round(v*op*100)/100;
+   if(isCompAdd&&me.r!="owner"){
+    if(isOwnerU(tU))return;
+    const curComp=attCalcBal(tU,Y).compBal;
+    const reqId="cmp_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,6);
+    const isSelf=(tU===me.u);
+    const reqObj={id:reqId,emp:tU,days:delta,rs,compType:extra.compType||"",compDate:extra.compDate||"",note:($("ab_cn")&&$("ab_cn").value.trim())||"",curComp,by:me.u,at:Date.now(),s:"pend"};
+    attCompReqs().push(reqObj);
+    const owners=U.filter(x=>x.r=="owner"&&!x.off).map(x=>x.u);
+    const msgTxt=`🔄 طلب موافقة على تزويد رصيد COMP
+`
+     +`👤 المشرف الطالب للإضافة: ${nm(me.u)}${isSelf?" (لنفسه ⚠️)":""}
+`
+     +`🧑‍💼 الموظف المستفيد: ${nm(tU)}
+`
+     +`➕ عدد الأيام المطلوبة: +${delta} يوم COMP
+`
+     +`📌 الحالة / السبب: ${rs}
+`
+     +`⚖️ رصيد COMP الحالي قبل الإضافة: ${curComp} ⬅️ بعد الموافقة سيصبح: ${Math.round((curComp+delta)*100)/100}
+`
+     +`────────────────────
+`
+     +`افتح تاب Approvals أو Attendance للموافقة أو الرفض.`;
+    attSendMsg(owners,msgTxt);
+    alog("edit",`Requested COMP +${delta} for ${nm(tU)}${isSelf?" (self)":""}: ${rs}`);
+    save();close();render();
+    mgToast("📨",mgT("تم إرسال طلب إضافة الـ COMP للموافقة","COMP request sent for approval"),mgT("تم إرسال الطلب للمدير، وسيُضاف الرصيد فور موافقته.","Sent to Owner Approvals; credit will be added once confirmed."),[[mgT("تمام","OK"),()=>{}]]);
+    return;
+   }
    if(tp=="ann"){if(me.r!="owner")return;if(!tObj.bal.annAdjY)tObj.bal.annAdjY={};const curA=tObj.bal.annAdjY[Y]!=null?(+tObj.bal.annAdjY[Y]||0):(Y==new Date().getFullYear()?(+tObj.bal.annAdj||0):0);tObj.bal.annAdjY[Y]=Math.round((curA+delta)*100)/100;if(Y==new Date().getFullYear())tObj.bal.annAdj=tObj.bal.annAdjY[Y];}
    else tObj.bal.compAdj=Math.round(((+tObj.bal.compAdj||0)+delta)*100)/100;
    tObj.bal.log.push(Object.assign({id:"b"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),d:Date.now(),by:me.u,tp,delta,rs},extra));
@@ -3844,6 +3915,20 @@ function attV(a){
   </div>`).join("")}</div>`:""}
  </div>`:""}
  ${(()=>{
+  const cmpPend=attCompReqs().filter(q=>q&&q.s=="pend"&&(me.r=="owner"||!isOwnerU(q.emp)));
+  if(!cmpPend.length)return "";
+  return `<div class="box" style="border-top-color:var(--grn)">
+   <h3 style="margin:0 0 8px">🔄 ${mgT("طلبات موافقة تزويد رصيد COMP","Pending COMP Addition Approvals")} (${cmpPend.length})</h3>
+   ${cmpPend.map(q=>{const curB=attCalcBal(q.emp,q.compDate?+(String(q.compDate).slice(0,4)):new Date().getFullYear()).compBal,isSelf=(q.emp===q.by);return`<div class="tk cs" style="border-inline-start:5px solid var(--grn);padding-inline-start:10px;align-items:flex-start">
+    <div class="t" style="line-height:1.6">
+     <div><b>🧑‍💼 ${esc(nm(q.emp))}</b> ${isSelf?`<span class="tag hi">${mgT("المشرف لنفسه","For Self")}</span>`:""} • <span class="tag done">+${q.days} COMP</span> <small style="display:inline;color:var(--mut)">(${mgT("بواسطة","by")} <b>${esc(attWho(q.by))}</b> • ${fdt(q.at)})</small></div>
+     <small>📌 ${esc(q.rs)} • ⚖️ ${mgT("الحالي","Current")}: <b>${curB}</b> ⬅️ ${mgT("بعد الموافقة","After")}: <b style="color:var(--grn)">${Math.round((curB+(+q.days||0))*100)/100}</b></small>
+    </div>
+    ${me.r=="owner"?`<div class="row" style="margin:0"><button class="btn gr s" data-acmp="${esc(q.id)}|ok">✓ ${mgT("موافقة","Confirm")}</button><button class="btn g s dl" data-acmp="${esc(q.id)}|rej">✕ ${mgT("رفض","Reject")}</button></div>`:`<span class="tag prog">⏳ ${mgT("بانتظار موافقة المدير","Awaiting Owner Approval")}</span>`}
+   </div>`}).join("")}
+  </div>`;
+ })()}
+ ${(()=>{
   const edAll=attEditReqs().filter(q=>q&&!isOwnerU(q.emp)||(me.r=="owner"));
   const edVis=me.r=="owner"?edAll.filter(q=>q.s=="pend"):edAll.filter(q=>!isOwnerU(q.emp)&&q.s=="pend");
   if(!edVis.length)return "";
@@ -3901,6 +3986,7 @@ function attV(a){
  a.querySelectorAll("[data-ceemp]").forEach(e=>e.onclick=()=>{attEmp=e.dataset.ceemp;render()});
  a.querySelectorAll("[data-cf]").forEach(b=>b.onclick=()=>{const[u,dk,ans]=b.dataset.cf.split("|");attConfirmAct(u,dk,ans)});
  a.querySelectorAll("[data-aed]").forEach(b=>b.onclick=()=>{const[id,ans]=b.dataset.aed.split("|");attEditDecide(id,ans)});
+ a.querySelectorAll("[data-acmp]").forEach(b=>b.onclick=()=>{const[id,ans]=b.dataset.acmp.split("|");attCompDecide(id,ans)});
  a.querySelectorAll("[data-vm]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();const[u,dk]=b.dataset.vm.split("|");attViewMed(u,dk)});
  a.querySelectorAll("[data-af],[data-ak]").forEach(el=>el.onclick=ev=>{ev.stopPropagation();attModal(el.dataset.af||el.dataset.ak,false)});
  a.querySelectorAll("[data-ae]").forEach(el=>el.onclick=ev=>{ev.stopPropagation();if(ev.target.closest("[data-vm]"))return;attModal(el.dataset.ae,true)});
