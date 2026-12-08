@@ -3440,15 +3440,78 @@ function attCheck(){
     [[mgT("فتح الحضور","Open Attendance"),()=>{view="att";attEmp=ca.u;render()},"gr"],[mgT("تمام","OK"),()=>{}]]);
   }
  });
- /* 3. Unfilled attendance days > 5 alert (owner & supervisors) */
+ /* 2c. Today's Missing Attendance notification -> click jumps straight to Attendance tab & opens Today's recording modal! (Owner & Supervisors ONLY) */
  const P0=attPeriod(0),td0=attTodayK();
+ if(!window.__openNotifTag){
+  window.__openNotifTag=function(tag){
+   try{
+    tag=String(tag||"");
+    if(tag.indexOf("attmiss__")!==0)return false;
+    var tryOpen=function(tries){
+     if(typeof me==="undefined"||!me||!me.u||!attCan()){
+      if(tries>0)setTimeout(function(){tryOpen(tries-1)},450);
+      return;
+     }
+     var parts=tag.split("__"),empTarget=parts[1]||me.u,dkTarget=parts[2]||attTodayK();
+     if(me.r!="owner"&&isOwnerU(empTarget))empTarget=me.u;
+     view="att";attOff=0;attCustOn=false;attEmp=empTarget;attShowPend=true;
+     render();
+     setTimeout(function(){
+      try{
+       var uO=attUser(empTarget),already=!!(uO&&uO.days&&uO.days[dkTarget]&&uO.days[dkTarget].st);
+       attModal(dkTarget,already);
+      }catch(e){}
+     },90);
+    };
+    tryOpen(18);
+    return true;
+   }catch(e){return false}
+  };
+ }
+ {
+  const myUObj=attUser(me.u),mySd=(myUObj.meta&&myUObj.meta.start)||"";
+  const inCycleToday=P0.days.some(d=>d.k==td0);
+  let targetEmp="",missingTodayCnt=0;
+  if(inCycleToday&&(!mySd||td0>=mySd)&&!(myUObj.days&&myUObj.days[td0]&&myUObj.days[td0].st)){
+   targetEmp=me.u;
+  }
+  const teamPool=U.filter(x=>(x.r=="owner"||x.r=="sup"||x.r=="agent")&&!x.off&&!isResigned(x.u)&&!isTU(x.u)&&(me.r=="owner"||!isOwnerU(x.u)));
+  teamPool.forEach(x=>{
+   const au=attUser(x.u),sd=(au.meta&&au.meta.start)||"";
+   if(inCycleToday&&(!sd||td0>=sd)&&!(au.days&&au.days[td0]&&au.days[td0].st)){
+    missingTodayCnt++;
+    if(!targetEmp)targetEmp=x.u;
+   }
+  });
+  if(targetEmp&&(new Date().getHours()>=8)&&nfNew("atttoday:"+td0+":"+me.u)){
+   const nTag=`attmiss__${targetEmp}__${td0}`;
+   const isSelf=(targetEmp===me.u);
+   const ttl=mgT("📝 تسجيل حضور النهارده ("+td0+")","📝 Record Today's Attendance ("+td0+")");
+   const bdy=isSelf
+    ?mgT(`حضور النهارده (${td0}) نزل في الحضور الناقص — اضغط هنا لتسجيل اليوم فوراً.`+(missingTodayCnt>1?` (وإجمالي ${missingTodayCnt} لسه متسجلوش النهارده)`:""),
+         `Today's attendance (${td0}) is in Missing Attendance — tap to record it now.`+(missingTodayCnt>1?` (${missingTodayCnt} total unfilled today)`:""))
+    :mgT(`فيه ${missingTodayCnt} موظف لسه متسجلش حضورهم النهارده (${td0}) — اضغط لفتح وتسجيل اليوم (${nm(targetEmp)}).`,
+         `${missingTodayCnt} employee(s) not recorded for today (${td0}) — tap to record (${nm(targetEmp)}).`);
+   mgToast("📝",ttl,bdy,[
+    [mgT("تسجيل اليوم الآن","Record Today Now"),()=>window.__openNotifTag(nTag),"gr"],
+    [mgT("لاحقاً","Later"),()=>{}]
+   ]);
+   try{
+    if("Notification"in window&&Notification.permission=="granted"){
+     const n=new Notification(ttl,{body:bdy,tag:nTag});
+     n.onclick=()=>{try{window.focus()}catch(e){}window.__openNotifTag(nTag);try{n.close()}catch(e){}};
+    }
+   }catch(e){}
+  }
+ }
+ /* 3. Unfilled attendance days > 5 alert (owner & supervisors) */
  U.filter(x=>(x.r=="owner"||x.r=="sup"||x.r=="agent")&&!x.off&&!isTU(x.u)&&(me.r=="owner"||x.r!="owner")).forEach(x=>{
   const au0=attUser(x.u),rec0=au0.days||{},sd0=au0.meta.start||"";
   const cnt=P0.days.filter(d=>d.k<=td0&&(!sd0||d.k>=sd0)&&!(rec0[d.k]&&rec0[d.k].st)).length;
   if(cnt>5&&nfNew("attuf:"+x.u+":"+td0+":"+me.u)){
    mgToast("📝",mgT("أيام حضور لم تُسجّل","Unfilled Attendance Days"),
     mgT(`${nm(x.u)} عنده ${cnt} أيام حضور لسه متسجلتش في الفترة الحالية`,`${nm(x.u)} has ${cnt} unfilled attendance days in the current cycle`),
-    [[mgT("فتح الحضور","Open Attendance"),()=>{view="att";attEmp=x.u;attShowPend=true;render()},"gr"],[mgT("تمام","OK"),()=>{}]]);
+    [[mgT("فتح وتسجيل اليوم","Open & Record Day"),()=>{const firstMiss=P0.days.find(d=>d.k<=td0&&(!sd0||d.k>=sd0)&&!(rec0[d.k]&&rec0[d.k].st));if(firstMiss&&window.__openNotifTag)window.__openNotifTag("attmiss__"+x.u+"__"+firstMiss.k);else{view="att";attEmp=x.u;attShowPend=true;render()}},"gr"],[mgT("تمام","OK"),()=>{}]]);
   }
  });
  if(ch)save();

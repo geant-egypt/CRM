@@ -1,8 +1,8 @@
 {
-  "versionCode": 9,
-  "versionName": "2.7",
+  "versionCode": 10,
+  "versionName": "2.8",
   "apkUrl": "https://geant-egypt.github.io/CRM/Geant_CS.apk",
-  "notesAr": "تحديث التطبيق v2.7: حماية إرسال الـ OTP للجلسات المفتوحة فقط + دعم اختيار الصور والملفات من المعرض.",
-  "notesEn": "App Update v2.7: Active signed-in OTP enforcement + direct Gallery & File Picker support.",
+  "notesAr": "تحديث التطبيق v2.8: تنبيه يومي لتسجيل الحضور بالضغط يفتح نافذة تسجيل اليوم مباشرة + حماية الـ OTP للجلسات النشطة.",
+  "notesEn": "App Update v2.8: Daily Missing Attendance notification deep-linking straight to Today's modal + active OTP session guard.",
   "force": false
 }
