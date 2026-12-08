@@ -3163,7 +3163,7 @@ function attCalcBal(u,yr,refDate,_depth){
  Object.entries(uObj.days||{}).forEach(([dk,r])=>{
   if(effStartD&&dk<effStartD)return;
   if(!r||!r.st)return;
-  if(dk.startsWith(prevPrefix))prevYearHasData=true;
+  if(Y>=2027&&dk.startsWith(prevPrefix))prevYearHasData=true;
   if(dk.startsWith(Y+"-")){
    let av=0;
    if(r.st=="Vacation (Annual)")av=1;
@@ -3173,8 +3173,7 @@ function attCalcBal(u,yr,refDate,_depth){
    if(r.st=="COMP")compUsed+=1;
   }
  });
- if(b.annAdjY&&b.annAdjY[Y-1]!=null)prevYearHasData=true;
- if(effStartD&&+(effStartD.slice(0,4))<=Y-1)prevYearHasData=true;
+ if(Y>=2027&&b.annAdjY&&b.annAdjY[Y-1]!=null)prevYearHasData=true;
 
  const annUsed=Math.round((annUsedQ1+annUsedAfterQ1)*100)/100;
  const annAdj=(b.annAdjY&&b.annAdjY[Y]!=null)?(+b.annAdjY[Y]||0):(Y==nowD.getFullYear()?(+b.annAdj||0):0);
