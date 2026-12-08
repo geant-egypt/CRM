@@ -621,12 +621,97 @@ const langBtn=`<button class="btn w s" id="lb">${lang=="ar"?"English":"عربي"
 const tkn=t=>"TK-"+String(t.no||t.id).padStart(4,"0");
 const vdTag=t=>t.vd=="valid"?`<span class="tag vrd">${TL("vOk")}</span>`:t.vd=="invalid"?`<span class="tag vgn">${TL("vNo")}</span>`:"";
 const tkRow=t=>`<div class="tk ${t.vd=="valid"?"vrd":t.vd=="invalid"?"vgn":""}" data-t="${t.id}"><div class="t"><span class="tno">${tkn(t)}</span>${esc(t.title)}<small>${esc(cu(t.cid).name)} • ${esc(cu(t.cid).phone||"—")} • ${CHL(t.ch)} • ${t.br||"—"} • ${nm(t.ag)} • ${fd(t.d)}</small></div><span class="tag ${t.pr}">${L(t.pr)}</span><span class="tag ${t.s}">${L(t.s)}</span>${vdTag(t)}${t.closed?`<span class="tag cx">${TL("tcClosed")}</span>`:t.cr?`<span class="tag" style="--c:var(--amb)">⏳</span>`:""}${cb(cu(t.cid).phone,1)}${me&&sup()?`<button class="btn g s" data-dt="${t.id}">${TL("det")}</button>`:""}</div>`;
-function appRefresh(){
- try{if(typeof sesSave=="function")sesSave()}catch(e){}
- Promise.resolve()
-  .then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
-  .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0)
-  .finally(()=>{const u=new URL(location.href);u.searchParams.set("r",Date.now());location.replace(u.toString())});
+function showRefreshSplash(){
+ try{
+  if(!document.body||document.getElementById("spl")||document.getElementById("__rfOvl"))return;
+  var ar=(typeof lang!=="undefined"?lang:(localStorage.getItem("g-lang")||"ar"))==="ar";
+  var d=document.createElement("div");d.id="__rfOvl";
+  d.innerHTML='<div class="rfo-bg"></div><div class="rfo-card"><div class="rfo-ring"><i></i><span class="fg-logo rfo-lg"><img alt="Géant"></span></div><div class="rfo-tx"><span>'+(ar?"جاري تنشيط البيانات":"Refreshing")+'</span><b></b><b></b><b></b></div></div>';
+  var im=d.querySelector("img");if(im&&typeof LOGO!=="undefined")im.src=LOGO;
+  document.body.appendChild(d);
+ }catch(e){}
+}
+function hideRefreshSplash(ok){
+ try{
+  var d=document.getElementById("__rfOvl");if(!d||d.dataset.closing)return;
+  d.dataset.closing="1";
+  var ar=(typeof lang!=="undefined"?lang:(localStorage.getItem("g-lang")||"ar"))==="ar";
+  if(ok){
+   var tx=d.querySelector(".rfo-tx");
+   if(tx)tx.innerHTML='<span class="rfo-ok">✓ '+(ar?"تم التنشيط":"Synced")+'</span>';
+   d.classList.add("done");
+  }
+  setTimeout(function(){
+   d.classList.add("out");
+   setTimeout(function(){try{d.remove()}catch(e){}},360);
+  },ok?220:0);
+ }catch(e){}
+}
+let __rfBusy=false;
+async function appRefresh(){
+ if(__rfBusy)return;
+ __rfBusy=true;
+ const ar=lang==="ar";
+ const btn=$("rfb");
+ if(btn)btn.classList.add("rf-spin");
+ let bar=document.getElementById("__rfBar");
+ if(!bar){bar=document.createElement("div");bar.id="__rfBar";document.body.appendChild(bar)}
+ bar.classList.remove("done");void bar.offsetWidth;bar.classList.add("on");
+ const t0=Date.now();
+ try{
+  let hasUpd=false;
+  try{
+   const resp=await fetch("index.html?_="+Date.now(),{cache:"no-store"});
+   if(resp&&resp.ok){
+    const txt=await resp.text();
+    const m=txt.match(/MGV\s*=\s*(?:window\.__MGV\s*=\s*)?"([^"]+)"/);
+    const remoteVer=m?m[1]:"",localVer=window.__MGV||"";
+    if(remoteVer&&localVer&&remoteVer!==localVer)hasUpd=true;
+   }
+  }catch(e){}
+  if("serviceWorker" in navigator){
+   try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>0)))}catch(e){}
+  }
+  if(hasUpd){
+   try{if(typeof sesSave==="function")sesSave()}catch(e){}
+   try{if(typeof showUpdateSplash==="function")showUpdateSplash()}catch(e){}
+   await Promise.all([
+    Promise.resolve()
+     .then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
+     .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
+    new Promise(r=>setTimeout(r,850))
+   ]);
+   const u=new URL(location.href);u.searchParams.set("r",Date.now());location.replace(u.toString());
+   return;
+  }
+  if(me&&!SBX&&DB&&DB.url){
+   try{syncPush()}catch(e){}
+   try{
+    const dr=await fetch(DB.url+"/d.json?_="+Date.now(),{cache:"no-store"});
+    if(dr&&dr.ok){
+     const fresh=await dr.json();
+     if(fresh&&typeof fresh==="object"){DB.R=fresh;applyRemote()}
+    }
+   }catch(e){}
+   try{presBeat()}catch(e){}
+   if(DB.ren&&!(ov&&ov.classList.contains("on"))){
+    const ae=document.activeElement;
+    if(!(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))){DB.ren=false;render()}
+   }
+  }
+  const wait=Math.max(0,480-(Date.now()-t0));
+  if(wait)await new Promise(r=>setTimeout(r,wait));
+  bar.classList.add("done");
+  setTimeout(()=>{try{bar.remove()}catch(e){}},360);
+  let pill=document.getElementById("__rfPill");if(pill)pill.remove();
+  pill=document.createElement("div");pill.id="__rfPill";
+  pill.innerHTML=`<i>✓</i><span>${ar?"أحدث إصدار • تم تنشيط البيانات":"Up to date • Data refreshed"}</span>`;
+  document.body.appendChild(pill);
+  setTimeout(()=>{if(pill)pill.classList.add("out");setTimeout(()=>{try{pill.remove()}catch(e){}},340)},1850);
+ }finally{
+  __rfBusy=false;
+  const b2=$("rfb");if(b2)b2.classList.remove("rf-spin");
+ }
 }
 function render(){if(SBX&&!me){location.reload();return}
  document.body.style.background=document.documentElement.style.background="#fff";document.documentElement.lang=lang;document.body.classList.toggle("wide",!!me);document.documentElement.dir=lang=="ar"?"rtl":"ltr";document.title=L("app");
@@ -2743,6 +2828,7 @@ function cmRepV(a){if(!S.m.cm)S.m.cm=[];
 function showUpdateSplash(){
  try{
   if(!document.body)return;
+  var rfo=document.getElementById("__rfOvl");if(rfo)rfo.remove();
   var o=document.getElementById("spl");if(o)o.remove();
   var p=document.createElement("div");p.id="spl";p.className="upd";
   p.innerHTML='<span class="fg-logo fg-spl"><img alt="Géant"></span><div class="spt"><span>Updating</span><b></b><b></b><b></b><b></b><b></b></div>';
@@ -2750,7 +2836,7 @@ function showUpdateSplash(){
   document.body.appendChild(p);
  }catch(e){}
 }
-try{const MGV=window.__MGV="v83";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v84";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -2838,6 +2924,8 @@ async function sesRestore(){
  if(!d||!d.rt||!d.uid||me||SBX)return;
  if(Date.now()-(d.ts||0)>SES_MAX){sesClear();return}
  const rt=$("root");if(rt)rt.style.visibility="hidden";
+ showRefreshSplash();
+ let ok=false;
  try{
   AUTH.rt=d.rt;AUTH.uid=d.uid;AUTH.t=d.t||"";AUTH.exp=d.exp||0;
   await authTok();if(!AUTH.t)throw 0;
@@ -2847,9 +2935,9 @@ async function sesRestore(){
   if(await isSusp(ro.u))throw 0;reU();const x=U.find(a=>a.u==ro.u);if(!x||x.off||banLeft(x.u)>0)throw 0;
   if(me)return;
   (S.nu||[]).forEach(e=>delete e.p);Object.values(S.uo||{}).forEach(e=>delete e.p);(S.ue||[]).forEach(q=>q.ch&&delete q.ch.p);
-  me=x;view=d.v||"home";lastAct=Date.now();sesSave();render()
+  me=x;view=d.v||"home";lastAct=Date.now();sesSave();ok=true;render()
  }catch(e){AUTH.t="";AUTH.rt="";AUTH.uid="";AUTH.exp=0;sesClear()}
- finally{if(rt)rt.style.visibility=""}}
+ finally{if(rt&&!document.getElementById("__webOtpGate"))rt.style.visibility="";hideRefreshSplash(ok)}}
 /* ===== Requests tab: annual leave / day off / unpaid leave / shift. Each week (Sun-Sat) closes the Wednesday before it at 12:00 PM Cairo time ===== */
 Object.assign(X.ar,{rq:"الطلبات"});Object.assign(X.en,{rq:"Requests"});
 const RQ_WK=0,RQ_BK=4,RQ_EM=24,RQ_H=12,RQI={al:"🏖️",off:"🛌",up:"💸",sh:"🕒",em:"🚨"},RQ=()=>S.rq||(S.rq=[]),rqN=()=>RQ().filter(q=>q.s=="pend").length;
@@ -5772,6 +5860,37 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
 #lo.icb:hover{background:var(--red)!important;color:#fff!important}
 .icb .icd{position:absolute;top:2px;right:2px;width:9px;height:9px;border-radius:50%;background:var(--amb);box-shadow:0 0 0 2px #fff}
 @media (max-width:760px){.top .btn.icb,#rfb{width:32px!important;min-width:32px!important;height:32px!important;min-height:32px!important}.top .btn.icb svg,#rfb svg{width:16px;height:16px}}
+/* Option 3 Refresh Animations: (A) In-place Smart Live Refresh & (B) F5 Frosted Glass Sync Pulse — pure GPU transform/opacity */
+@keyframes rfSpin{to{transform:rotate(360deg)}}
+#rfb.rf-spin svg{animation:rfSpin .68s cubic-bezier(.4,.1,.2,.9) infinite;will-change:transform}
+#__rfBar{position:fixed;top:0;left:0;right:0;height:3px;z-index:2147483642;pointer-events:none;overflow:hidden;background:rgba(215,32,44,.16);opacity:0;transition:opacity .22s ease}
+#__rfBar.on{opacity:1}
+#__rfBar::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,var(--red),var(--amb),var(--grn),transparent);transform:translate3d(-100%,0,0);animation:rfBarRun .72s cubic-bezier(.4,0,.2,1) infinite;will-change:transform}
+@keyframes rfBarRun{to{transform:translate3d(100%,0,0)}}
+#__rfBar.done{background:var(--grn);opacity:0;transition:background-color .15s ease,opacity .32s ease .08s}
+#__rfBar.done::after{animation:none;opacity:0}
+#__rfPill{position:fixed;top:calc(env(safe-area-inset-top,0px) + 60px);left:50%;transform:translate3d(-50%,0,0);z-index:2147483641;display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;background:linear-gradient(135deg,rgba(47,138,34,.96),rgba(33,108,23,.96));color:#fff;font:700 13.5px/1.2 Cairo,Tahoma,sans-serif;box-shadow:0 10px 26px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.35);pointer-events:none;white-space:nowrap;animation:rfPillIn .32s cubic-bezier(.22,1,.36,1) both;will-change:transform,opacity}
+#__rfPill i{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.22);font-style:normal;font-size:12px}
+#__rfPill.out{animation:rfPillOut .3s ease forwards}
+@keyframes rfPillIn{from{opacity:0;transform:translate3d(-50%,-14px,0) scale(.92)}to{opacity:1;transform:translate3d(-50%,0,0) scale(1)}}
+@keyframes rfPillOut{to{opacity:0;transform:translate3d(-50%,-10px,0) scale(.95)}}
+#__rfOvl{position:fixed;inset:0;z-index:2147483640;display:flex;align-items:center;justify-content:center;padding:env(safe-area-inset-top,0px) 16px env(safe-area-inset-bottom,0px);transition:opacity .34s cubic-bezier(.22,1,.36,1);will-change:opacity;transform:translateZ(0)}
+#__rfOvl.out{opacity:0;pointer-events:none}
+#__rfOvl .rfo-bg{position:absolute;inset:0;background:radial-gradient(circle at 50% 42%,rgba(255,255,255,.94),rgba(252,238,240,.92) 48%,rgba(215,32,44,.22));-webkit-backdrop-filter:blur(20px) saturate(165%);backdrop-filter:blur(20px) saturate(165%);overflow:hidden}
+#__rfOvl .rfo-bg::after{content:"";position:absolute;inset:-25% -40%;background:linear-gradient(108deg,transparent 28%,rgba(255,255,255,.65) 49%,rgba(215,32,44,.14) 58%,transparent 74%);animation:pgFrostSheen 1.35s cubic-bezier(.22,1,.36,1) infinite;will-change:transform}
+#__rfOvl .rfo-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:16px;padding:28px 34px 24px;border-radius:28px;background:rgba(255,255,255,.82);border:1px solid rgba(215,32,44,.16);box-shadow:0 20px 50px rgba(122,10,17,.16),inset 0 1px 0 #fff;animation:rfoCardIn .32s cubic-bezier(.22,1,.36,1) both;will-change:transform,opacity}
+@keyframes rfoCardIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
+#__rfOvl .rfo-ring{position:relative;width:128px;height:128px;display:flex;align-items:center;justify-content:center}
+#__rfOvl .rfo-ring>i{position:absolute;inset:0;border-radius:50%;border:3.5px solid rgba(215,32,44,.14);border-top-color:var(--red);border-right-color:var(--amb);animation:rfSpin .88s cubic-bezier(.45,.15,.55,.85) infinite;will-change:transform}
+#__rfOvl.done .rfo-ring>i{border-color:var(--grn);animation:none;transition:border-color .2s ease}
+#__rfOvl .rfo-lg{width:98px;height:98px;border-radius:24px;padding:8px;background:#fff;box-shadow:0 10px 26px rgba(122,10,17,.14);display:inline-flex;align-items:center;justify-content:center;animation:rfoPulse 1.35s ease-in-out infinite;will-change:transform}
+#__rfOvl .rfo-lg img{width:100%;height:100%;object-fit:contain}
+@keyframes rfoPulse{0%,100%{transform:scale(.96)}50%{transform:scale(1.03)}}
+#__rfOvl .rfo-tx{font:700 15.5px/1.2 Cairo,Tahoma,sans-serif;color:#7a0a11;display:flex;align-items:flex-end;gap:3px}
+#__rfOvl .rfo-tx b{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--grn);margin-bottom:3px;animation:spd 1s infinite ease-in-out}
+#__rfOvl .rfo-tx b:nth-of-type(2){animation-delay:.16s}#__rfOvl .rfo-tx b:nth-of-type(3){animation-delay:.32s}
+#__rfOvl .rfo-ok{color:var(--grn);font-weight:800}
+@media (prefers-reduced-motion:reduce){#rfb.rf-spin svg,#__rfBar::after,#__rfOvl .rfo-bg::after,#__rfOvl .rfo-ring>i,#__rfOvl .rfo-lg{animation:none}}
 </style>
 </body>
 </html>
