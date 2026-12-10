@@ -2836,7 +2836,7 @@ function showUpdateSplash(){
   document.body.appendChild(p);
  }catch(e){}
 }
-try{const MGV=window.__MGV="v89";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v90";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -5078,8 +5078,8 @@ try{
  var idleWatcherStarted=false;
 
  function isWebClient(){return typeof window.AndroidBridge==="undefined"}
- function readWebSes(){try{var v=JSON.parse(localStorage.getItem(WEB_KEY)||"null");return v||otpState.memSes||null}catch(e){return otpState.memSes||null}}
- function clearWebSes(){otpState.memSes=null;try{localStorage.removeItem(WEB_KEY)}catch(e){}}
+ function readWebSes(){try{try{localStorage.removeItem(WEB_KEY)}catch(e){}var v=JSON.parse(sessionStorage.getItem(WEB_KEY)||"null");return v||otpState.memSes||null}catch(e){return otpState.memSes||null}}
+ function clearWebSes(){otpState.memSes=null;try{localStorage.removeItem(WEB_KEY)}catch(e){}try{sessionStorage.removeItem(WEB_KEY)}catch(e){}}
  function validLocalWebSes(u){
   var s=readWebSes();
   if(!s||s.u!==u||!s.sid||!s.exp)return null;
@@ -5227,7 +5227,7 @@ try{
        mloBaseReady[u]=true;
        if(sExisting){
         sExisting.lts=val;
-        try{localStorage.setItem(WEB_KEY,JSON.stringify(sExisting))}catch(e){}
+        try{sessionStorage.setItem(WEB_KEY,JSON.stringify(sExisting))}catch(e){}
        }
       }
       return;
@@ -5366,7 +5366,7 @@ try{
    if(res.ok&&res.data&&res.data.ok&&res.data.sid){
     var curBase=Math.max(Number(mloBase[me.u]||0),getMobileLogoutTs(me.u)||0);mloBase[me.u]=curBase;mloBaseReady[me.u]=true;var sesObj={u:me.u,sid:res.data.sid,exp:Date.now()+SHIFT_MS,lts:curBase,at:Date.now()};
     otpState.memSes=sesObj;
-    try{localStorage.setItem(WEB_KEY,JSON.stringify(sesObj))}catch(e){}
+    try{sessionStorage.setItem(WEB_KEY,JSON.stringify(sesObj))}catch(e){}
     otpState.status="verified";otpState.lastSrvCheck=Date.now();
     var ov=document.getElementById("__webOtpGate");if(ov)ov.remove();var _rt=document.getElementById("root");if(_rt)_rt.style.visibility="";
     try{if(typeof render==="function")render();if(typeof showSplash==="function")showSplash("in")}catch(e){}
