@@ -56,7 +56,7 @@ input,select,textarea{background:var(--wht);border:1px solid var(--line);border-
 .trend i{flex:1;border-radius:3px 3px 0 0;background:var(--red);min-height:2px}.trend i.g{background:var(--grn)}
 .ins{margin:0;padding-inline-start:18px}.ins li{margin-bottom:4px}
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 6px;text-align:start;border-bottom:1px solid var(--line)}th{color:var(--mut);font-weight:600}
-.scroll{overflow-x:auto}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}.scroll>table{width:100%;min-width:max-content}.scroll>table th,.scroll>table td{white-space:nowrap}.scroll>table.logtb td:nth-child(4){white-space:normal;min-width:220px;max-width:360px}
 .ov{position:fixed;inset:0;background:#000a;display:none;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto;z-index:20}
 .ov.on{display:flex}
 .md{background:var(--card);border-radius:12px;max-width:560px;width:100%;padding:18px}
@@ -1927,7 +1927,7 @@ function binV(a){const o=S.bin.length;S.bin.filter(b=>!(Date.now()-b.d<30*day)&&
   if(i.k=="m"&&i.m=="resv"&&S.dpDel)S.dpDel=S.dpDel.filter(x=>x.id!=it.id);
   S.bin=S.bin.filter(x=>x!=i);alog("rest",i.lb);save();render()});
  a.querySelectorAll("[data-bp]").forEach(b=>b.onclick=()=>ownDel(()=>{const hit=S.bin.find(x=>x.id==b.dataset.bp);if(hit&&hit.k=="m"&&hit.m=="resv"&&hit.it)dpArcSave(hit.it,hit.d,hit.by);S.bin=S.bin.filter(x=>x.id!=b.dataset.bp)}))}
-function logV(a){const L0=S.al.length;a.innerHTML=`<div class="box"><h3>${TL("log")}</h3><div class="scroll"><table><tr><th>${TL("date")}</th><th>${TL("by")}</th><th></th><th></th><th></th></tr>${[...S.al].map((r,i)=>({r,i})).reverse().slice(0,200).map(({r,i})=>`<tr><td>${fdt(r.d)}</td><td>${esc(nm(r.u))}${isResigned(r.u)?` <span class="tag lo">${mgT("مستقيل","Resigned")}</span>`:""}</td><td>${TL("la_"+r.a)||esc(r.a)}</td><td>${esc(r.x||"")}</td><td>${r.und?`<button class="btn g s" data-und="${i}">↩ Undo</button>`:r.ud?`<span class="tag lo">✓ ${mgT("تم التراجع","Undone")}</span>`:""}</td></tr>`).join("")||`<tr><td colspan="5">${TL("empty")}</td></tr>`}</table></div></div>`;a.querySelectorAll("[data-und]").forEach(b=>b.onclick=()=>alogUndo(+b.dataset.und))}
+function logV(a){const L0=S.al.length;a.innerHTML=`<div class="box"><h3>${TL("log")}</h3><div class="scroll"><table class="logtb"><tr><th>${TL("date")}</th><th>${TL("by")}</th><th></th><th></th><th></th></tr>${[...S.al].map((r,i)=>({r,i})).reverse().slice(0,200).map(({r,i})=>`<tr><td>${fdt(r.d)}</td><td>${esc(nm(r.u))}${isResigned(r.u)?` <span class="tag lo">${mgT("مستقيل","Resigned")}</span>`:""}</td><td>${TL("la_"+r.a)||esc(r.a)}</td><td>${esc(r.x||"")}</td><td>${r.und?`<button class="btn g s" data-und="${i}">↩ Undo</button>`:r.ud?`<span class="tag lo">✓ ${mgT("تم التراجع","Undone")}</span>`:""}</td></tr>`).join("")||`<tr><td colspan="5">${TL("empty")}</td></tr>`}</table></div></div>`;a.querySelectorAll("[data-und]").forEach(b=>b.onclick=()=>alogUndo(+b.dataset.und))}
 function lateBox(a){if(!me||!sup()||!a.firstElementChild)return;const n=Date.now(),l=S.t.filter(t=>t.s!="done"&&!t.closed&&n-t.d>2*day).sort((x,y)=>x.d-y.d);if(!l.length)return;
  a.firstElementChild.insertAdjacentHTML("afterend",`<div class="box"><h3>⚠ ${TL("lateT")} (${l.length})</h3>${l.slice(0,8).map(tkRow).join("")}${l.length>8?`<div class="empty">+${l.length-8}</div>`:""}</div>`)}
 const cb=(p,m)=>{const d=String(p||"").replace(/\D/g,"");if(d.length<6)return"";const w=d.startsWith("00")?d.slice(2):d.startsWith("0")?"20"+d.slice(1):d;
@@ -2836,7 +2836,7 @@ function showUpdateSplash(){
   document.body.appendChild(p);
  }catch(e){}
 }
-try{const MGV=window.__MGV="v90";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v91";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
