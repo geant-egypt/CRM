@@ -1,8 +1,8 @@
 {
-  "versionCode": 10,
-  "versionName": "2.8",
+  "versionCode": 11,
+  "versionName": "2.9",
   "apkUrl": "https://geant-egypt.github.io/CRM/Geant_CS.apk",
-  "notesAr": "تحديث التطبيق v2.8: تنبيه يومي لتسجيل الحضور بالضغط يفتح نافذة تسجيل اليوم مباشرة + حماية الـ OTP للجلسات النشطة.",
-  "notesEn": "App Update v2.8: Daily Missing Attendance notification deep-linking straight to Today's modal + active OTP session guard.",
+  "notesAr": "تحديث v2.9: تذكير 3:30 العصر لو الحضور متسجلش + إبقاء التطبيق شغال في الخلفية (استثناء توفير الطاقة).",
+  "notesEn": "v2.9: 3:30 PM attendance reminder + stay alive in background (battery optimization exemption).",
   "force": false
 }

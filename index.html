@@ -2836,7 +2836,7 @@ function showUpdateSplash(){
   document.body.appendChild(p);
  }catch(e){}
 }
-try{const MGV=window.__MGV="v88";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v89";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -3693,6 +3693,12 @@ function attCheck(){
    }catch(e){}
   }
  }
+ /* 3:30 PM reminder: owner & supervisors not recorded today */
+ try{const nw=new Date();if((me.r=="owner"||me.r=="sup")&&(nw.getHours()*60+nw.getMinutes())>=930&&nfNew("att1530:"+td0+":"+me.u)){
+  const ms=U.filter(x=>(x.u==me.u||(me.r=="owner"&&x.r=="sup"))&&!x.off&&!isResigned(x.u)).filter(x=>{const d=attUser(x.u).days[td0];return !(d&&d.st)}).map(x=>x.u);
+  if(ms.length){const slf=ms.includes(me.u),oth=ms.filter(u=>u!=me.u).map(nm).join("، ");const tg=`attmiss__${slf?me.u:ms[0]}__${td0}`;
+   mgToast("⏰",mgT("الساعة 3:30 — الحضور لسه متسجلش","3:30 PM — Attendance not recorded"),mgT((slf?"إنت لسه مسجلتش حضورك النهارده. ":"")+(oth?"المشرفين اللي لسه: "+oth:""),(slf?"You haven't recorded today. ":"")+(oth?"Supervisors pending: "+oth:"")),[[mgT("سجّل الآن","Record Now"),()=>window.__openNotifTag(tg),"gr"],[mgT("لاحقاً","Later"),()=>{}]]);}
+ }}catch(e){}
  /* 3. Unfilled attendance days > 5 alert (owner & supervisors) */
  U.filter(x=>(x.r=="owner"||x.r=="sup"||x.r=="agent")&&!x.off&&!isTU(x.u)&&(me.r=="owner"||x.r!="owner")).forEach(x=>{
   const au0=attUser(x.u),rec0=au0.days||{},sd0=au0.meta.start||"";
