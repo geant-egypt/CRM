@@ -1,8 +1,8 @@
 {
-  "versionCode": 11,
-  "versionName": "2.9",
+  "versionCode": 12,
+  "versionName": "3.0",
   "apkUrl": "https://geant-egypt.github.io/CRM/Geant_CS.apk",
-  "notesAr": "تحديث v2.9: تذكير 3:30 العصر لو الحضور متسجلش + إبقاء التطبيق شغال في الخلفية (استثناء توفير الطاقة).",
-  "notesEn": "v2.9: 3:30 PM attendance reminder + stay alive in background (battery optimization exemption).",
+  "notesAr": "تحديث v3.0: تذكير 3:30 العصر للحضور + التطبيق لازم ياخد إذن التشغيل في الخلفية (إلغاء توفير الطاقة) عشان يفتح.",
+  "notesEn": "v3.0: 3:30 PM attendance reminder + app requires background (battery optimization) permission to open.",
   "force": false
 }
