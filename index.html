@@ -2836,7 +2836,7 @@ function showUpdateSplash(){
   document.body.appendChild(p);
  }catch(e){}
 }
-try{const MGV=window.__MGV="v93";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v94";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -6004,7 +6004,7 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
     <span class="tr-pill" id="__trLang">لغة العميل: تلقائي</span>
    </div>
    <div style="display:flex;gap:6px">
-    <button class="tr-ib" id="__trFlip" title="قلب شاشة العميل">🔄 قلب</button>
+    <button class="tr-ib on" id="__trFlip" title="قلب شاشة العميل">🔄 قلب</button>
     <button class="tr-ib on" id="__trSpk" title="نطق تلقائي">🔊</button>
     <button class="tr-ib" id="__trClr" title="محادثة جديدة">🗑️</button>
     <button class="tr-ib" id="__trX" style="background:#b91c1c">✕</button>
@@ -6012,7 +6012,7 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
   </div>
   <div class="tr-err" id="__trErr"></div>
   <div class="tr-body">
-   <div class="tr-half tr-cust" id="__trCustBox">
+   <div class="tr-half tr-cust flip" id="__trCustBox">
     <div class="tr-lbl"><span>👤 العميل (Customer)</span><button class="tr-ib" id="__trPlayC" style="padding:3px 8px">🔊</button></div>
     <div><div class="tr-txt" id="__trCustTxt">اضغط المايك وخلي العميل يتكلم بأي لغة…</div><div class="tr-sub" id="__trCustSub"></div></div>
     <button class="tr-mic cust" id="__trMicC">🎙️ العميل يتكلم (أي لغة)</button>
@@ -6028,7 +6028,7 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
   </div>`;
  document.body.appendChild(mod);
 
- var state={lang:"",langCode:"en-US",autoSpeak:true,flipped:false,rec:null,chunks:[],recMode:"",busy:false,lastCust:"",lastStaff:""};
+ var state={lang:"",langCode:"en-US",autoSpeak:true,flipped:true,rec:null,chunks:[],recMode:"",busy:false,lastCust:"",lastStaff:""};
  function $(i){return document.getElementById(i)}
  function showErr(m){var e=$("__trErr");if(!m){e.style.display="none";e.textContent="";return}e.textContent=m;e.style.display="block"}
  function speak(txt,code){
