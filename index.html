@@ -2836,7 +2836,7 @@ function showUpdateSplash(){
   document.body.appendChild(p);
  }catch(e){}
 }
-try{const MGV=window.__MGV="v91";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v93";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -5960,5 +5960,196 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
 #__rfOvl .rfo-ok{color:var(--grn);font-weight:800}
 @media (prefers-reduced-motion:reduce){#rfb.rf-spin svg,#__rfBar::after,#__rfOvl .rfo-bg::after,#__rfOvl .rfo-ring>i,#__rfOvl .rfo-lg{animation:none}}
 </style>
+
+<script>
+/* ===== v92: Face-to-Face AI Voice Translator (Floating Button) ===== */
+(function(){
+ if(window.__trInit)return;window.__trInit=1;
+ var css=`
+  #__trFab{position:fixed;inset-inline-end:14px;bottom:78px;z-index:9990;width:50px;height:50px;border-radius:50%;border:2px solid rgba(255,255,255,.65);background:rgba(47,138,34,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#fff;font-size:22px;display:none;align-items:center;justify-content:center;cursor:grab;touch-action:none;user-select:none;box-shadow:0 6px 18px rgba(47,138,34,.35);transition:transform .15s,background .15s}#__trFab.drag{cursor:grabbing;background:rgba(47,138,34,.95);transform:scale(1.06)}
+  #__trFab:active{transform:scale(.92)}
+  #__trModal{position:fixed;inset:0;z-index:10050;background:rgba(10,14,20,.96);color:#fff;display:none;flex-direction:column;font-family:inherit}
+  #__trModal.open{display:flex}
+  .tr-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;background:#111827;border-bottom:1px solid rgba(255,255,255,.1)}
+  .tr-hd-l{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .tr-pill{font-size:12px;padding:3px 9px;border-radius:99px;background:#0f766e;color:#fff;font-weight:600}
+  .tr-ib{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer}
+  .tr-ib.on{background:#0d9488}
+  .tr-body{flex:1;display:flex;flex-direction:column;overflow:hidden}
+  .tr-half{flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:14px;overflow-y:auto;gap:10px}
+  .tr-cust{background:linear-gradient(180deg,#1e293b,#0f172a);border-bottom:2px dashed rgba(255,255,255,.18);transition:transform .25s}
+  .tr-cust.flip{transform:rotate(180deg)}
+  .tr-staff{background:linear-gradient(180deg,#111827,#0b1120)}
+  .tr-lbl{font-size:12px;color:#94a3b8;display:flex;align-items:center;justify-content:space-between}
+  .tr-txt{font-size:20px;line-height:1.5;font-weight:600;word-break:break-word;min-height:48px}
+  .tr-sub{font-size:13px;color:#94a3b8;margin-top:4px}
+  .tr-mic{width:100%;padding:14px;border-radius:14px;border:0;font-size:16px;font-weight:700;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .12s,background .15s}
+  .tr-mic.cust{background:linear-gradient(135deg,#2563eb,#1d4ed8)}
+  .tr-mic.staff{background:linear-gradient(135deg,#0f766e,#0d9488)}
+  .tr-mic.rec{background:#dc2626 !important;animation:trPulse 1s infinite}
+  @keyframes trPulse{0%,100%{opacity:1}50%{opacity:.72}}
+  .tr-type{display:flex;gap:6px;margin-top:6px}
+  .tr-type input{flex:1;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:9px 12px;color:#fff;font-size:14px}
+  .tr-type button{background:#0d9488;color:#fff;border:0;border-radius:10px;padding:0 14px;font-weight:700;cursor:pointer}
+  .tr-err{background:#7f1d1d;color:#fecaca;padding:8px 12px;font-size:13px;text-align:center;display:none}
+ `;
+ var st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
+ var fab=document.createElement("button");fab.id="__trFab";fab.title="مترجم فوري وش لوش / Live Translator";fab.innerHTML="🌐";
+ document.body.appendChild(fab);
+ var mod=document.createElement("div");mod.id="__trModal";
+ mod.innerHTML=`
+  <div class="tr-hd">
+   <div class="tr-hd-l">
+    <b style="font-size:15px">🎙️ مترجم وش لوش</b>
+    <span class="tr-pill" id="__trLang">لغة العميل: تلقائي</span>
+   </div>
+   <div style="display:flex;gap:6px">
+    <button class="tr-ib" id="__trFlip" title="قلب شاشة العميل">🔄 قلب</button>
+    <button class="tr-ib on" id="__trSpk" title="نطق تلقائي">🔊</button>
+    <button class="tr-ib" id="__trClr" title="محادثة جديدة">🗑️</button>
+    <button class="tr-ib" id="__trX" style="background:#b91c1c">✕</button>
+   </div>
+  </div>
+  <div class="tr-err" id="__trErr"></div>
+  <div class="tr-body">
+   <div class="tr-half tr-cust" id="__trCustBox">
+    <div class="tr-lbl"><span>👤 العميل (Customer)</span><button class="tr-ib" id="__trPlayC" style="padding:3px 8px">🔊</button></div>
+    <div><div class="tr-txt" id="__trCustTxt">اضغط المايك وخلي العميل يتكلم بأي لغة…</div><div class="tr-sub" id="__trCustSub"></div></div>
+    <button class="tr-mic cust" id="__trMicC">🎙️ العميل يتكلم (أي لغة)</button>
+   </div>
+   <div class="tr-half tr-staff">
+    <div class="tr-lbl"><span>🧑‍💼 الموظف (العامية المصرية)</span><button class="tr-ib" id="__trPlayS" style="padding:3px 8px">🔊</button></div>
+    <div><div class="tr-txt" id="__trStaffTxt">الترجمة بالمصري هتظهر هنا…</div><div class="tr-sub" id="__trStaffSub"></div></div>
+    <div>
+     <button class="tr-mic staff" id="__trMicS">🎙️ الموظف يرد (بالمصري)</button>
+     <div class="tr-type"><input id="__trIn" placeholder="أو اكتب ردك بالمصري هنا…"><button id="__trSend">ترجم</button></div>
+    </div>
+   </div>
+  </div>`;
+ document.body.appendChild(mod);
+
+ var state={lang:"",langCode:"en-US",autoSpeak:true,flipped:false,rec:null,chunks:[],recMode:"",busy:false,lastCust:"",lastStaff:""};
+ function $(i){return document.getElementById(i)}
+ function showErr(m){var e=$("__trErr");if(!m){e.style.display="none";e.textContent="";return}e.textContent=m;e.style.display="block"}
+ function speak(txt,code){
+  if(!txt||!window.speechSynthesis)return;
+  try{window.speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(txt);if(code)u.lang=code;u.rate=1;window.speechSynthesis.speak(u)}catch(e){}
+ }
+ function updLang(){$("__trLang").textContent=state.lang?("لغة العميل: "+state.lang):"لغة العميل: تلقائي"}
+
+ async function callAI(payload){
+  if(state.busy)return;
+  state.busy=true;showErr("");
+  var btn=payload.mode==="cust_to_ar"?$("__trMicC"):$("__trMicS");
+  var oldT=btn.textContent;btn.textContent="⏳ جاري الترجمة بالذكاء الاصطناعي…";
+  try{
+   var tok=(typeof AUTH!=="undefined"&&AUTH&&AUTH.t)?AUTH.t:"";
+   var url=(typeof ADMIN_URL!=="undefined"&&ADMIN_URL)?ADMIN_URL:"https://geant-admin.mbahaa1-mb.workers.dev";
+   var r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({action:"ai_translate",idToken:tok,targetLang:state.lang||""},payload))});
+   var d=await r.json().catch(function(){return null});
+   if(!r.ok||!d||!d.ok)throw new Error((d&&d.error)||("HTTP "+r.status));
+   if(payload.mode==="cust_to_ar"){
+    if(d.detectedLang)state.lang=d.detectedLang;
+    if(d.langCode)state.langCode=d.langCode;
+    updLang();
+    state.lastCust=d.original||"";state.lastStaff=d.translated||"";
+    $("__trCustTxt").textContent=state.lastCust||"—";
+    $("__trCustSub").textContent=state.lang?("Detected: "+state.lang):"";
+    $("__trStaffTxt").textContent=state.lastStaff||"—";
+    $("__trStaffSub").textContent="ترجمة كلام العميل بالمصري";
+    if(state.autoSpeak&&state.lastStaff)speak(state.lastStaff,"ar-EG");
+   }else{
+    state.lastStaff=d.original||payload.text||"";state.lastCust=d.translated||"";
+    $("__trStaffTxt").textContent=state.lastStaff||"—";
+    $("__trStaffSub").textContent="رد الموظف";
+    $("__trCustTxt").textContent=state.lastCust||"—";
+    $("__trCustSub").textContent=state.lang?("Translated to "+state.lang):"";
+    if(state.autoSpeak&&state.lastCust)speak(state.lastCust,state.langCode||"en-US");
+   }
+  }catch(e){
+   showErr("تعذر الترجمة: "+(e.message||e)+" — تأكد من إضافة كود ai_translate ومفتاح GEMINI_API_KEY في Cloudflare Worker.");
+  }finally{
+   state.busy=false;btn.textContent=oldT;
+  }
+ }
+
+ async function toggleRec(mode){
+  if(state.busy)return;
+  if(mode==="ar_to_cust"&&!state.lang){showErr("خلّي العميل يتكلم الأول عشان المترجم يتعرّف على لغته تلقائي.");return}
+  if(state.rec){
+   try{state.rec.stop()}catch(e){}
+   return;
+  }
+  showErr("");
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){showErr("المتصفح لا يدعم تسجيل الصوت.");return}
+  try{
+   var stream=await navigator.mediaDevices.getUserMedia({audio:true});
+   var mime=MediaRecorder.isTypeSupported("audio/webm;codecs=opus")?"audio/webm;codecs=opus":(MediaRecorder.isTypeSupported("audio/webm")?"audio/webm":"audio/mp4");
+   var mr=new MediaRecorder(stream,{mimeType:mime});
+   state.rec=mr;state.chunks=[];state.recMode=mode;
+   var btn=mode==="cust_to_ar"?$("__trMicC"):$("__trMicS");
+   btn.classList.add("rec");btn.textContent="⏹️ بيتسجّل… اضغط للإيقاف والترجمة";
+   mr.ondataavailable=function(ev){if(ev.data&&ev.data.size>0)state.chunks.push(ev.data)};
+   mr.onstop=function(){
+    stream.getTracks().forEach(function(t){t.stop()});
+    btn.classList.remove("rec");
+    btn.textContent=mode==="cust_to_ar"?"🎙️ العميل يتكلم (أي لغة)":"🎙️ الموظف يرد (بالمصري)";
+    var blob=new Blob(state.chunks,{type:mime});
+    state.rec=null;state.chunks=[];
+    if(blob.size<500)return;
+    var fr=new FileReader();
+    fr.onloadend=function(){
+     var b64=String(fr.result||"").split(",")[1]||"";
+     if(b64)callAI({mode:mode,audioBase64:b64,mimeType:mime.split(";")[0]});
+    };
+    fr.readAsDataURL(blob);
+   };
+   mr.start();
+  }catch(e){
+   showErr("لازم تسمح بصلاحية المايكروفون عشان الترجمة الصوتية تشتغل.");
+  }
+ }
+
+ (function(){
+  var moved=false,sx=0,sy=0,ox=0,oy=0,drag=false;
+  function clamp(x,y){return {x:Math.max(6,Math.min(window.innerWidth-56,x)),y:Math.max(6,Math.min(window.innerHeight-56,y))}}
+  function applyPos(x,y){var c=clamp(x,y);fab.style.left=c.x+"px";fab.style.top=c.y+"px";fab.style.right="auto";fab.style.bottom="auto";fab.style.insetInlineEnd="auto";return c}
+  try{var sv=JSON.parse(localStorage.getItem("g-tr-pos")||"null");if(sv&&typeof sv.x==="number"&&typeof sv.y==="number")applyPos(sv.x,sv.y)}catch(e){}
+  window.addEventListener("resize",function(){if(fab.style.left){var r=fab.getBoundingClientRect();applyPos(r.left,r.top)}});
+  fab.addEventListener("pointerdown",function(e){
+   drag=true;moved=false;sx=e.clientX;sy=e.clientY;
+   var r=fab.getBoundingClientRect();ox=r.left;oy=r.top;
+   fab.classList.add("drag");
+   try{fab.setPointerCapture(e.pointerId)}catch(ex){}
+  });
+  fab.addEventListener("pointermove",function(e){
+   if(!drag)return;
+   var dx=e.clientX-sx,dy=e.clientY-sy;
+   if(Math.abs(dx)>6||Math.abs(dy)>6)moved=true;
+   if(moved)applyPos(ox+dx,oy+dy);
+  });
+  function endDrag(e){
+   if(!drag)return;drag=false;fab.classList.remove("drag");
+   try{fab.releasePointerCapture(e.pointerId)}catch(ex){}
+   if(moved){var r=fab.getBoundingClientRect();var c=applyPos(r.left,r.top);try{localStorage.setItem("g-tr-pos",JSON.stringify(c))}catch(ex){}}
+   else{mod.classList.add("open");showErr("")}
+  }
+  fab.addEventListener("pointerup",endDrag);
+  fab.addEventListener("pointercancel",endDrag);
+ })();
+ $("__trX").onclick=function(){if(state.rec)try{state.rec.stop()}catch(e){}mod.classList.remove("open")};
+ $("__trFlip").onclick=function(){state.flipped=!state.flipped;$("__trCustBox").classList.toggle("flip",state.flipped);$("__trFlip").classList.toggle("on",state.flipped)};
+ $("__trSpk").onclick=function(){state.autoSpeak=!state.autoSpeak;$("__trSpk").classList.toggle("on",state.autoSpeak);$("__trSpk").textContent=state.autoSpeak?"🔊":"🔇"};
+ $("__trClr").onclick=function(){state.lang="";state.langCode="en-US";state.lastCust="";state.lastStaff="";updLang();$("__trCustTxt").textContent="اضغط المايك وخلي العميل يتكلم بأي لغة…";$("__trCustSub").textContent="";$("__trStaffTxt").textContent="الترجمة بالمصري هتظهر هنا…";$("__trStaffSub").textContent="";showErr("")};
+ $("__trMicC").onclick=function(){toggleRec("cust_to_ar")};
+ $("__trMicS").onclick=function(){toggleRec("ar_to_cust")};
+ $("__trPlayC").onclick=function(){speak(state.lastCust,state.langCode||"en-US")};
+ $("__trPlayS").onclick=function(){speak(state.lastStaff,"ar-EG")};
+ $("__trSend").onclick=function(){var v=$("__trIn").value.trim();if(!v)return;if(!state.lang){showErr("خلّي العميل يتكلم الأول عشان نعرف لغته.");return}$("__trIn").value="";callAI({mode:"ar_to_cust",text:v})};
+ $("__trIn").onkeydown=function(e){if(e.key==="Enter")$("__trSend").click()};
+ setInterval(function(){fab.style.display=(typeof me!=="undefined"&&me&&me.u)?"flex":"none"},1200);
+})();
+</script>
+
 </body>
 </html>
