@@ -2836,7 +2836,7 @@ function showUpdateSplash(){
   document.body.appendChild(p);
  }catch(e){}
 }
-try{const MGV=window.__MGV="v95";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v96";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -6019,9 +6019,9 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
   <div class="tr-err" id="__trErr"></div>
   <div class="tr-body">
    <div class="tr-half tr-cust flip" id="__trCustBox">
-    <div class="tr-lbl"><span>👤 العميل (Customer)</span><button class="tr-ib" id="__trPlayC" style="padding:3px 8px">🔊</button></div>
-    <div><div class="tr-txt" id="__trCustTxt">اضغط المايك وخلي العميل يتكلم بأي لغة…</div><div class="tr-sub" id="__trCustSub"></div></div>
-    <button class="tr-mic cust" id="__trMicC">🎙️ العميل يتكلم (أي لغة)</button>
+    <div class="tr-lbl"><span>👤 Customer</span><button class="tr-ib" id="__trPlayC" style="padding:3px 8px">🔊</button></div>
+    <div><div class="tr-txt" id="__trCustTxt">Press to speak</div><div class="tr-sub" id="__trCustSub"></div></div>
+    <button class="tr-mic cust" id="__trMicC">🎙️ Press to speak</button>
    </div>
    <div class="tr-half tr-staff">
     <div class="tr-lbl"><span>🧑‍💼 الموظف (العامية المصرية)</span><button class="tr-ib" id="__trPlayS" style="padding:3px 8px">🔊</button></div>
@@ -6048,7 +6048,7 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
   if(state.busy)return;
   state.busy=true;showErr("");
   var btn=payload.mode==="cust_to_ar"?$("__trMicC"):$("__trMicS");
-  var oldT=btn.textContent;btn.textContent="⏳ جاري الترجمة بالذكاء الاصطناعي…";
+  var oldT=btn.textContent;btn.textContent=payload.mode==="cust_to_ar"?"⏳ Translating…":"⏳ جاري الترجمة بالذكاء الاصطناعي…";
   try{
    var tok=(typeof AUTH!=="undefined"&&AUTH&&AUTH.t)?AUTH.t:"";
    var url=(typeof ADMIN_URL!=="undefined"&&ADMIN_URL)?ADMIN_URL:"https://geant-admin.mbahaa1-mb.workers.dev";
@@ -6095,12 +6095,12 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
    var mr=new MediaRecorder(stream,{mimeType:mime});
    state.rec=mr;state.chunks=[];state.recMode=mode;
    var btn=mode==="cust_to_ar"?$("__trMicC"):$("__trMicS");
-   btn.classList.add("rec");btn.textContent="⏹️ بيتسجّل… اضغط للإيقاف والترجمة";
+   btn.classList.add("rec");btn.textContent=mode==="cust_to_ar"?"⏹️ Listening… Tap to stop":"⏹️ بيتسجّل… اضغط للإيقاف والترجمة";
    mr.ondataavailable=function(ev){if(ev.data&&ev.data.size>0)state.chunks.push(ev.data)};
    mr.onstop=function(){
     stream.getTracks().forEach(function(t){t.stop()});
     btn.classList.remove("rec");
-    btn.textContent=mode==="cust_to_ar"?"🎙️ العميل يتكلم (أي لغة)":"🎙️ الموظف يرد (بالمصري)";
+    btn.textContent=mode==="cust_to_ar"?"🎙️ Press to speak":"🎙️ الموظف يرد (بالمصري)";
     var blob=new Blob(state.chunks,{type:mime});
     state.rec=null;state.chunks=[];
     if(blob.size<500)return;
@@ -6164,7 +6164,7 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
  $("__trCfNo").onclick=function(){$("__trCf").classList.remove("open")};
  $("__trFlip").onclick=function(){state.flipped=!state.flipped;$("__trCustBox").classList.toggle("flip",state.flipped);$("__trFlip").classList.toggle("on",state.flipped)};
  $("__trSpk").onclick=function(){state.autoSpeak=!state.autoSpeak;$("__trSpk").classList.toggle("on",state.autoSpeak);$("__trSpk").textContent=state.autoSpeak?"🔊":"🔇"};
- $("__trClr").onclick=function(){state.lang="";state.langCode="en-US";state.lastCust="";state.lastStaff="";updLang();$("__trCustTxt").textContent="اضغط المايك وخلي العميل يتكلم بأي لغة…";$("__trCustSub").textContent="";$("__trStaffTxt").textContent="الترجمة بالمصري هتظهر هنا…";$("__trStaffSub").textContent="";showErr("")};
+ $("__trClr").onclick=function(){state.lang="";state.langCode="en-US";state.lastCust="";state.lastStaff="";updLang();$("__trCustTxt").textContent="Press to speak";$("__trCustSub").textContent="";$("__trStaffTxt").textContent="الترجمة بالمصري هتظهر هنا…";$("__trStaffSub").textContent="";showErr("")};
  $("__trMicC").onclick=function(){toggleRec("cust_to_ar")};
  $("__trMicS").onclick=function(){toggleRec("ar_to_cust")};
  $("__trPlayC").onclick=function(){speak(state.lastCust,state.langCode||"en-US")};
