@@ -2836,7 +2836,7 @@ function showUpdateSplash(){
   document.body.appendChild(p);
  }catch(e){}
 }
-try{const MGV=window.__MGV="v98";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v99";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -6093,7 +6093,7 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
   showErr("");
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){showErr("المتصفح لا يدعم تسجيل الصوت.");return}
   try{
-   var stream=await navigator.mediaDevices.getUserMedia({audio:true});
+   var stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
    var mime=MediaRecorder.isTypeSupported("audio/webm;codecs=opus")?"audio/webm;codecs=opus":(MediaRecorder.isTypeSupported("audio/webm")?"audio/webm":"audio/mp4");
    var mr=new MediaRecorder(stream,{mimeType:mime});
    state.rec=mr;state.chunks=[];state.recMode=mode;
@@ -6116,7 +6116,7 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
       if(rms>0.025){spoke=true;silSince=0}
       else if(spoke){
        if(!silSince)silSince=Date.now();
-       else if(Date.now()-silSince>1500){cleanVad();try{mr.stop()}catch(e){}}
+       else if(Date.now()-silSince>1800){cleanVad();try{mr.stop()}catch(e){}}
       }else if(Date.now()-t0>8000){cleanVad();try{mr.stop()}catch(e){}}
      },120);
     }

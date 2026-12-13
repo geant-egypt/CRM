@@ -1,8 +1,8 @@
 {
-  "versionCode": 13,
-  "versionName": "3.1",
+  "versionCode": 14,
+  "versionName": "3.2",
   "apkUrl": "https://geant-egypt.github.io/CRM/Geant_CS.apk",
-  "notesAr": "تحديث v3.1: تفعيل النطق الصوتي الفوري للمترجم وش لوش على أندرويد (عربي ولغات العميل).",
-  "notesEn": "v3.1: Native Android Text-to-Speech voice output for the live face-to-face translator.",
+  "notesAr": "تحديث v3.2: إصلاح نطق الترجمة الصوتية على أندرويد 11+ (تصريح TTS_SERVICE + تحسين عزل الضوضاء في المايك).",
+  "notesEn": "v3.2: Fix native TTS voice output on Android 11+ (TTS_SERVICE query + mic noise suppression).",
   "force": false
 }
