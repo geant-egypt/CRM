@@ -2836,7 +2836,7 @@ function showUpdateSplash(){
   document.body.appendChild(p);
  }catch(e){}
 }
-try{const MGV=window.__MGV="v108";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v109";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -6247,15 +6247,36 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
  $("__trX").onclick=function(){syncTrUI();$("__trCf").classList.add("open")};
  $("__trCfYes").onclick=closeTr;
  $("__trCfNo").onclick=function(){$("__trCf").classList.remove("open")};
- $("__trFlip").onclick=function(){state.flipped=!state.flipped;$("__trCustBox").classList.toggle("flip",state.flipped);$("__trFlip").classList.toggle("on",state.flipped)};
+ $("__trFlip").onclick=function(){wasFlippedBeforeType=false;state.flipped=!state.flipped;$("__trCustBox").classList.toggle("flip",state.flipped);$("__trFlip").classList.toggle("on",state.flipped)};
  $("__trSpk").onclick=function(){state.autoSpeak=!state.autoSpeak;$("__trSpk").classList.toggle("on",state.autoSpeak);$("__trSpk").textContent=state.autoSpeak?"🔊":"🔇"};
  $("__trClr").onclick=function(){$("__trInC").value="";$("__trIn").value="";state.lang="";state.langCode="en-US";state.lastCust="";state.lastStaff="";$("__trCustTxt").textContent="Press to speak";$("__trCustSub").textContent="";$("__trStaffTxt").textContent="";$("__trStaffSub").textContent="";syncTrUI();showErr("")};
  $("__trMicC").onclick=function(){toggleRec("cust_to_ar")};
  $("__trMicS").onclick=function(){toggleRec("ar_to_cust")};
  $("__trPlayC").onclick=function(){speak(state.lastCust,state.langCode||"en-US",state.lastCustTts)};
  $("__trPlayS").onclick=function(){speak(state.lastStaff,"ar",state.lastStaffTts)};
- $("__trSendC").onclick=function(){unlockAudio();var v=$("__trInC").value.trim();if(!v)return;$("__trInC").value="";callAI({mode:"cust_to_ar",text:v})};
- $("__trInC").onkeydown=function(e){if(e.key==="Enter")$("__trSendC").click()};
+ var wasFlippedBeforeType=false;
+ function restoreCustFlip(){
+  if(wasFlippedBeforeType){
+   wasFlippedBeforeType=false;state.flipped=true;
+   $("__trCustBox").classList.add("flip");$("__trFlip").classList.add("on");
+  }
+ }
+ $("__trInC").addEventListener("focus",function(){
+  if(state.flipped){
+   wasFlippedBeforeType=true;state.flipped=false;
+   $("__trCustBox").classList.remove("flip");$("__trFlip").classList.remove("on");
+  }
+ });
+ $("__trInC").addEventListener("blur",function(){
+  setTimeout(function(){if(document.activeElement!==$("__trInC"))restoreCustFlip()},180);
+ });
+ $("__trSendC").onclick=function(){
+  unlockAudio();var v=$("__trInC").value.trim();
+  try{$("__trInC").blur()}catch(e){}
+  restoreCustFlip();
+  if(!v)return;$("__trInC").value="";callAI({mode:"cust_to_ar",text:v});
+ };
+ $("__trInC").onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();$("__trSendC").click()}};
  $("__trSend").onclick=function(){unlockAudio();var v=$("__trIn").value.trim();if(!v)return;if(!state.lang){showErr(T("خلّي العميل يتكلم الأول للتعرّف على لغته تلقائياً.","Let the customer speak first to auto-detect their language."));return}$("__trIn").value="";callAI({mode:"ar_to_cust",text:v})};
  $("__trIn").onkeydown=function(e){if(e.key==="Enter")$("__trSend").click()};
  setInterval(function(){
