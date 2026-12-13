@@ -2836,7 +2836,7 @@ function showUpdateSplash(){
   document.body.appendChild(p);
  }catch(e){}
 }
-try{const MGV=window.__MGV="v109";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v110";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -5224,7 +5224,10 @@ try{
       if(sExisting&&sExisting.lts!=null){
        mloBase[u]=Number(sExisting.lts)||0;
        mloBaseReady[u]=true;
-       if(val>mloBase[u]){forceSignOutWeb("mobile_logout");return}
+       if(val>mloBase[u]){
+        if(otpState.status==="sent"||otpState.status==="sending"){otpState.status="no_app";renderOtpGate();return}
+        forceSignOutWeb("mobile_logout");return;
+       }
       }else{
        mloBase[u]=val;
        mloBaseReady[u]=true;
@@ -5465,6 +5468,7 @@ try{
     if(!ov)renderOtpGate();
     return;
    }
+   ensureMloStream();
    if(otpState.user!==me.u||otpState.status==="idle"){
     otpState.user=me.u;otpState.status="sending";otpState.err="";
     renderOtpGate();requestAppOtp(false);

@@ -1,8 +1,8 @@
 {
-  "versionCode": 14,
-  "versionName": "3.2",
+  "versionCode": 15,
+  "versionName": "3.3",
   "apkUrl": "https://geant-egypt.github.io/CRM/Geant_CS.apk",
-  "notesAr": "تحديث v3.2: إصلاح نطق الترجمة الصوتية على أندرويد 11+ (تصريح TTS_SERVICE + تحسين عزل الضوضاء في المايك).",
-  "notesEn": "v3.2: Fix native TTS voice output on Android 11+ (TTS_SERVICE query + mic noise suppression).",
+  "notesAr": "تحديث v3.3: كشف فوري لقفل التطبيق من الخلفية (Swipe) وتنبيه الويب بضرورة فتح التطبيق من الموبايل أولاً.",
+  "notesEn": "v3.3: Instant detection when app is swiped closed from Recents so Web prompts to open the mobile app first.",
   "force": false
 }
