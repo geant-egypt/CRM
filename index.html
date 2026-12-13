@@ -2836,7 +2836,7 @@ function showUpdateSplash(){
   document.body.appendChild(p);
  }catch(e){}
 }
-try{const MGV=window.__MGV="v102";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v103";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -3321,6 +3321,7 @@ function attTenureTxt(t){
 function attWho(u){const o=U.find(x=>x.u==u);return(me&&me.r!="owner"&&(u=="owner"||(o&&o.r=="owner")))?mgT("الإدارة","Management"):nm(u)}
 function attFmtD(d){return String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear()}
 const ANN_CARRY_MAX=5;
+const COMP_ZERO_TS=1797188187564,COMP_ZERO_DK="2026-12-13";
 function attCalcBal(u,yr,refDate,_depth){
  const uObj=attUser(u),b=uObj.bal,plan=(b.plan==30?30:21),nowD=new Date(),Y=+(yr||nowD.getFullYear());
  const mRate=Math.round((plan/12)*100)/100;
@@ -3347,8 +3348,9 @@ function attCalcBal(u,yr,refDate,_depth){
    if(r.st=="Vacation (Annual)")av=1;
    else if(r.st=="Half Day")av=0.5;
    if(av>0){if(dk<=q1End)annUsedQ1+=av;else annUsedAfterQ1+=av;}
-   if(r.st=="Attend on Official Holiday")compEarned+=1;
-   if(r.st=="COMP")compUsed+=1;
+   const _cOk=(dk>COMP_ZERO_DK||(+r._ts||0)>COMP_ZERO_TS);
+   if(_cOk&&r.st=="Attend on Official Holiday")compEarned+=1;
+   if(_cOk&&r.st=="COMP")compUsed+=1;
   }
  });
  if(Y>=2027&&b.annAdjY&&b.annAdjY[Y-1]!=null)prevYearHasData=true;
@@ -3387,13 +3389,13 @@ function attCalcBal(u,yr,refDate,_depth){
  const annRemNow=Math.round((annAccTotal-annUsed)*100)/100;
 
  const compLogYr=(b.log||[]).reduce((s,l)=>{
-  if(!l||l.tp!="comp")return s;
+  if(!l||l.tp!="comp"||(+l.d||0)<=COMP_ZERO_TS)return s;
   const dObj=new Date(l.d||Date.now());
   const lYr=l.compDate?+(String(l.compDate).slice(0,4)):dObj.getFullYear();
   if(effStartD&&(l.compDate||dObj.toISOString().slice(0,10))<effStartD)return s;
   return lYr==Y?s+(+l.delta||0):s;
  },0);
- const compAdj=(b.log&&b.log.some(l=>l&&l.tp=="comp"))?Math.round(compLogYr*100)/100:(Y==nowD.getFullYear()?(+b.compAdj||0):0);
+ const compAdj=Math.round(compLogYr*100)/100;
  const compBal=Math.round((compEarned+compAdj-compUsed)*100)/100;
  return{Y,plan,base,hire,mRate,mElapsed,accrued,annAdj,annOwnTotal,annRemOwnYear,carryIn,carryUsed,carryRemNow,carryExpired,inCarryWindow,annUsedFromOwn,annTotal,annAccTotal,annUsed,annRemYear,annRemNow,compEarned,compUsed,compAdj,compBal};
 }
@@ -3403,12 +3405,12 @@ function attCompPool(uObj,excludeDk,yr){
  const items=[];
  Object.entries(uObj.days||{}).forEach(([dk,r])=>{
   if(effStartD&&dk<effStartD)return;
-  if(r&&r.st=="Attend on Official Holiday"&&dk.startsWith(Y+"-")){
+  if(r&&(dk>COMP_ZERO_DK||(+r._ts||0)>COMP_ZERO_TS)&&r.st=="Attend on Official Holiday"&&dk.startsWith(Y+"-")){
    items.push({id:"hol:"+dk,label:`${r.holName||mgT("إجازة رسمية","Official Holiday")} (${dk})`,total:1,used:0,rem:1});
   }
  });
  (uObj.bal&&uObj.bal.log||[]).forEach((l,i)=>{
-  if(l&&l.tp=="comp"&&(+l.delta||0)>0){
+  if(l&&l.tp=="comp"&&(+l.d||0)>COMP_ZERO_TS&&(+l.delta||0)>0){
    const dObj=new Date(l.d||Date.now());
    const lDk=l.compDate||dObj.toISOString().slice(0,10);
    if(effStartD&&lDk<effStartD)return;
@@ -3418,7 +3420,7 @@ function attCompPool(uObj,excludeDk,yr){
   }
  });
  Object.entries(uObj.days||{}).forEach(([dk,r])=>{
-  if(dk===excludeDk||!r||r.st!="COMP"||!r.compId||!dk.startsWith(Y+"-"))return;
+  if(dk===excludeDk||!r||!(dk>COMP_ZERO_DK||(+r._ts||0)>COMP_ZERO_TS)||r.st!="COMP"||!r.compId||!dk.startsWith(Y+"-"))return;
   const it=items.find(x=>x.id==r.compId);
   if(it)it.used=Math.round((it.used+1)*100)/100;
  });
@@ -3849,7 +3851,7 @@ function attSplitReportData(u,yr){
  // COMP entries: Official Holiday attendance (earned) + COMP balance additions + COMP days taken
  const holEarned=[],compAdjAdds=[],compTaken=[];
  Object.entries(uObj.days||{}).sort((a,b2)=>a[0].localeCompare(b2[0])).forEach(([dk,r])=>{
-  if(!r||!r.st)return;
+  if(!r||!r.st||!(dk>COMP_ZERO_DK||(+r._ts||0)>COMP_ZERO_TS))return;
   if(r.st=="Attend on Official Holiday"&&dk.startsWith(Y+"-")&&(!effStartR||dk>=effStartR)){
    holEarned.push({dk,holName:r.holName||mgT("إجازة رسمية","Official Holiday"),note:r.note||""});
   }
@@ -3858,7 +3860,7 @@ function attSplitReportData(u,yr){
   }
  });
  (b.log||[]).forEach((l,i)=>{
-  if(!l||l.tp!="comp")return;
+  if(!l||l.tp!="comp"||(+l.d||0)<=COMP_ZERO_TS)return;
   const dObj=new Date(l.d||Date.now());
   const lYr=l.compDate?+(String(l.compDate).slice(0,4)):dObj.getFullYear();
   if(lYr!=Y)return;
