@@ -2836,7 +2836,7 @@ function showUpdateSplash(){
   document.body.appendChild(p);
  }catch(e){}
 }
-try{const MGV=window.__MGV="v104";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v106";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -5966,9 +5966,11 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
 </style>
 
 <script>
-/* ===== v92: Face-to-Face AI Voice Translator (Floating Button) ===== */
+/* ===== v105: Live AI Voice Translator (Bilingual UI + Crisp Audio) ===== */
 (function(){
  if(window.__trInit)return;window.__trInit=1;
+ function isAr(){try{return typeof lang!=="undefined"?lang==="ar":true}catch(e){return true}}
+ function T(ar,en){return isAr()?ar:en}
  var css=`
   #__trFab{position:fixed;inset-inline-end:14px;bottom:78px;z-index:9990;width:50px;height:50px;border-radius:50%;border:2px solid rgba(255,255,255,.65);background:rgba(47,138,34,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#fff;font-size:22px;display:none;align-items:center;justify-content:center;cursor:grab;touch-action:none;user-select:none;box-shadow:0 6px 18px rgba(47,138,34,.35);transition:transform .15s,background .15s}#__trFab.drag{cursor:grabbing;background:rgba(47,138,34,.95);transform:scale(1.06)}
   #__trFab:active{transform:scale(.92)}
@@ -6004,19 +6006,19 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
   .tr-cfr button{flex:1;padding:10px;border:0;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;color:#fff}
  `;
  var st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
- var fab=document.createElement("button");fab.id="__trFab";fab.title="مترجم فوري وش لوش / Live Translator";fab.innerHTML="🌐";
+ var fab=document.createElement("button");fab.id="__trFab";fab.title="Live Translator / المترجم الفوري";fab.innerHTML="🌐";
  document.body.appendChild(fab);
  var mod=document.createElement("div");mod.id="__trModal";
  mod.innerHTML=`
   <div class="tr-hd">
    <div class="tr-hd-l">
-    <b style="font-size:15px">🎙️ مترجم وش لوش</b>
-    <span class="tr-pill" id="__trLang">لغة العميل: تلقائي</span>
+    <b style="font-size:15px" id="__trTitle">🌐 Live Translator</b>
+    <span class="tr-pill" id="__trLang"></span>
    </div>
    <div style="display:flex;gap:6px">
-    <button class="tr-ib on" id="__trFlip" title="قلب شاشة العميل">🔄 قلب</button>
-    <button class="tr-ib on" id="__trSpk" title="نطق تلقائي">🔊</button>
-    <button class="tr-ib" id="__trClr" title="محادثة جديدة">🗑️</button>
+    <button class="tr-ib on" id="__trFlip"></button>
+    <button class="tr-ib on" id="__trSpk">🔊</button>
+    <button class="tr-ib" id="__trClr">🗑️</button>
     <button class="tr-ib" id="__trX" style="background:#b91c1c">✕</button>
    </div>
   </div>
@@ -6027,19 +6029,19 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
     <div><div class="tr-txt" id="__trCustTxt">Press to speak</div><div class="tr-sub" id="__trCustSub"></div></div>
     <button class="tr-mic cust" id="__trMicC">🎙️ Press to speak</button>
    </div>
-   <div class="tr-half tr-staff">
-    <div class="tr-lbl"><span>🧑‍💼 الموظف (العامية المصرية)</span><button class="tr-ib" id="__trPlayS" style="padding:3px 8px">🔊</button></div>
-    <div><div class="tr-txt" id="__trStaffTxt">الترجمة بالمصري هتظهر هنا…</div><div class="tr-sub" id="__trStaffSub"></div></div>
+   <div class="tr-half tr-staff" id="__trStaffBox">
+    <div class="tr-lbl"><span id="__trStaffLbl"></span><button class="tr-ib" id="__trPlayS" style="padding:3px 8px">🔊</button></div>
+    <div><div class="tr-txt" id="__trStaffTxt"></div><div class="tr-sub" id="__trStaffSub"></div></div>
     <div>
-     <button class="tr-mic staff" id="__trMicS">🎙️ الموظف يرد (بالمصري)</button>
-     <div class="tr-type"><input id="__trIn" placeholder="أو اكتب ردك بالمصري هنا…"><button id="__trSend">ترجم</button></div>
+     <button class="tr-mic staff" id="__trMicS"></button>
+     <div class="tr-type"><input id="__trIn"><button id="__trSend"></button></div>
     </div>
    </div>
   </div>
-  <div id="__trCf"><div class="tr-cfb"><p>هل تريد إنهاء المحادثة وإغلاق المترجم؟</p><div class="tr-cfr"><button id="__trCfYes" style="background:#b91c1c">نعم، إنهاء</button><button id="__trCfNo" style="background:#2f8a22">لا، كمّل</button></div></div></div>`;
+  <div id="__trCf"><div class="tr-cfb"><p id="__trCfMsg"></p><div class="tr-cfr"><button id="__trCfYes" style="background:#b91c1c"></button><button id="__trCfNo" style="background:#2f8a22"></button></div></div></div>`;
  document.body.appendChild(mod);
 
- var state={lang:"",langCode:"en-US",autoSpeak:true,flipped:true,rec:null,chunks:[],recMode:"",busy:false,lastCust:"",lastStaff:""};
+ var state={lang:"",langCode:"en-US",autoSpeak:true,flipped:true,rec:null,chunks:[],recMode:"",busy:false,lastCust:"",lastStaff:"",uiLang:""};
  function $(i){return document.getElementById(i)}
  function showErr(m){var e=$("__trErr");if(!m){e.style.display="none";e.textContent="";return}e.textContent=m;e.style.display="block"}
  function speak(txt,code){
@@ -6048,13 +6050,37 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
   if(!window.speechSynthesis)return;
   try{window.speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(txt);if(code)u.lang=code;u.rate=1;window.speechSynthesis.speak(u)}catch(e){}
  }
- function updLang(){$("__trLang").textContent=state.lang?("لغة العميل: "+state.lang):"لغة العميل: تلقائي"}
+ function updLang(){
+  $("__trLang").textContent=state.lang?(T("لغة العميل: ","Customer: ")+state.lang):T("لغة العميل: تلقائي","Customer: Auto");
+ }
+ function syncTrUI(){
+  var curL=isAr()?"ar":"en";
+  state.uiLang=curL;
+  mod.dir=isAr()?"rtl":"ltr";
+  $("__trCustBox").dir="ltr";
+  fab.title=T("المترجم الفوري","Live Translator");
+  $("__trTitle").textContent=T("🌐 المترجم الفوري","🌐 Live Translator");
+  $("__trFlip").textContent=T("🔄 قلب","🔄 Flip");
+  $("__trFlip").title=T("قلب شاشة العميل","Flip customer screen");
+  $("__trSpk").title=T("نطق تلقائي","Auto voice");
+  $("__trClr").title=T("محادثة جديدة","Reset conversation");
+  $("__trStaffLbl").textContent=T("🧑‍💼 الموظف (العربية)","🧑‍💼 Staff (Arabic)");
+  if(!state.lastStaff)$("__trStaffTxt").textContent=T("الترجمة بالعربي هتظهر هنا…","Arabic translation will appear here…");
+  if(!state.rec&&!state.busy)$("__trMicS").textContent=T("🎙️ تحدّث للرد (بالعربي)","🎙️ Tap to reply (in Arabic)");
+  $("__trIn").placeholder=T("أو اكتب ردك هنا…","Or type your reply here…");
+  $("__trSend").textContent=T("ترجمة","Translate");
+  $("__trCfMsg").textContent=T("هل تريد إنهاء المحادثة وإغلاق المترجم؟","End conversation and close translator?");
+  $("__trCfYes").textContent=T("نعم، إنهاء","Yes, close");
+  $("__trCfNo").textContent=T("لا، استمرار","No, stay");
+  updLang();
+ }
+ syncTrUI();
 
  async function callAI(payload){
   if(state.busy)return;
   state.busy=true;showErr("");
   var btn=payload.mode==="cust_to_ar"?$("__trMicC"):$("__trMicS");
-  var oldT=btn.textContent;btn.textContent=payload.mode==="cust_to_ar"?"⏳ Translating…":"⏳ جاري الترجمة بالذكاء الاصطناعي…";
+  btn.textContent=payload.mode==="cust_to_ar"?"⏳ Translating…":T("⏳ جاري الترجمة…","⏳ Translating…");
   try{
    var tok=(typeof AUTH!=="undefined"&&AUTH&&AUTH.t)?AUTH.t:"";
    var url=(typeof ADMIN_URL!=="undefined"&&ADMIN_URL)?ADMIN_URL:"https://geant-admin.mbahaa1-mb.workers.dev";
@@ -6069,40 +6095,42 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
     $("__trCustTxt").textContent=state.lastCust||"—";
     $("__trCustSub").textContent=state.lang?("Detected: "+state.lang):"";
     $("__trStaffTxt").textContent=state.lastStaff||"—";
-    $("__trStaffSub").textContent="ترجمة كلام العميل بالمصري";
+    $("__trStaffSub").textContent=T("ترجمة كلام العميل","Customer translation");
     if(state.autoSpeak&&state.lastStaff)speak(state.lastStaff,"ar-EG");
    }else{
     state.lastStaff=d.original||payload.text||"";state.lastCust=d.translated||"";
     $("__trStaffTxt").textContent=state.lastStaff||"—";
-    $("__trStaffSub").textContent="رد الموظف";
+    $("__trStaffSub").textContent=T("ما سمعه المترجم منك","Your transcribed speech");
     $("__trCustTxt").textContent=state.lastCust||"—";
     $("__trCustSub").textContent=state.lang?("Translated to "+state.lang):"";
     if(state.autoSpeak&&state.lastCust)speak(state.lastCust,state.langCode||"en-US");
    }
   }catch(e){
-   showErr("تعذر الترجمة: "+(e.message||e)+" — تأكد من إضافة كود ai_translate ومفتاح GEMINI_API_KEY في Cloudflare Worker.");
+   showErr(T("تعذر الترجمة: ","Translation error: ")+(e.message||e));
   }finally{
-   state.busy=false;btn.textContent=oldT;
+   state.busy=false;
+   $("__trMicC").textContent="🎙️ Press to speak";
+   $("__trMicS").textContent=T("🎙️ تحدّث للرد (بالعربي)","🎙️ Tap to reply (in Arabic)");
   }
  }
 
  async function toggleRec(mode){
   if(state.busy)return;
-  if(mode==="ar_to_cust"&&!state.lang){showErr("خلّي العميل يتكلم الأول عشان المترجم يتعرّف على لغته تلقائي.");return}
+  if(mode==="ar_to_cust"&&!state.lang){showErr(T("خلّي العميل يتكلم الأول للتعرّف على لغته تلقائياً.","Let the customer speak first to auto-detect their language."));return}
   try{if(window.speechSynthesis){window.speechSynthesis.cancel();var _u=new SpeechSynthesisUtterance("");_u.volume=0;window.speechSynthesis.speak(_u)}}catch(e){}
   if(state.rec){
    try{state.rec.stop()}catch(e){}
    return;
   }
   showErr("");
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){showErr("المتصفح لا يدعم تسجيل الصوت.");return}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){showErr(T("الجهاز لا يدعم تسجيل الصوت.","Audio recording is not supported."));return}
   try{
    var stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
    var mime=MediaRecorder.isTypeSupported("audio/webm;codecs=opus")?"audio/webm;codecs=opus":(MediaRecorder.isTypeSupported("audio/webm")?"audio/webm":"audio/mp4");
-   var mr=new MediaRecorder(stream,{mimeType:mime,audioBitsPerSecond:24000});
+   var mr=new MediaRecorder(stream,{mimeType:mime,audioBitsPerSecond:48000});
    state.rec=mr;state.chunks=[];state.recMode=mode;
    var btn=mode==="cust_to_ar"?$("__trMicC"):$("__trMicS");
-   btn.classList.add("rec");btn.textContent=mode==="cust_to_ar"?"🎙️ Listening… speak now":"🎙️ اتكلم دلوقتي… هيقف لوحده";
+   btn.classList.add("rec");btn.textContent=mode==="cust_to_ar"?"🎙️ Listening… speak now":T("🎙️ تحدّث الآن… سيتوقف تلقائياً","🎙️ Listening… speak now");
    var vadTimer=null,actx=null,maxTimer=null;
    function cleanVad(){if(vadTimer){clearInterval(vadTimer);vadTimer=null}if(maxTimer){clearTimeout(maxTimer);maxTimer=null}if(actx){try{actx.close()}catch(e){}actx=null}}
    try{
@@ -6120,7 +6148,7 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
       if(rms>0.025){spoke=true;silSince=0}
       else if(spoke){
        if(!silSince)silSince=Date.now();
-       else if(Date.now()-silSince>1050){cleanVad();try{mr.stop()}catch(e){}}
+       else if(Date.now()-silSince>1250){cleanVad();try{mr.stop()}catch(e){}}
       }else if(Date.now()-t0>8000){cleanVad();try{mr.stop()}catch(e){}}
      },120);
     }
@@ -6131,10 +6159,10 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
     cleanVad();
     stream.getTracks().forEach(function(t){t.stop()});
     btn.classList.remove("rec");
-    btn.textContent=mode==="cust_to_ar"?"🎙️ Press to speak":"🎙️ الموظف يرد (بالمصري)";
+    btn.textContent=mode==="cust_to_ar"?"🎙️ Press to speak":T("🎙️ تحدّث للرد (بالعربي)","🎙️ Tap to reply (in Arabic)");
     var blob=new Blob(state.chunks,{type:mime});
     state.rec=null;state.chunks=[];
-    if(blob.size<500)return;
+    if(blob.size<1000)return;
     var fr=new FileReader();
     fr.onloadend=function(){
      var b64=String(fr.result||"").split(",")[1]||"";
@@ -6144,7 +6172,7 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
    };
    mr.start();
   }catch(e){
-   showErr("لازم تسمح بصلاحية المايكروفون عشان الترجمة الصوتية تشتغل.");
+   showErr(T("يرجى السماح بصلاحية المايكروفون لتشغيل المترجم.","Please allow microphone permission to use voice translation."));
   }
  }
 
@@ -6176,7 +6204,7 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
   fab.addEventListener("pointercancel",endDrag);
  })();
  var trHist=false;
- function openTr(){mod.classList.add("open");showErr("");if(!trHist){try{history.pushState({__tr:1},"");trHist=true}catch(e){}}}
+ function openTr(){syncTrUI();mod.classList.add("open");showErr("");if(!trHist){try{history.pushState({__tr:1},"");trHist=true}catch(e){}}}
  function closeTr(){
   $("__trCf").classList.remove("open");
   if(state.rec)try{state.rec.stop()}catch(e){}
@@ -6187,22 +6215,26 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
   if(mod.classList.contains("open")){
    trHist=false;
    try{history.pushState({__tr:1},"");trHist=true}catch(e){}
+   syncTrUI();
    $("__trCf").classList.add("open");
   }
  });
- $("__trX").onclick=function(){$("__trCf").classList.add("open")};
+ $("__trX").onclick=function(){syncTrUI();$("__trCf").classList.add("open")};
  $("__trCfYes").onclick=closeTr;
  $("__trCfNo").onclick=function(){$("__trCf").classList.remove("open")};
  $("__trFlip").onclick=function(){state.flipped=!state.flipped;$("__trCustBox").classList.toggle("flip",state.flipped);$("__trFlip").classList.toggle("on",state.flipped)};
  $("__trSpk").onclick=function(){state.autoSpeak=!state.autoSpeak;$("__trSpk").classList.toggle("on",state.autoSpeak);$("__trSpk").textContent=state.autoSpeak?"🔊":"🔇"};
- $("__trClr").onclick=function(){state.lang="";state.langCode="en-US";state.lastCust="";state.lastStaff="";updLang();$("__trCustTxt").textContent="Press to speak";$("__trCustSub").textContent="";$("__trStaffTxt").textContent="الترجمة بالمصري هتظهر هنا…";$("__trStaffSub").textContent="";showErr("")};
+ $("__trClr").onclick=function(){state.lang="";state.langCode="en-US";state.lastCust="";state.lastStaff="";$("__trCustTxt").textContent="Press to speak";$("__trCustSub").textContent="";$("__trStaffTxt").textContent="";$("__trStaffSub").textContent="";syncTrUI();showErr("")};
  $("__trMicC").onclick=function(){toggleRec("cust_to_ar")};
  $("__trMicS").onclick=function(){toggleRec("ar_to_cust")};
  $("__trPlayC").onclick=function(){speak(state.lastCust,state.langCode||"en-US")};
  $("__trPlayS").onclick=function(){speak(state.lastStaff,"ar-EG")};
- $("__trSend").onclick=function(){var v=$("__trIn").value.trim();if(!v)return;if(!state.lang){showErr("خلّي العميل يتكلم الأول عشان نعرف لغته.");return}$("__trIn").value="";callAI({mode:"ar_to_cust",text:v})};
+ $("__trSend").onclick=function(){var v=$("__trIn").value.trim();if(!v)return;if(!state.lang){showErr(T("خلّي العميل يتكلم الأول للتعرّف على لغته تلقائياً.","Let the customer speak first to auto-detect their language."));return}$("__trIn").value="";callAI({mode:"ar_to_cust",text:v})};
  $("__trIn").onkeydown=function(e){if(e.key==="Enter")$("__trSend").click()};
- setInterval(function(){fab.style.display=(typeof me!=="undefined"&&me&&me.u)?"flex":"none"},1200);
+ setInterval(function(){
+  var canTr=!!(typeof me!=="undefined"&&me&&me.u&&me.r==="owner");fab.style.display=canTr?"flex":"none";if(!canTr&&mod.classList.contains("open"))closeTr();
+  if(state.uiLang!==(isAr()?"ar":"en"))syncTrUI();
+ },1000);
 })();
 </script>
 
