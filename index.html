@@ -2836,7 +2836,7 @@ function showUpdateSplash(){
   document.body.appendChild(p);
  }catch(e){}
 }
-try{const MGV=window.__MGV="v107";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v108";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -6027,7 +6027,10 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
    <div class="tr-half tr-cust flip" id="__trCustBox">
     <div class="tr-lbl"><span>👤 Customer</span><button class="tr-ib" id="__trPlayC" style="padding:3px 8px">🔊</button></div>
     <div><div class="tr-txt" id="__trCustTxt">Press to speak</div><div class="tr-sub" id="__trCustSub"></div></div>
-    <button class="tr-mic cust" id="__trMicC">🎙️ Press to speak</button>
+    <div>
+     <button class="tr-mic cust" id="__trMicC">🎙️ Press to speak</button>
+     <div class="tr-type"><input id="__trInC" placeholder="Or type here in any language…"><button id="__trSendC" style="background:#b91c1c">Translate</button></div>
+    </div>
    </div>
    <div class="tr-half tr-staff" id="__trStaffBox">
     <div class="tr-lbl"><span id="__trStaffLbl"></span><button class="tr-ib" id="__trPlayS" style="padding:3px 8px">🔊</button></div>
@@ -6113,7 +6116,7 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
     if(d.detectedLang)state.lang=d.detectedLang;
     if(d.langCode)state.langCode=d.langCode;
     updLang();
-    state.lastCust=d.original||"";state.lastStaff=d.translated||"";state.lastStaffTts=d.ttsBase64||"";
+    state.lastCust=d.original||payload.text||"";state.lastStaff=d.translated||"";state.lastStaffTts=d.ttsBase64||"";
     $("__trCustTxt").textContent=state.lastCust||"—";
     $("__trCustSub").textContent=state.lang?("Detected: "+state.lang):"";
     $("__trStaffTxt").textContent=state.lastStaff||"—";
@@ -6246,11 +6249,13 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
  $("__trCfNo").onclick=function(){$("__trCf").classList.remove("open")};
  $("__trFlip").onclick=function(){state.flipped=!state.flipped;$("__trCustBox").classList.toggle("flip",state.flipped);$("__trFlip").classList.toggle("on",state.flipped)};
  $("__trSpk").onclick=function(){state.autoSpeak=!state.autoSpeak;$("__trSpk").classList.toggle("on",state.autoSpeak);$("__trSpk").textContent=state.autoSpeak?"🔊":"🔇"};
- $("__trClr").onclick=function(){state.lang="";state.langCode="en-US";state.lastCust="";state.lastStaff="";$("__trCustTxt").textContent="Press to speak";$("__trCustSub").textContent="";$("__trStaffTxt").textContent="";$("__trStaffSub").textContent="";syncTrUI();showErr("")};
+ $("__trClr").onclick=function(){$("__trInC").value="";$("__trIn").value="";state.lang="";state.langCode="en-US";state.lastCust="";state.lastStaff="";$("__trCustTxt").textContent="Press to speak";$("__trCustSub").textContent="";$("__trStaffTxt").textContent="";$("__trStaffSub").textContent="";syncTrUI();showErr("")};
  $("__trMicC").onclick=function(){toggleRec("cust_to_ar")};
  $("__trMicS").onclick=function(){toggleRec("ar_to_cust")};
  $("__trPlayC").onclick=function(){speak(state.lastCust,state.langCode||"en-US",state.lastCustTts)};
  $("__trPlayS").onclick=function(){speak(state.lastStaff,"ar",state.lastStaffTts)};
+ $("__trSendC").onclick=function(){unlockAudio();var v=$("__trInC").value.trim();if(!v)return;$("__trInC").value="";callAI({mode:"cust_to_ar",text:v})};
+ $("__trInC").onkeydown=function(e){if(e.key==="Enter")$("__trSendC").click()};
  $("__trSend").onclick=function(){unlockAudio();var v=$("__trIn").value.trim();if(!v)return;if(!state.lang){showErr(T("خلّي العميل يتكلم الأول للتعرّف على لغته تلقائياً.","Let the customer speak first to auto-detect their language."));return}$("__trIn").value="";callAI({mode:"ar_to_cust",text:v})};
  $("__trIn").onkeydown=function(e){if(e.key==="Enter")$("__trSend").click()};
  setInterval(function(){
