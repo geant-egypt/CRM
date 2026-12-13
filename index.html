@@ -2836,7 +2836,7 @@ function showUpdateSplash(){
   document.body.appendChild(p);
  }catch(e){}
 }
-try{const MGV=window.__MGV="v101";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v102";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -3771,7 +3771,8 @@ function attAdjModal(empU,yr){
     extra={compType:crs,compDate:cd||""};
    }else{
     rs=$("ab_rs").value.trim();
-    if(!rs){$("ab_rs").focus();$("ab_rs").style.borderColor="var(--red)";return}
+    if(!rs){if(me.r=="owner")rs=mgT("تعديل رصيد يدوي","Manual balance adjustment");else{$("ab_rs").focus();$("ab_rs").style.borderColor="var(--red)";return}}
+    if(tp=="comp"&&Y!=new Date().getFullYear())extra.compDate=Y+"-01-01";
    }
    const delta=Math.round(v*op*100)/100;
    if(isCompAdd&&me.r!="owner"){
@@ -3862,7 +3863,7 @@ function attSplitReportData(u,yr){
   const lYr=l.compDate?+(String(l.compDate).slice(0,4)):dObj.getFullYear();
   if(lYr!=Y)return;
   const dv=+l.delta||0;
-  if(dv>0)compAdjAdds.push({dk:l.compDate||dObj.toISOString().slice(0,10),days:dv,rs:l.rs||"",id:l.id||("log:"+l.d+"_"+i)});
+  if(dv!==0)compAdjAdds.push({dk:l.compDate||dObj.toISOString().slice(0,10),days:dv,rs:l.rs||"",id:l.id||("log:"+l.d+"_"+i)});
  });
  const compEarnedTotal=Math.round((holEarned.length+compAdjAdds.reduce((s,x)=>s+x.days,0))*100)/100;
  const compUsedTotal=Math.round(compTaken.length*100)/100;
