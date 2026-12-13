@@ -2836,7 +2836,7 @@ function showUpdateSplash(){
   document.body.appendChild(p);
  }catch(e){}
 }
-try{const MGV=window.__MGV="v96";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v97";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -6083,6 +6083,7 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
  async function toggleRec(mode){
   if(state.busy)return;
   if(mode==="ar_to_cust"&&!state.lang){showErr("خلّي العميل يتكلم الأول عشان المترجم يتعرّف على لغته تلقائي.");return}
+  try{if(window.speechSynthesis){window.speechSynthesis.cancel();var _u=new SpeechSynthesisUtterance("");_u.volume=0;window.speechSynthesis.speak(_u)}}catch(e){}
   if(state.rec){
    try{state.rec.stop()}catch(e){}
    return;
@@ -6095,9 +6096,33 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
    var mr=new MediaRecorder(stream,{mimeType:mime});
    state.rec=mr;state.chunks=[];state.recMode=mode;
    var btn=mode==="cust_to_ar"?$("__trMicC"):$("__trMicS");
-   btn.classList.add("rec");btn.textContent=mode==="cust_to_ar"?"⏹️ Listening… Tap to stop":"⏹️ بيتسجّل… اضغط للإيقاف والترجمة";
+   btn.classList.add("rec");btn.textContent=mode==="cust_to_ar"?"🎙️ Listening… speak now":"🎙️ اتكلم دلوقتي… هيقف لوحده";
+   var vadTimer=null,actx=null,maxTimer=null;
+   function cleanVad(){if(vadTimer){clearInterval(vadTimer);vadTimer=null}if(maxTimer){clearTimeout(maxTimer);maxTimer=null}if(actx){try{actx.close()}catch(e){}actx=null}}
+   try{
+    var AC=window.AudioContext||window.webkitAudioContext;
+    if(AC){
+     actx=new AC();
+     var src=actx.createMediaStreamSource(stream);
+     var an=actx.createAnalyser();an.fftSize=512;src.connect(an);
+     var buf=new Uint8Array(an.fftSize),spoke=false,silSince=0,t0=Date.now();
+     vadTimer=setInterval(function(){
+      if(state.rec!==mr){cleanVad();return}
+      an.getByteTimeDomainData(buf);
+      var sum=0;for(var i=0;i<buf.length;i++){var v=(buf[i]-128)/128;sum+=v*v}
+      var rms=Math.sqrt(sum/buf.length);
+      if(rms>0.025){spoke=true;silSince=0}
+      else if(spoke){
+       if(!silSince)silSince=Date.now();
+       else if(Date.now()-silSince>1500){cleanVad();try{mr.stop()}catch(e){}}
+      }else if(Date.now()-t0>8000){cleanVad();try{mr.stop()}catch(e){}}
+     },120);
+    }
+   }catch(e){}
+   maxTimer=setTimeout(function(){if(state.rec===mr){cleanVad();try{mr.stop()}catch(e){}}},20000);
    mr.ondataavailable=function(ev){if(ev.data&&ev.data.size>0)state.chunks.push(ev.data)};
    mr.onstop=function(){
+    cleanVad();
     stream.getTracks().forEach(function(t){t.stop()});
     btn.classList.remove("rec");
     btn.textContent=mode==="cust_to_ar"?"🎙️ Press to speak":"🎙️ الموظف يرد (بالمصري)";
