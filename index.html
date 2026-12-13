@@ -2836,7 +2836,7 @@ function showUpdateSplash(){
   document.body.appendChild(p);
  }catch(e){}
 }
-try{const MGV=window.__MGV="v97";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v98";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -6039,7 +6039,9 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
  function $(i){return document.getElementById(i)}
  function showErr(m){var e=$("__trErr");if(!m){e.style.display="none";e.textContent="";return}e.textContent=m;e.style.display="block"}
  function speak(txt,code){
-  if(!txt||!window.speechSynthesis)return;
+  if(!txt)return;
+  try{if(window.AndroidBridge&&typeof window.AndroidBridge.speak==="function"){window.AndroidBridge.speak(String(txt),String(code||""));return}}catch(e){}
+  if(!window.speechSynthesis)return;
   try{window.speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(txt);if(code)u.lang=code;u.rate=1;window.speechSynthesis.speak(u)}catch(e){}
  }
  function updLang(){$("__trLang").textContent=state.lang?("لغة العميل: "+state.lang):"لغة العميل: تلقائي"}

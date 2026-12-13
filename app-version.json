@@ -1,8 +1,8 @@
 {
-  "versionCode": 12,
-  "versionName": "3.0",
+  "versionCode": 13,
+  "versionName": "3.1",
   "apkUrl": "https://geant-egypt.github.io/CRM/Geant_CS.apk",
-  "notesAr": "تحديث v3.0: تذكير 3:30 العصر للحضور + التطبيق لازم ياخد إذن التشغيل في الخلفية (إلغاء توفير الطاقة) عشان يفتح.",
-  "notesEn": "v3.0: 3:30 PM attendance reminder + app requires background (battery optimization) permission to open.",
+  "notesAr": "تحديث v3.1: تفعيل النطق الصوتي الفوري للمترجم وش لوش على أندرويد (عربي ولغات العميل).",
+  "notesEn": "v3.1: Native Android Text-to-Speech voice output for the live face-to-face translator.",
   "force": false
 }
