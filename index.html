@@ -2836,7 +2836,7 @@ function showUpdateSplash(){
   document.body.appendChild(p);
  }catch(e){}
 }
-try{const MGV=window.__MGV="v99";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v100";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -4008,7 +4008,7 @@ function attV(a){
     ${attCustCan()?`<button class="btn ${attCustOn?"":"g"} s" id="at_cust" style="padding:4px 12px">🎯 Custom</button>`:""}
    </div>
    <div style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1;justify-content:flex-end;min-width:220px">
-    ${me.r=="owner"||me.r=="sup"?`<select id="at_emp" style="width:auto;min-width:150px;max-width:220px;padding:5px 10px;font-size:13.5px">${emps.map(x=>`<option value="${esc(x.u)}" ${attEmp==x.u?"selected":""}>${esc(nm(x.u))}</option>`).join("")}</select>`:""}
+    ${me.r=="owner"||me.r=="sup"?`<select id="at_emp" style="width:auto;min-width:175px;max-width:260px;padding:6px 14px;font-size:17px;font-weight:800;color:#3cc42b;border:2px solid #2f8a22">${emps.map(x=>`<option value="${esc(x.u)}" ${attEmp==x.u?"selected":""}>${esc(nm(x.u))}</option>`).join("")}</select>`:""}
     ${me.r=="owner"?`<button class="btn g s" id="at_imp" style="padding:5px 12px">⬆ ${mgT("رفع شيتات قديمة","Import Old Sheets")}</button>`:""}
     <button class="btn gr s" id="at_xls" style="padding:5px 14px">📊 ${mgT("تحميل Excel","Download Excel")}</button>
    </div>
