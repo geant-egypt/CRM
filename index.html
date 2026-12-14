@@ -2838,7 +2838,7 @@ function showUpdateSplash(){
   document.body.appendChild(p);
  }catch(e){}
 }
-try{const MGV=window.__MGV="v113";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v114";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -6497,7 +6497,7 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
  $("__trSend").onclick=function(){unlockAudio();var v=$("__trIn").value.trim();if(!v)return;if(!state.lang){showErr(T("خلّي العميل يتكلم الأول للتعرّف على لغته تلقائياً.","Let the customer speak first to auto-detect their language."));return}$("__trIn").value="";callAI({mode:"ar_to_cust",text:v})};
  $("__trIn").onkeydown=function(e){if(e.key==="Enter")$("__trSend").click()};
  setInterval(function(){
-  var canTr=!!(typeof me!=="undefined"&&me&&me.u&&me.r==="owner");
+  var canTr=!!(typeof me!=="undefined"&&me&&me.u);
   fab.style.display=canTr?"flex":"none";
   if(!canTr&&mod.classList.contains("open"))closeTr();
   if(state.uiLang!==(isAr()?"ar":"en"))syncTrUI();
