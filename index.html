@@ -2838,7 +2838,7 @@ function showUpdateSplash(){
   document.body.appendChild(p);
  }catch(e){}
 }
-try{const MGV=window.__MGV="v112";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v113";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -5981,7 +5981,7 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
 </style>
 
 <script>
-/* ===== v105: Live AI Voice Translator (Bilingual UI + Crisp Audio) ===== */
+/* ===== v113: Live Streaming AI Voice Translator + Tap-to-Edit & Continue Speaking ===== */
 (function(){
  if(window.__trInit)return;window.__trInit=1;
  function isAr(){try{return typeof lang!=="undefined"?lang==="ar":true}catch(e){return true}}
@@ -6002,8 +6002,10 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
   .tr-cust.flip{transform:rotate(180deg)}
   .tr-staff{background:linear-gradient(180deg,#160a0c,#0e0608)}
   .tr-lbl{font-size:12px;color:#d6b4b8;display:flex;align-items:center;justify-content:space-between}
-  .tr-txt{font-size:20px;line-height:1.5;font-weight:600;word-break:break-word;min-height:48px}
-  .tr-sub{font-size:13px;color:#c49fa4;margin-top:4px}
+  .tr-txt{font-size:20px;line-height:1.5;font-weight:600;word-break:break-word;min-height:48px;border-radius:10px;padding:4px 6px;transition:background .15s}
+  .tr-txt.editable{cursor:text;border:1px dashed rgba(255,255,255,.18);background:rgba(255,255,255,.04)}
+  .tr-txt.live{color:#fde68a}
+  .tr-sub{font-size:12.5px;color:#c49fa4;margin-top:4px;display:flex;align-items:center;justify-content:space-between;gap:8px}
   .tr-mic{width:100%;padding:14px;border-radius:14px;border:0;font-size:16px;font-weight:700;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .12s,background .15s}
   .tr-mic.cust{background:linear-gradient(135deg,#b91c1c,#7a0a11)}
   .tr-mic.staff{background:linear-gradient(135deg,#2f8a22,#1f6616)}
@@ -6012,6 +6014,11 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
   .tr-type{display:flex;gap:6px;margin-top:6px}
   .tr-type input{flex:1;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:9px 12px;color:#fff;font-size:14px}
   .tr-type button{background:#2f8a22;color:#fff;border:0;border-radius:10px;padding:0 14px;font-weight:700;cursor:pointer}
+  .tr-editbox{display:none;flex-direction:column;gap:8px}
+  .tr-editbox.on{display:flex}
+  .tr-editbox textarea{width:100%;min-height:66px;background:rgba(255,255,255,.1);border:1.5px solid #ef4444;border-radius:10px;padding:9px 11px;color:#fff;font-size:17px;font-weight:600;font-family:inherit;resize:none}
+  .tr-edbtns{display:flex;gap:6px;flex-wrap:wrap}
+  .tr-edbtns button{flex:1;padding:9px 10px;border:0;border-radius:10px;font-size:13.5px;font-weight:700;color:#fff;cursor:pointer;white-space:nowrap}
   .tr-err{background:#7f1d1d;color:#fecaca;padding:8px 12px;font-size:13px;text-align:center;display:none}
   #__trCf{position:fixed;inset:0;z-index:10060;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:20px}
   #__trCf.open{display:flex}
@@ -6040,8 +6047,19 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
   <div class="tr-err" id="__trErr"></div>
   <div class="tr-body">
    <div class="tr-half tr-cust flip" id="__trCustBox">
-    <div class="tr-lbl"><span>👤 Customer</span><button class="tr-ib" id="__trPlayC" style="padding:3px 8px">🔊</button></div>
-    <div><div class="tr-txt" id="__trCustTxt">Press to speak</div><div class="tr-sub" id="__trCustSub"></div></div>
+    <div class="tr-lbl"><span>👤 Customer <small style="opacity:.75;font-weight:400">(tap text to edit)</small></span><button class="tr-ib" id="__trPlayC" style="padding:3px 8px">🔊</button></div>
+    <div>
+     <div class="tr-txt editable" id="__trCustTxt" title="Tap to edit words">Press to speak</div>
+     <div class="tr-editbox" id="__trCustEdBox">
+      <textarea id="__trCustEdInp" rows="2" placeholder="Edit words here…"></textarea>
+      <div class="tr-edbtns">
+       <button id="__trCustCont" style="background:#b91c1c">🎙️ Continue speaking</button>
+       <button id="__trCustDone" style="background:#2f8a22">✓ Translate now</button>
+       <button id="__trCustCancel" style="background:rgba(255,255,255,.16);flex:0 0 auto">✕</button>
+      </div>
+     </div>
+     <div class="tr-sub"><span id="__trCustSub"></span></div>
+    </div>
     <div>
      <button class="tr-mic cust" id="__trMicC">🎙️ Press to speak</button>
      <div class="tr-type"><input id="__trInC" placeholder="Or type here in any language…"><button id="__trSendC" style="background:#b91c1c">Translate</button></div>
@@ -6049,7 +6067,7 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
    </div>
    <div class="tr-half tr-staff" id="__trStaffBox">
     <div class="tr-lbl"><span id="__trStaffLbl"></span><button class="tr-ib" id="__trPlayS" style="padding:3px 8px">🔊</button></div>
-    <div><div class="tr-txt" id="__trStaffTxt"></div><div class="tr-sub" id="__trStaffSub"></div></div>
+    <div><div class="tr-txt" id="__trStaffTxt"></div><div class="tr-sub"><span id="__trStaffSub"></span></div></div>
     <div>
      <button class="tr-mic staff" id="__trMicS"></button>
      <div class="tr-type"><input id="__trIn"><button id="__trSend"></button></div>
@@ -6059,7 +6077,7 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
   <div id="__trCf"><div class="tr-cfb"><p id="__trCfMsg"></p><div class="tr-cfr"><button id="__trCfYes" style="background:#b91c1c"></button><button id="__trCfNo" style="background:#2f8a22"></button></div></div></div>`;
  document.body.appendChild(mod);
 
- var state={lang:"",langCode:"en-US",autoSpeak:true,flipped:true,rec:null,chunks:[],recMode:"",busy:false,lastCust:"",lastStaff:"",lastCustTts:"",lastStaffTts:"",uiLang:""};
+ var state={lang:"",langCode:"en-US",autoSpeak:true,flipped:true,rec:null,sr:null,chunks:[],recMode:"",busy:false,lastCust:"",lastStaff:"",lastCustTts:"",lastStaffTts:"",uiLang:"",custPrefix:"",liveCust:"",streamTimer:null,streamSeq:0,editingCust:false,abortRec:false};
  function $(i){return document.getElementById(i)}
  function showErr(m){var e=$("__trErr");if(!m){e.style.display="none";e.textContent="";return}e.textContent=m;e.style.display="block"}
  var trPlayer=new Audio();trPlayer.preload="auto";
@@ -6105,7 +6123,7 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
   $("__trSpk").title=T("نطق تلقائي","Auto voice");
   $("__trClr").title=T("محادثة جديدة","Reset conversation");
   $("__trStaffLbl").textContent=T("🧑‍💼 الموظف (العربية)","🧑‍💼 Staff (Arabic)");
-  if(!state.lastStaff)$("__trStaffTxt").textContent=T("الترجمة بالعربي هتظهر هنا…","Arabic translation will appear here…");
+  if(!state.lastStaff&&!state.liveCust)$("__trStaffTxt").textContent=T("الترجمة بالعربي هتظهر هنا…","Arabic translation will appear here…");
   if(!state.rec&&!state.busy)$("__trMicS").textContent=T("🎙️ تحدّث للرد (بالعربي)","🎙️ Tap to reply (in Arabic)");
   $("__trIn").placeholder=T("أو اكتب ردك هنا…","Or type your reply here…");
   $("__trSend").textContent=T("ترجمة","Translate");
@@ -6116,14 +6134,45 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
  }
  syncTrUI();
 
+ // Quick live preview translation while customer is still speaking (no audio, non-blocking)
+ function scheduleLiveTranslate(txt){
+  if(!txt||txt.trim().length<2)return;
+  if(state.streamTimer)clearTimeout(state.streamTimer);
+  var mySeq=++state.streamSeq;
+  state.streamTimer=setTimeout(async function(){
+   if(!state.rec&&!state.editingCust)return;
+   try{
+    var tok=(typeof AUTH!=="undefined"&&AUTH&&AUTH.t)?AUTH.t:"";
+    var url=(typeof ADMIN_URL!=="undefined"&&ADMIN_URL)?ADMIN_URL:"https://geant-admin.mbahaa1-mb.workers.dev";
+    var r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"ai_translate",idToken:tok,mode:"cust_to_ar",text:txt,targetLang:state.lang||""})});
+    var d=await r.json().catch(function(){return null});
+    if(mySeq!==state.streamSeq||!d||!d.ok)return;
+    if(d.detectedLang)state.lang=d.detectedLang;
+    if(d.langCode)state.langCode=d.langCode;
+    updLang();
+    if(d.translated){
+     $("__trStaffTxt").textContent=d.translated;
+     $("__trStaffSub").textContent=T("⚡ ترجمة مباشرة أثناء الكلام…","⚡ Live streaming translation…");
+    }
+   }catch(e){}
+  },420);
+ }
+
  async function callAI(payload){
   if(state.busy)return;
+  if(state.streamTimer){clearTimeout(state.streamTimer);state.streamTimer=null}
+  state.streamSeq++;
   state.busy=true;showErr("");
   var btn=payload.mode==="cust_to_ar"?$("__trMicC"):$("__trMicS");
   btn.textContent=payload.mode==="cust_to_ar"?"⏳ Translating…":T("⏳ جاري الترجمة…","⏳ Translating…");
   try{
    var tok=(typeof AUTH!=="undefined"&&AUTH&&AUTH.t)?AUTH.t:"";
    var url=(typeof ADMIN_URL!=="undefined"&&ADMIN_URL)?ADMIN_URL:"https://geant-admin.mbahaa1-mb.workers.dev";
+   var pref=(payload.mode==="cust_to_ar"&&state.custPrefix)?state.custPrefix.trim():"";
+   if(pref&&payload.audioBase64){
+    // Send edited prefix hint alongside new spoken continuation
+    payload.prefixText=pref;
+   }
    var r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({action:"ai_translate",idToken:tok,targetLang:state.lang||""},payload))});
    var d=await r.json().catch(function(){return null});
    if(!r.ok||!d||!d.ok)throw new Error((d&&d.error)||("HTTP "+r.status));
@@ -6131,9 +6180,19 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
     if(d.detectedLang)state.lang=d.detectedLang;
     if(d.langCode)state.langCode=d.langCode;
     updLang();
-    state.lastCust=d.original||payload.text||"";state.lastStaff=d.translated||"";state.lastStaffTts=d.ttsBase64||"";
+    var origTxt=d.original||payload.text||"";
+    if(pref&&payload.audioBase64&&origTxt&&origTxt.toLowerCase().indexOf(pref.toLowerCase())!==0){
+     // Combine edited prefix + newly spoken continuation seamlessly, then translate combined text cleanly!
+     var combined=(pref+" "+origTxt).trim();
+     state.custPrefix="";
+     state.busy=false;
+     return callAI({mode:"cust_to_ar",text:combined});
+    }
+    state.custPrefix="";state.liveCust="";
+    state.lastCust=origTxt;state.lastStaff=d.translated||"";state.lastStaffTts=d.ttsBase64||"";
+    $("__trCustTxt").classList.remove("live");
     $("__trCustTxt").textContent=state.lastCust||"—";
-    $("__trCustSub").textContent=state.lang?("Detected: "+state.lang):"";
+    $("__trCustSub").textContent=(state.lang?("Detected: "+state.lang):"")+" • Tap text above to edit";
     $("__trStaffTxt").textContent=state.lastStaff||"—";
     $("__trStaffSub").textContent=T("ترجمة كلام العميل","Customer translation");
     if(state.autoSpeak&&state.lastStaff&&state.lastStaff!=="...")speak(state.lastStaff,"ar",state.lastStaffTts);
@@ -6141,6 +6200,7 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
     state.lastStaff=d.original||payload.text||"";state.lastCust=d.translated||"";state.lastCustTts=d.ttsBase64||"";
     $("__trStaffTxt").textContent=state.lastStaff||"—";
     $("__trStaffSub").textContent=T("ما سمعه المترجم منك","Your transcribed speech");
+    $("__trCustTxt").classList.remove("live");
     $("__trCustTxt").textContent=state.lastCust||"—";
     $("__trCustSub").textContent=state.lang?("Translated to "+state.lang):"";
     if(state.autoSpeak&&state.lastCust&&state.lastCust!=="...")speak(state.lastCust,state.langCode||"en-US",state.lastCustTts);
@@ -6154,7 +6214,11 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
   }
  }
 
- async function toggleRec(mode){
+ function stopSpeechStream(){
+  if(state.sr){try{state.sr.onresult=null;state.sr.onend=null;state.sr.stop()}catch(e){}state.sr=null}
+ }
+
+ async function toggleRec(mode,keepPrefix){
   if(state.busy)return;
   if(mode==="ar_to_cust"&&!state.lang){showErr(T("خلّي العميل يتكلم الأول للتعرّف على لغته تلقائياً.","Let the customer speak first to auto-detect their language."));return}
   unlockAudio();
@@ -6163,16 +6227,93 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
    return;
   }
   showErr("");
+  if(mode==="cust_to_ar"&&!keepPrefix){state.custPrefix="";state.liveCust=""}
+  var basePrefix=(mode==="cust_to_ar"&&state.custPrefix)?(state.custPrefix.trim()+" "):"";
+
+  // Start live word-by-word SpeechRecognition stream in parallel (when supported by browser/WebView)
+  stopSpeechStream();
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(SR&&mode==="cust_to_ar"){
+   try{
+    var sr=new SR();
+    sr.continuous=true;sr.interimResults=true;
+    sr.lang=state.langCode||"en-US";
+    sr.onresult=function(ev){
+     var fin="",intr="";
+     for(var i=0;i<ev.results.length;i++){
+      if(ev.results[i].isFinal)fin+=ev.results[i][0].transcript+" ";
+      else intr+=ev.results[i][0].transcript;
+     }
+     var cur=(basePrefix+fin+intr).replace(/\s+/g," ").trim();
+     if(cur){
+      state.liveCust=cur;
+      $("__trCustTxt").classList.add("live");
+      $("__trCustTxt").textContent=cur+" ▍";
+      $("__trCustSub").textContent="🎙️ Live — tap text anytime to fix a word & continue";
+      scheduleLiveTranslate(cur);
+     }
+    };
+    sr.onerror=function(){};
+    sr.start();
+    state.sr=sr;
+   }catch(e){}
+  }
+
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){showErr(T("الجهاز لا يدعم تسجيل الصوت.","Audio recording is not supported."));return}
   try{
    var stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
    var mime=MediaRecorder.isTypeSupported("audio/webm;codecs=opus")?"audio/webm;codecs=opus":(MediaRecorder.isTypeSupported("audio/webm")?"audio/webm":"audio/mp4");
    var mr=new MediaRecorder(stream,{mimeType:mime,audioBitsPerSecond:48000});
-   state.rec=mr;state.chunks=[];state.recMode=mode;
+   state.rec=mr;state.chunks=[];state.recMode=mode;state.abortRec=false;
    var btn=mode==="cust_to_ar"?$("__trMicC"):$("__trMicS");
-   btn.classList.add("rec");btn.textContent=mode==="cust_to_ar"?"🎙️ Listening… speak now":T("🎙️ تحدّث الآن… سيتوقف تلقائياً","🎙️ Listening… speak now");
-   var vadTimer=null,actx=null,maxTimer=null;
-   function cleanVad(){if(vadTimer){clearInterval(vadTimer);vadTimer=null}if(maxTimer){clearTimeout(maxTimer);maxTimer=null}if(actx){try{actx.close()}catch(e){}actx=null}}
+   btn.classList.add("rec");
+   btn.textContent=mode==="cust_to_ar"?(keepPrefix?"🎙️ Continue speaking…":"🎙️ Listening… speak now"):T("🎙️ تحدّث الآن… سيتوقف تلقائياً","🎙️ Listening… speak now");
+   if(mode==="cust_to_ar"&&basePrefix){
+    $("__trCustTxt").classList.add("live");
+    $("__trCustTxt").textContent=basePrefix+"▍";
+   }
+   var vadTimer=null,actx=null,maxTimer=null,chunkStreamTimer=null;
+   function cleanVad(){if(vadTimer){clearInterval(vadTimer);vadTimer=null}if(maxTimer){clearTimeout(maxTimer);maxTimer=null}if(chunkStreamTimer){clearInterval(chunkStreamTimer);chunkStreamTimer=null}if(actx){try{actx.close()}catch(e){}actx=null}}
+
+   // Fallback live chunk streaming every 1.8s if WebView doesn't emit SpeechRecognition events (works for ANY language!)
+   if(mode==="cust_to_ar"){
+    var streamBusy=false;
+    chunkStreamTimer=setInterval(function(){
+     if(state.rec!==mr||streamBusy||state.liveCust||state.chunks.length===0)return;
+     var snapBlob=new Blob(state.chunks,{type:mime});
+     if(snapBlob.size<1800)return;
+     streamBusy=true;
+     var mySeq=++state.streamSeq;
+     var frS=new FileReader();
+     frS.onloadend=async function(){
+      try{
+       var b64S=String(frS.result||"").split(",")[1]||"";
+       if(!b64S||state.rec!==mr){streamBusy=false;return}
+       var tok=(typeof AUTH!=="undefined"&&AUTH&&AUTH.t)?AUTH.t:"";
+       var url=(typeof ADMIN_URL!=="undefined"&&ADMIN_URL)?ADMIN_URL:"https://geant-admin.mbahaa1-mb.workers.dev";
+       var r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"ai_translate",idToken:tok,mode:"cust_to_ar",audioBase64:b64S,mimeType:mime.split(";")[0],targetLang:state.lang||"",noTts:true})});
+       var d=await r.json().catch(function(){return null});
+       if(state.rec===mr&&d&&d.ok&&d.original&&d.original!=="..."){
+        if(d.detectedLang)state.lang=d.detectedLang;
+        if(d.langCode)state.langCode=d.langCode;
+        updLang();
+        var disp=(basePrefix+d.original).trim();
+        state.liveCust=disp;
+        $("__trCustTxt").classList.add("live");
+        $("__trCustTxt").textContent=disp+" ▍";
+        $("__trCustSub").textContent="🎙️ Live — tap text anytime to fix a word & continue";
+        if(d.translated&&mySeq===state.streamSeq){
+         $("__trStaffTxt").textContent=d.translated;
+         $("__trStaffSub").textContent=T("⚡ ترجمة مباشرة أثناء الكلام…","⚡ Live streaming translation…");
+        }
+       }
+      }catch(e){}
+      streamBusy=false;
+     };
+     frS.readAsDataURL(snapBlob);
+    },1800);
+   }
+
    try{
     var AC=window.AudioContext||window.webkitAudioContext;
     if(AC){
@@ -6188,21 +6329,29 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
       if(rms>0.025){spoke=true;silSince=0}
       else if(spoke){
        if(!silSince)silSince=Date.now();
-       else if(Date.now()-silSince>850){cleanVad();try{mr.stop()}catch(e){}}
+       else if(Date.now()-silSince>950){cleanVad();try{mr.stop()}catch(e){}}
       }else if(Date.now()-t0>8000){cleanVad();try{mr.stop()}catch(e){}}
      },120);
     }
    }catch(e){}
-   maxTimer=setTimeout(function(){if(state.rec===mr){cleanVad();try{mr.stop()}catch(e){}}},20000);
+   maxTimer=setTimeout(function(){if(state.rec===mr){cleanVad();try{mr.stop()}catch(e){}}},22000);
    mr.ondataavailable=function(ev){if(ev.data&&ev.data.size>0)state.chunks.push(ev.data)};
    mr.onstop=function(){
     cleanVad();
+    stopSpeechStream();
     stream.getTracks().forEach(function(t){t.stop()});
     btn.classList.remove("rec");
     btn.textContent=mode==="cust_to_ar"?"🎙️ Press to speak":T("🎙️ تحدّث للرد (بالعربي)","🎙️ Tap to reply (in Arabic)");
+    var wasAborted=state.abortRec;
     var blob=new Blob(state.chunks,{type:mime});
-    state.rec=null;state.chunks=[];
-    if(blob.size<1000)return;
+    state.rec=null;state.chunks=[];state.abortRec=false;
+    if(wasAborted)return;
+    if(blob.size<1000){
+     // If customer continued speaking after editing but didn't add new audio, translate the edited prefix!
+     if(mode==="cust_to_ar"&&state.custPrefix){var cp=state.custPrefix;state.custPrefix="";callAI({mode:"cust_to_ar",text:cp})}
+     return;
+    }
+    // If SpeechRecognition captured clean live text, still send audio to Gemini for 70+ language accuracy!
     var fr=new FileReader();
     fr.onloadend=function(){
      var b64=String(fr.result||"").split(",")[1]||"";
@@ -6210,11 +6359,74 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
     };
     fr.readAsDataURL(blob);
    };
-   mr.start();
+   mr.start(400);
   }catch(e){
+   stopSpeechStream();
    showErr(T("يرجى السماح بصلاحية المايكروفون لتشغيل المترجم.","Please allow microphone permission to use voice translation."));
   }
  }
+
+ // Tap-to-edit Customer spoken stream -> fix wrong word -> Continue speaking OR Translate now!
+ var wasFlippedBeforeType=false;
+ function unflipForCustomerTyping(){
+  if(state.flipped){
+   wasFlippedBeforeType=true;state.flipped=false;
+   $("__trCustBox").classList.remove("flip");$("__trFlip").classList.remove("on");
+  }
+ }
+ function restoreCustFlip(){
+  if(wasFlippedBeforeType){
+   wasFlippedBeforeType=false;state.flipped=true;
+   $("__trCustBox").classList.add("flip");$("__trFlip").classList.add("on");
+  }
+ }
+ function openCustInlineEdit(){
+  if(state.busy)return;
+  // Pause active recording without firing premature final AI call so customer can fix word and resume speaking!
+  if(state.rec){state.abortRec=true;try{state.rec.stop()}catch(e){}}
+  stopSpeechStream();
+  var curTxt=state.liveCust||state.lastCust||"";
+  if(curTxt==="Press to speak"||curTxt==="—")curTxt="";
+  state.editingCust=true;
+  unflipForCustomerTyping();
+  $("__trCustTxt").style.display="none";
+  $("__trCustEdBox").classList.add("on");
+  var inp=$("__trCustEdInp");
+  inp.value=curTxt.replace(/\s*▍\s*$/,"");
+  setTimeout(function(){try{inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length)}catch(e){}},40);
+ }
+ function closeCustInlineEdit(keepFlip){
+  state.editingCust=false;
+  $("__trCustEdBox").classList.remove("on");
+  $("__trCustTxt").style.display="";
+  if(!keepFlip)restoreCustFlip();
+ }
+ $("__trCustTxt").onclick=openCustInlineEdit;
+ $("__trCustEdInp").oninput=function(){
+  scheduleLiveTranslate($("__trCustEdInp").value);
+ };
+ $("__trCustCont").onclick=function(){
+  unlockAudio();
+  var v=$("__trCustEdInp").value.trim();
+  try{$("__trCustEdInp").blur()}catch(e){}
+  closeCustInlineEdit(false);
+  state.custPrefix=v;
+  state.liveCust=v;
+  if(v){$("__trCustTxt").classList.add("live");$("__trCustTxt").textContent=v+" ▍"}
+  toggleRec("cust_to_ar",true);
+ };
+ $("__trCustDone").onclick=function(){
+  unlockAudio();
+  var v=$("__trCustEdInp").value.trim();
+  try{$("__trCustEdInp").blur()}catch(e){}
+  closeCustInlineEdit(false);
+  state.custPrefix="";state.liveCust="";
+  if(v)callAI({mode:"cust_to_ar",text:v});
+ };
+ $("__trCustCancel").onclick=function(){
+  try{$("__trCustEdInp").blur()}catch(e){}
+  closeCustInlineEdit(false);
+ };
 
  (function(){
   var moved=false,sx=0,sy=0,ox=0,oy=0,drag=false;
@@ -6247,7 +6459,9 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
  function openTr(){syncTrUI();mod.classList.add("open");showErr("");if(!trHist){try{history.pushState({__tr:1},"");trHist=true}catch(e){}}}
  function closeTr(){
   $("__trCf").classList.remove("open");
-  if(state.rec)try{state.rec.stop()}catch(e){}
+  if(state.rec){state.abortRec=true;try{state.rec.stop()}catch(e){}}
+  stopSpeechStream();
+  closeCustInlineEdit(true);
   mod.classList.remove("open");
   if(trHist){trHist=false;try{history.back()}catch(e){}}
  }
@@ -6264,26 +6478,14 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
  $("__trCfNo").onclick=function(){$("__trCf").classList.remove("open")};
  $("__trFlip").onclick=function(){wasFlippedBeforeType=false;state.flipped=!state.flipped;$("__trCustBox").classList.toggle("flip",state.flipped);$("__trFlip").classList.toggle("on",state.flipped)};
  $("__trSpk").onclick=function(){state.autoSpeak=!state.autoSpeak;$("__trSpk").classList.toggle("on",state.autoSpeak);$("__trSpk").textContent=state.autoSpeak?"🔊":"🔇"};
- $("__trClr").onclick=function(){$("__trInC").value="";$("__trIn").value="";state.lang="";state.langCode="en-US";state.lastCust="";state.lastStaff="";$("__trCustTxt").textContent="Press to speak";$("__trCustSub").textContent="";$("__trStaffTxt").textContent="";$("__trStaffSub").textContent="";syncTrUI();showErr("")};
- $("__trMicC").onclick=function(){toggleRec("cust_to_ar")};
- $("__trMicS").onclick=function(){toggleRec("ar_to_cust")};
+ $("__trClr").onclick=function(){closeCustInlineEdit(true);$("__trInC").value="";$("__trIn").value="";state.lang="";state.langCode="en-US";state.lastCust="";state.lastStaff="";state.custPrefix="";state.liveCust="";$("__trCustTxt").classList.remove("live");$("__trCustTxt").textContent="Press to speak";$("__trCustSub").textContent="";$("__trStaffTxt").textContent="";$("__trStaffSub").textContent="";syncTrUI();showErr("")};
+ $("__trMicC").onclick=function(){closeCustInlineEdit(false);toggleRec("cust_to_ar",false)};
+ $("__trMicS").onclick=function(){toggleRec("ar_to_cust",false)};
  $("__trPlayC").onclick=function(){speak(state.lastCust,state.langCode||"en-US",state.lastCustTts)};
  $("__trPlayS").onclick=function(){speak(state.lastStaff,"ar",state.lastStaffTts)};
- var wasFlippedBeforeType=false;
- function restoreCustFlip(){
-  if(wasFlippedBeforeType){
-   wasFlippedBeforeType=false;state.flipped=true;
-   $("__trCustBox").classList.add("flip");$("__trFlip").classList.add("on");
-  }
- }
- $("__trInC").addEventListener("focus",function(){
-  if(state.flipped){
-   wasFlippedBeforeType=true;state.flipped=false;
-   $("__trCustBox").classList.remove("flip");$("__trFlip").classList.remove("on");
-  }
- });
+ $("__trInC").addEventListener("focus",unflipForCustomerTyping);
  $("__trInC").addEventListener("blur",function(){
-  setTimeout(function(){if(document.activeElement!==$("__trInC"))restoreCustFlip()},180);
+  setTimeout(function(){if(document.activeElement!==$("__trInC")&&!state.editingCust)restoreCustFlip()},180);
  });
  $("__trSendC").onclick=function(){
   unlockAudio();var v=$("__trInC").value.trim();
@@ -6295,7 +6497,9 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
  $("__trSend").onclick=function(){unlockAudio();var v=$("__trIn").value.trim();if(!v)return;if(!state.lang){showErr(T("خلّي العميل يتكلم الأول للتعرّف على لغته تلقائياً.","Let the customer speak first to auto-detect their language."));return}$("__trIn").value="";callAI({mode:"ar_to_cust",text:v})};
  $("__trIn").onkeydown=function(e){if(e.key==="Enter")$("__trSend").click()};
  setInterval(function(){
-  var canTr=!!(typeof me!=="undefined"&&me&&me.u&&me.r==="owner");fab.style.display=canTr?"flex":"none";if(!canTr&&mod.classList.contains("open"))closeTr();
+  var canTr=!!(typeof me!=="undefined"&&me&&me.u&&me.r==="owner");
+  fab.style.display=canTr?"flex":"none";
+  if(!canTr&&mod.classList.contains("open"))closeTr();
   if(state.uiLang!==(isAr()?"ar":"en"))syncTrUI();
  },1000);
 })();
