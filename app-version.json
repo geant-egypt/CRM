@@ -1,8 +1,8 @@
 {
-  "versionCode": 15,
-  "versionName": "3.3",
+  "versionCode": 16,
+  "versionName": "3.4",
   "apkUrl": "https://geant-egypt.github.io/CRM/Geant_CS.apk",
-  "notesAr": "تحديث v3.3: كشف فوري لقفل التطبيق من الخلفية (Swipe) وتنبيه الويب بضرورة فتح التطبيق من الموبايل أولاً.",
-  "notesEn": "v3.3: Instant detection when app is swiped closed from Recents so Web prompts to open the mobile app first.",
+  "notesAr": "تحديث v3.4: إصلاح وصول كل الإشعارات فوراً في الخلفية وعلى قفل الشاشة وتجديد توكن FCM تلقائياً.",
+  "notesEn": "v3.4: Fix instant background/lockscreen push notifications & automatic FCM token refresh.",
   "force": false
 }
