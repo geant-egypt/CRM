@@ -1656,7 +1656,7 @@ function applyRemote(){if(SBX||!DB.url)return;
   if(sstr(p)!==DB.last[p]||DB.fl[p]||Date.now()-(DB.wt[p]||0)<2000)return;
   setLocal(p,rs);DB.last[p]=rs;ch=true});
  try{if(window.__applyJournalToLocalAtt&&window.__applyJournalToLocalAtt())ch=true}catch(e){}
- if(ch){persist();reU();DB.ren=true}}
+ if(ch){persist();reU();DB.ren=true;try{if(me&&typeof caseCheck==="function")caseCheck()}catch(e){}}}
 function dbStream(){if(SBX)return;if(DB.es)DB.es.close();const es=new EventSource(DB.url+"/d.json");DB.es=es;
  es.onopen=()=>setSt("ok");
  es.addEventListener("put",e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
@@ -2840,7 +2840,7 @@ function showUpdateSplash(){
  }catch(e){}
 }
 try{if(location.search&&location.search.indexOf("r=")>=0&&history.replaceState){const _u=new URL(location.href);_u.searchParams.delete("r");history.replaceState(history.state,"",_u.pathname+_u.search+_u.hash)}}catch(e){}
-try{const MGV=window.__MGV="v118";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v119";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -6829,6 +6829,180 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
  }
  setInterval(ensureHeaderSearch,1200);
  ensureHeaderSearch();
+})();
+</script>
+<script>
+/* ===== v119: WhatsApp-Style Always-On Notifications (Foreground + Minimized, stops ONLY on explicit Sign Out) ===== */
+(function(){
+ var seenSys={};
+ function seenBefore(key){
+  var now=Date.now();
+  if(seenSys[key]&&now-seenSys[key]<25000)return true;
+  seenSys[key]=now;
+  var ks=Object.keys(seenSys);
+  if(ks.length>300)ks.slice(0,120).forEach(function(k){delete seenSys[k]});
+  return false;
+ }
+ function stripHtml(s){
+  return String(s==null?"":s).replace(/<br\s*\/?>/gi,"\n").replace(/<[^>]+>/g,"").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').trim();
+ }
+ function hasSavedLogin(){
+  try{
+   var raw=sessionStorage.getItem("g-me")||localStorage.getItem("g-me");
+   if(!raw&&typeof window.AndroidBridge!=="undefined"&&typeof AndroidBridge.getSavedSession==="function")raw=AndroidBridge.getSavedSession();
+   if(!raw)return false;
+   var d=JSON.parse(raw);
+   return !!(d&&d.rt&&d.uid);
+  }catch(e){return false}
+ }
+ // 1. Guard AndroidBridge.setUser('', '') from accidentally wiping FCM push registration during page load / session restore!
+ //    FCM registration is ONLY cleared when the user explicitly presses Sign Out (#lo) or account is suspended (onManualLogout).
+ if(typeof window.AndroidBridge!=="undefined"&&typeof AndroidBridge.setUser==="function"&&!AndroidBridge.__guardedSetUser){
+  try{
+   var rawSetUser=AndroidBridge.setUser.bind(AndroidBridge);
+   var patched=function(u,tok){
+    if(!u){
+     if((typeof me!=="undefined"&&me&&me.u)||hasSavedLogin())return;
+    }
+    return rawSetUser(String(u||""),String(tok||""));
+   };
+   patched.__guarded=1;
+   AndroidBridge.__guardedSetUser=1;
+   try{AndroidBridge.setUser=patched}catch(e){}
+  }catch(e){}
+ }
+
+ // 2. Keep Firebase idToken fresh & continuously synced to AndroidBridge + SSE streams even when minimized
+ var refreshingTok=false;
+ async function keepPushAndStreamsAlive(){
+  try{
+   if(typeof me==="undefined"||!me||!me.u||(typeof SBX!=="undefined"&&SBX))return;
+   if(typeof AUTH==="undefined"||!AUTH||!AUTH.rt)return;
+   // Proactively refresh token 15 minutes before expiry so background FCM sync never gets an expired token
+   if(!refreshingTok&&(!AUTH.t||Date.now()>(AUTH.exp||0)-15*60000)){
+    refreshingTok=true;
+    try{
+     var r=await _fetch("https://securetoken.googleapis.com/v1/token?key="+FBK,{
+      method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},
+      body:"grant_type=refresh_token&refresh_token="+encodeURIComponent(AUTH.rt)
+     });
+     var j=await r.json();
+     if(r.ok&&j&&j.id_token){
+      AUTH.t=j.id_token;AUTH.rt=j.refresh_token||AUTH.rt;AUTH.exp=Date.now()+(Number(j.expires_in)||3600)*1000;
+      if(typeof sesSave==="function")sesSave();
+     }
+    }catch(e){}
+    refreshingTok=false;
+   }
+   if(AUTH.t&&typeof window.AndroidBridge!=="undefined"&&typeof AndroidBridge.setUser==="function"){
+    try{AndroidBridge.setUser(String(me.u),String(AUTH.t))}catch(e){}
+   }
+   // Reconnect live streams immediately if Android/Browser paused them while minimized
+   if(typeof DB!=="undefined"&&DB&&DB.url){
+    if(!DB.es||DB.es.readyState===2){try{if(typeof dbStream==="function")dbStream()}catch(e){}}
+    if(typeof MG!=="undefined"&&MG&&(!MG.es||MG.es.readyState===2)){try{if(typeof mgStream==="function")mgStream()}catch(e){}}
+   }
+  }catch(e){refreshingTok=false}
+ }
+ setInterval(keepPushAndStreamsAlive,25000);
+ document.addEventListener("visibilitychange",function(){keepPushAndStreamsAlive();try{if(typeof pnCheck==="function")pnCheck();if(typeof caseCheck==="function")caseCheck();if(typeof mgTick==="function")mgTick()}catch(e){}});
+ window.addEventListener("online",keepPushAndStreamsAlive);
+ setTimeout(keepPushAndStreamsAlive,2500);
+
+ // 3. System OS notification helper (works on Android App Heads-Up + Desktop/Mobile PWA ServiceWorker, both Foreground & Minimized)
+ function fireSystemBanner(title,body,tag){
+  try{
+   if(typeof me==="undefined"||!me||!me.u)return;
+   var ttl=stripHtml(title)||"Géant CS",bdy=stripHtml(body)||"",tg=String(tag||("g_"+ ttl.slice(0,24)+"_"+bdy.slice(0,24)));
+   if(seenBefore(tg))return;
+   if(typeof window.AndroidBridge!=="undefined"&&typeof AndroidBridge.notify==="function"){
+    AndroidBridge.notify(ttl,bdy,tg);
+    return;
+   }
+   if(!("Notification" in window))return;
+   if(Notification.permission==="default"){try{Notification.requestPermission()}catch(e){}}
+   if(Notification.permission!=="granted")return;
+   if("serviceWorker" in navigator&&navigator.serviceWorker.ready){
+    navigator.serviceWorker.ready.then(function(reg){
+     if(reg&&typeof reg.showNotification==="function"){
+      reg.showNotification(ttl,{body:bdy,tag:tg,icon:"icon-192.png",badge:"icon-192.png",renotify:false}).catch(function(){
+       try{new Notification(ttl,{body:bdy,tag:tg,icon:"icon-192.png"})}catch(x){}
+      });
+     }else{
+      try{new Notification(ttl,{body:bdy,tag:tg,icon:"icon-192.png"})}catch(x){}
+     }
+    }).catch(function(){
+     try{new Notification(ttl,{body:bdy,tag:tg,icon:"icon-192.png"})}catch(x){}
+    });
+   }else{
+    try{new Notification(ttl,{body:bdy,tag:tg,icon:"icon-192.png"})}catch(x){}
+   }
+  }catch(e){}
+ }
+ window.__fireSystemBanner=fireSystemBanner;
+
+ // Request browser notification permission once on first tap if on Web/Desktop
+ document.addEventListener("pointerdown",function reqPermOnce(){
+  document.removeEventListener("pointerdown",reqPermOnce,true);
+  try{if(typeof window.AndroidBridge==="undefined"&&"Notification" in window&&Notification.permission==="default")Notification.requestPermission()}catch(e){}
+ },true);
+
+ // 4. Mirror ONLY the exact real notifications that already appear inside the app (mgToast alerts + pnBox case alerts)
+ //    Skip local save/export confirmation toasts (single "OK" button) so there is zero noise.
+ if(typeof window.mgToast==="function"&&!window.mgToast.__sysWrapped){
+  var origMgToast=window.mgToast;
+  var wrappedToast=function(ic,t,b,btns){
+   var res=origMgToast.apply(this,arguments);
+   try{
+    var isActionableAlert=Array.isArray(btns)&&btns.length>=2;
+    if(isActionableAlert){
+     var fullTitle=(ic?(String(ic)+" "):"")+stripHtml(t);
+     fireSystemBanner(fullTitle,b,"tst_"+fullTitle.slice(0,30)+"_"+stripHtml(b).slice(0,30));
+    }
+   }catch(e){}
+   return res;
+  };
+  wrappedToast.__sysWrapped=1;
+  window.mgToast=wrappedToast;
+ }
+
+ // Watch #pnbox for the existing Close-Case / Complaint-Close / Due-Case cards that fire via pnBox() without mgToast
+ function hookPnBox(){
+  var box=typeof pnBox==="function"?pnBox():document.getElementById("pnbox");
+  if(!box||box.__sysObs)return;
+  box.__sysObs=1;
+  new MutationObserver(function(muts){
+   muts.forEach(function(m){
+    m.addedNodes.forEach(function(n){
+     if(!n||n.nodeType!==1||!n.classList||!n.classList.contains("pnc"))return;
+     // Skip if mgToast already handled it or caseFire/pnFire already called Notification
+     var bEl=n.querySelector(".pnx > b"),dEl=n.querySelector(".pnx > div");
+     var ttl=bEl?bEl.textContent.trim():"";
+     var bdy=dEl?dEl.textContent.trim():"";
+     if(ttl)fireSystemBanner(ttl,bdy,"pnc_"+ttl.slice(0,30)+"_"+bdy.slice(0,30));
+    });
+   });
+  }).observe(box,{childList:true});
+ }
+ setTimeout(hookPnBox,1000);
+ setInterval(hookPnBox,5000);
+
+ // Poll lightweight Firebase endpoints (/d/mg.json & /d.json) every 20s ONLY when document is hidden/minimized
+ // in case Android/Chrome throttled EventSource SSE while in background!
+ var bgPollBusy=false;
+ setInterval(function(){
+  if(bgPollBusy||!document.hidden)return;
+  if(typeof me==="undefined"||!me||!me.u||(typeof SBX!=="undefined"&&SBX)||typeof DB==="undefined"||!DB||!DB.url)return;
+  bgPollBusy=true;
+  Promise.all([
+   fetch(DB.url+"/d/mg.json?_="+Date.now(),{cache:"no-store"}).then(function(r){return r&&r.ok?r.json():null}).then(function(mg){
+    if(mg&&typeof MG!=="undefined"&&MG){MG.d=mg;if(typeof mgChanged==="function")mgChanged()}
+   }).catch(function(){}),
+   fetch(DB.url+"/d.json?_="+Date.now(),{cache:"no-store"}).then(function(r){return r&&r.ok?r.json():null}).then(function(d){
+    if(d&&typeof d==="object"){DB.R=d;if(typeof applyRemote==="function")applyRemote();if(typeof pnCheck==="function")pnCheck();if(typeof caseCheck==="function")caseCheck()}
+   }).catch(function(){})
+  ]).finally(function(){bgPollBusy=false});
+ },20000);
 })();
 </script>
 
