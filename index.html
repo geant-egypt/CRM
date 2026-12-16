@@ -449,7 +449,7 @@ header .pgt.pgan{animation:none}
  #at_pend .tk .t,#at_done .tk .t,.tk.cs .t{flex:1 1 100%;min-width:0;overflow-wrap:anywhere}
  #at_done .tk .tag,#at_done .tk .btn,.tk.cs .tag,.tk.cs .btn{flex:0 0 auto}
  #at_pend .tk .btn{margin-inline-start:auto}
- .box .row>h3{flex:1 1 100%;min-width:0}
+ .box .row>h3{flex:1 1 100%!important;min-width:0}
  .box h3{font-size:15px;line-height:1.4}
  .md .row>*{min-width:0}
  .md .row .btn{flex:1 1 auto}
@@ -2840,7 +2840,7 @@ function showUpdateSplash(){
  }catch(e){}
 }
 try{if(location.search&&location.search.indexOf("r=")>=0&&history.replaceState){const _u=new URL(location.href);_u.searchParams.delete("r");history.replaceState(history.state,"",_u.pathname+_u.search+_u.hash)}}catch(e){}
-try{const MGV=window.__MGV="v121";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v122";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
