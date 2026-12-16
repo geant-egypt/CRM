@@ -2840,7 +2840,7 @@ function showUpdateSplash(){
  }catch(e){}
 }
 try{if(location.search&&location.search.indexOf("r=")>=0&&history.replaceState){const _u=new URL(location.href);_u.searchParams.delete("r");history.replaceState(history.state,"",_u.pathname+_u.search+_u.hash)}}catch(e){}
-try{const MGV=window.__MGV="v122";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v123";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -6974,7 +6974,7 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
    });
   }).observe(box,{childList:true});
  }
- setTimeout(hookPnBox,1000);
+ hookPnBox();setTimeout(hookPnBox,1000);
  setInterval(hookPnBox,5000);
 
  var bgPollBusy=false;
@@ -6994,7 +6994,7 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
 })();
 </script>
 <script>
-/* ===== v120: Forward Existing In-App Notifications to Mobile FCM Push ===== */
+/* ===== v123: Forward ALL Existing In-App Notifications (incl. Leave Requests & Attendance Messages) to Mobile Banner + FCM Push ===== */
 (function(){
   const SENT_KEY = "g-fcm-fwd";
   function once(tag){
@@ -7010,9 +7010,16 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
   }
 
   function pushToMe(title, body, tag, alarm){
-    if(typeof me === "undefined" || !me || (typeof SBX !== "undefined" && SBX) || typeof window.pushNotify !== "function") return;
+    if(typeof me === "undefined" || !me || (typeof SBX !== "undefined" && SBX)) return;
     if(!once(tag)) return;
-    window.pushNotify([me.u], title, body, tag, !!alarm);
+    try {
+      if(typeof window.__fireSystemBanner === "function"){
+        window.__fireSystemBanner(title, body, tag);
+      }
+    } catch(e){}
+    if(typeof window.pushNotify === "function"){
+      window.pushNotify([me.u], title, body, tag, !!alarm);
+    }
   }
 
   // 1. المنبهات والتذكيرات الشخصية (pnFire)
@@ -7039,7 +7046,7 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
     };
   }
 
-  // 3. إشعارات الطلبات (rqToast)
+  // 3. إشعارات طلبات الإجازات والشفتات (rqToast)
   const _rqToast = window.rqToast;
   if(typeof _rqToast === "function"){
     window.rqToast = function(ic, t, q, go){
@@ -7051,7 +7058,7 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
     };
   }
 
-  // 4. توستات النظام التنبيهية فقط (mgToast: غياب الحضور، تأكيد تاسك، تنبيهات الرصيد، إلخ — بدون توستات الحفظ المحلية)
+  // 4. توستات النظام التنبيهية (mgToast)
   const _mgToast = window.mgToast;
   if(typeof _mgToast === "function"){
     window.mgToast = function(ic, t, b, btns){
@@ -7061,6 +7068,30 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
       const cleanB = String(b || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
       const hash = unescape(encodeURIComponent((cleanT + cleanB).slice(0, 45)));
       pushToMe((ic ? ic + " " : "") + cleanT, cleanB, "mgt_" + me.u + "_" + hash, false);
+    };
+  }
+
+  // 5. إشعارات الرسائل الجديدة والتاسكات ورسائل تسجيل الحضور (mgPop)
+  const _mgPop = window.mgPop;
+  if(typeof _mgPop === "function"){
+    window.mgPop = function(){
+      const prevShown = (typeof MG !== "undefined" && MG) ? MG.shown : null;
+      const res = _mgPop.apply(this, arguments);
+      try {
+        if(typeof me !== "undefined" && me && typeof mgUnread === "function"){
+          const l = mgUnread();
+          if(l && l.length){
+            const m = l[0];
+            if(m && m.id && m.id !== prevShown){
+              const sender = typeof nm === "function" ? nm(m.f) : (m.f || "");
+              const ttl = (m.k === "t" ? "📌 New Task" : "💬 New Message") + (sender ? " • " + sender : "");
+              const bdy = String(m.x || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+              pushToMe(ttl, bdy, "mgpop_" + m.id + "_" + me.u, m.k === "t");
+            }
+          }
+        }
+      } catch(e){}
+      return res;
     };
   }
 })();
