@@ -1962,11 +1962,22 @@ const ADMIN_URL="https://geant-admin.mbahaa1-mb.workers.dev";
 window.pushNotify=async function(toList,title,body,tag,alarm){
  try{
   if(!ADMIN_URL||SBX||!me||!Array.isArray(toList)||!toList.length)return;
+  const set=new Set();
+  toList.forEach(raw=>{
+   const k=String(raw||"").trim().toLowerCase();
+   if(!k)return;
+   if(k==="owner"||k==="sup"){
+    set.add(k);
+    if(typeof U!=="undefined"&&Array.isArray(U))U.forEach(x=>{if(x&&x.r===k&&!x.off&&x.u)set.add(String(x.u).trim().toLowerCase())});
+   }else set.add(k);
+  });
+  const finalTo=[...set];
+  if(!finalTo.length)return;
   const idToken=await authTok();if(!idToken)return;
   const ttl=String(title||"Géant CS"),bdy=String(body||""),tg=String(tag||("g"+Date.now())),al=alarm?"1":"0";
-  try{if(window.AndroidBridge&&typeof window.AndroidBridge.sendPush==="function"){window.AndroidBridge.sendPush(String(idToken),JSON.stringify(toList),ttl,bdy,tg,al);return}}catch(e){}
+  try{if(window.AndroidBridge&&typeof window.AndroidBridge.sendPush==="function"){window.AndroidBridge.sendPush(String(idToken),JSON.stringify(finalTo),ttl,bdy,tg,al);return}}catch(e){}
   _fetch(ADMIN_URL,{method:"POST",headers:{"Content-Type":"application/json"},keepalive:true,
-   body:JSON.stringify({idToken,action:"push_send",to:toList,title:ttl,body:bdy,tag:tg,alarm:al})}).catch(()=>{});
+   body:JSON.stringify({idToken,action:"push_send",to:finalTo,title:ttl,body:bdy,tag:tg,alarm:al})}).catch(()=>{});
  }catch(e){}
 };
 /* ضع هنا رابط الـ Cloudflare Worker بعد النشر */
@@ -2841,7 +2852,7 @@ function showUpdateSplash(){
  }catch(e){}
 }
 try{if(location.search&&location.search.indexOf("r=")>=0&&history.replaceState){const _u=new URL(location.href);_u.searchParams.delete("r");history.replaceState(history.state,"",_u.pathname+_u.search+_u.hash)}}catch(e){}
-try{const MGV=window.__MGV="v126";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v127";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
