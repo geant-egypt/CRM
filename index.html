@@ -1421,7 +1421,7 @@ function profForm(){
   if(!Object.keys(ch).length){er.textContent=TL("pNone");return}
   if(ch.r&&ownersAfter(u.u,ch.r)==0){er.textContent=TL("pOwn");return}
   if(u.r=="owner"){applyU(u.u,ch);save();close();render();return}
-  S.ue=S.ue.filter(q=>q.u!=u.u);S.ue.push({id:S.n++,u:u.u,ch,d:Date.now()});delete S.un[u.u];save();close();render();
+  const _ueId=S.n++;S.ue=S.ue.filter(q=>q.u!=u.u);S.ue.push({id:_ueId,u:u.u,ch,d:Date.now()});delete S.un[u.u];save();try{if(window.pushNotify)window.pushNotify(["owner"],"👤 Profile Update Request • "+nm(u.u),nm(u.u),"ue_"+_ueId,false)}catch(e){}close();render();
   msg(TL("pSent"),TL("prof"))}}
 function aprV(a){
  const chg=(l,o,n)=>`<div><span style="color:var(--mut)">${l}:</span> <s>${esc(o||"—")}</s><b>${esc(n||"—")}</b></div>`;
@@ -1431,8 +1431,8 @@ function aprV(a){
   <div class="row" style="margin:0"><button class="btn gr s" data-ap="${q.id}">${TL("approve")}</button><button class="btn g s" data-rj="${q.id}">${TL("reject")}</button></div></div>`}).join("")||`<div class="empty">${TL("aprE")}</div>`}</div>`;
  a.querySelectorAll("[data-ap]").forEach(b=>b.onclick=()=>{const q=S.ue.find(r=>r.id==b.dataset.ap);
   if(q.ch.r&&ownersAfter(q.u,q.ch.r)==0){msg(TL("pOwn"),TL("apr"));return}
-  applyU(q.u,q.ch);S.ue=S.ue.filter(r=>r!=q);S.un[q.u]="ok";save();render()});
- a.querySelectorAll("[data-rj]").forEach(b=>b.onclick=()=>{const q=S.ue.find(r=>r.id==b.dataset.rj);S.ue=S.ue.filter(r=>r!=q);S.un[q.u]="rej";save();render()})}
+  applyU(q.u,q.ch);S.ue=S.ue.filter(r=>r!=q);S.un[q.u]="ok";save();try{if(q.u!=me.u&&window.pushNotify)window.pushNotify([q.u],"✅ Profile Update Approved",nm(q.u),"ued_"+q.id+"_ok",false)}catch(e){}render()});
+ a.querySelectorAll("[data-rj]").forEach(b=>b.onclick=()=>{const q=S.ue.find(r=>r.id==b.dataset.rj);S.ue=S.ue.filter(r=>r!=q);S.un[q.u]="rej";save();try{if(q.u!=me.u&&window.pushNotify)window.pushNotify([q.u],"❌ Profile Update Rejected",nm(q.u),"ued_"+q.id+"_rej",false)}catch(e){}render()})}
 
 /* ===== v4: mobile bottom bar + notes / alarms / reminders ===== */
 Object.assign(X.ar,{more:"المزيد",depDl:"تنزيل نموذج Deposit",pnAddN:"إضافة ملاحظة",pnAddA:"إضافة منبه",pnAddR:"إضافة تذكير",pnMy:"ملاحظاتي وتنبيهاتي",pnNote:"الملاحظة",pnWhat:"التذكير بإيه؟",pnLbl:"اسم المنبه (اختياري)",pnWhen:"الموعد",pnDaily:"كرر يوميًا",pnAlarm:"منبه",pnRem:"تذكير",pnOk:"تمام",pnSnooze:"غفوة 5 دقائق",pnMissed:"فاتك الميعاد",pnNeedT:"اكتب النص الأول",pnNeedW:"اختار الموعد",pnPast:"الموعد لازم يكون في المستقبل",pnDel:"حذف",pnDone:"تم",pnDailyT:"يوميًا",pnHint:"التنبيهات بتظهر طول ما التطبيق مفتوح على الجهاز ده."});
@@ -2090,7 +2090,7 @@ function dpNext(){return Math.max(0,...S.m.resv.map(r=>r.no||0))+1}
 function dpItems(r){return r.items&&r.items.length?r.items:[{p:r.f.product||"",q:+r.f.qty||0,v:0}]}
 function dpRows(items){return items.map((it,i)=>`<div class="dpi" style="display:grid;grid-template-columns:2fr .9fr 1.1fr 1.1fr auto;gap:6px;margin-bottom:6px;align-items:center"><input class="ip" placeholder="${esc(TL("product"))}" value="${esc(it.p||"")}"><input class="iq" type="number" min="0" placeholder="${esc(dpD("الكمية","Qty"))}" value="${esc(it.q||"")}"><input class="iu" type="number" min="0" step="any" placeholder="${esc(dpD("السعر","Price"))}" value="${esc(it.u||"")}"><input class="iv" type="number" readonly tabindex="-1" placeholder="${esc(dpD("القيمة","Value"))}" value="${esc(it.v||"")}" style="opacity:.85;font-weight:700"><button class="btn g s" type="button" data-rm="${i}">×</button></div>`).join("")}
 function dpRead(){return[...document.querySelectorAll(".dpi")].map(d=>{const q=+d.querySelector(".iq").value||0,u=+d.querySelector(".iu").value||0;return{p:d.querySelector(".ip").value.trim(),q:q,u:u,v:Math.round(q*u*100)/100}})}
-function dpReqClose(r){if(!r||r.cl||dpIsClosed(r))return false;const c={id:S.n++,k:"resv",rid:r.id,by:me.u,br:r.f.branch||"",d:Date.now()};r.cl=c.id;S.cl.push(c);return true}
+function dpReqClose(r){if(!r||r.cl||dpIsClosed(r))return false;const c={id:S.n++,k:"resv",rid:r.id,by:me.u,br:r.f.branch||"",d:Date.now()};r.cl=c.id;S.cl.push(c);try{if(window.pushNotify)window.pushNotify(["owner"],"Case Close Request • "+nm(me.u),(r.f&&r.f[MOD.resv.main])||"","cl"+c.id,false)}catch(e){}return true}
 function dpPrint(r){
  const rtl=lang=="ar",c=cu(r.f.cust),it=dpItems(r),tot=+r.f.vtot||it.reduce((s,x)=>s+(x.v||0),0),paid=+r.f.vpaid||0,rem=tot-paid,last=(r.ed||[]).slice(-1)[0];
  const COPIES=[dpD("نسخة العميل","Customer copy"),dpD("نسخة خدمة العملاء","Customer service copy"),dpD("نسخة القسم","Section copy")];
@@ -2305,12 +2305,13 @@ function mgTasks(){const old=$("mgtk");if(old)old.remove();const a=$("app");if(!
   return `<div class="tk cs"><span style="font-size:20px">📌</span><div class="t">${mgH(m.x)}<small>${mgT("تاسك من","Task from")}: ${esc(nm(m.f))} • ${fdt(m.d)}</small></div>${dn?`<span class="tag" style="--c:var(--amb)">⏳ ${mgT("بانتظار تأكيد","Waiting for")} ${esc(nm(m.f))}</span>`:`<button class="btn gr s" data-mgd="${esc(m.id)}">${mgT("تم","Done")}</button>`}</div>`}).join("")}</div>`);
  $("mgtk").querySelectorAll("[data-mgd]").forEach(x=>x.onclick=()=>mgDone(x.dataset.mgd))}
 function mgDone(id){if(!me||!confirm(mgT("تأكيد إنك خلّصت التاسك؟ هيتبعت لمرسله للتأكيد.","Mark this task as done? It goes back to the sender to confirm.")))return;
- const n=Date.now(),u=me.u;mgLocal(id,["dn",u],n);
+ const n=Date.now(),u=me.u,m=MG.d&&MG.d[id];mgLocal(id,["dn",u],n);
+ try{if(m&&m.f&&m.f!=u&&window.pushNotify)window.pushNotify([m.f],"✅ Task Done • "+nm(u),m.x||"","mgd_"+id+"_"+u,false)}catch(e){}
  mgPatch(id,"dn",{[u]:n}).catch(()=>{mgLocal(id,["dn",u],null);if(me)mgTasks()});mgTasks()}
 
 /* ---- sender side ---- */
-function mgConfirm(id,u){const n=Date.now();mgLocal(id,["cf",u],n);mgPatch(id,"cf",{[u]:n}).catch(()=>{mgLocal(id,["cf",u],null);mgPaint()});mgPaint();mgBadgeRefresh()}
-function mgReopen(id,u){mgLocal(id,["dn",u],null);mgLocal(id,["cf",u],null);mgPatch(id,"dn",{[u]:null}).catch(()=>{});mgPaint();mgBadgeRefresh()}
+function mgConfirm(id,u){const n=Date.now(),m=MG.d&&MG.d[id];mgLocal(id,["cf",u],n);try{if(u&&u!=me.u&&window.pushNotify)window.pushNotify([u],"✅ Task Confirmed • "+nm(me.u),(m&&m.x)||"","mgcf_"+id+"_"+u+"_"+n,false)}catch(e){}mgPatch(id,"cf",{[u]:n}).catch(()=>{mgLocal(id,["cf",u],null);mgPaint()});mgPaint();mgBadgeRefresh()}
+function mgReopen(id,u){const m=MG.d&&MG.d[id];mgLocal(id,["dn",u],null);mgLocal(id,["cf",u],null);try{if(u&&u!=me.u&&window.pushNotify)window.pushNotify([u],"🔄 Task Reopened • "+nm(me.u),(m&&m.x)||"","mgro_"+id+"_"+u+"_"+Date.now(),true)}catch(e){}mgPatch(id,"dn",{[u]:null}).catch(()=>{});mgPaint();mgBadgeRefresh()}
 function mgDel(id){if(!confirm(mgT("تمسح الرسالة دي من عند الجميع؟","Delete this message for everyone?")))return;
  delete MG.d[id];fetch(DB.url+"/d/mg/"+id+".json",{method:"DELETE"}).catch(()=>{});mgPaint()}
 function mgBadge(){if(!me||isCco())return"";let c=0;
@@ -2334,7 +2335,7 @@ function mgSend(){const x=$("mgx").value.trim(),k=(document.querySelector('input
   m={id,f:me.u,k,x,d:Date.now(),to};if(Object.keys(to).length==tot)m.all=1;
  er.textContent="...";MG.d[id]=m;
  fetch(DB.url+"/d/mg/"+id+".json",{method:"PUT",body:JSON.stringify(m)}).then(r=>{if(!r.ok)throw 0;er.textContent="";$("mgx").value="";
-   document.querySelectorAll("#mgto input").forEach(c=>c.checked=false);try{window.mgUpd&&window.mgUpd()}catch(e){}mgPaint();try{window.pushNotify&&window.pushNotify(Object.keys(to),nm(m.f)+(m.k=="t"?" • New Task":" • New Message"),m.x,"mg"+m.id,m.k=="t")}catch(e){}})
+   document.querySelectorAll("#mgto input").forEach(c=>c.checked=false);try{window.mgUpd&&window.mgUpd()}catch(e){}mgPaint();try{if(window.pushNotify){const rec=Object.keys(to);window.pushNotify(rec,nm(m.f)+(m.k=="t"?" • New Task":" • New Message"),m.x,"mg"+m.id,m.k=="t");const ows=U.filter(a=>a.r=="owner"&&!a.off&&a.u!=me.u&&!to[a.u]).map(a=>a.u);if(ows.length)window.pushNotify(ows,(m.k=="t"?"📌 Task from ":"💬 Message from ")+nm(m.f),(m.all?"To all":rec.map(nm).join(", "))+" — "+m.x,"mgs_"+m.id,false)}}catch(e){}})
   .catch(()=>{delete MG.d[id];er.textContent=mgT("ماتبعتتش — اتأكد من الاتصال","Not sent — check your connection");mgPaint()})}
 function mgV(a){const us=U.filter(x=>x.u!=me.u&&!x.off&&!isTU(x.u)&&x.r!="cco");
  a.innerHTML=`<div class="box mgform"><h3>${mgT("رسالة / تاسك جديد","New message / task")}</h3>
@@ -2840,7 +2841,7 @@ function showUpdateSplash(){
  }catch(e){}
 }
 try{if(location.search&&location.search.indexOf("r=")>=0&&history.replaceState){const _u=new URL(location.href);_u.searchParams.delete("r");history.replaceState(history.state,"",_u.pathname+_u.search+_u.hash)}}catch(e){}
-try{const MGV=window.__MGV="v125";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v126";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -3434,11 +3435,13 @@ function attCompPool(uObj,excludeDk,yr){
 function attSendMsg(toUsers,text){
  if(!DB.url||!me||!toUsers.length)return;
  const to={};toUsers.forEach(u=>{if(u)to[u]=1});
- if(!Object.keys(to).length)return;
+ const rec=Object.keys(to);
+ if(!rec.length)return;
  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
  const m={id,f:me.u,k:"m",x:text,d:Date.now(),to};
  MG.d[id]=m;
- fetch(DB.url+"/d/mg/"+id+".json",{method:"PUT",body:JSON.stringify(m)}).then(r=>{if(r&&r.ok&&window.pushNotify)window.pushNotify(Object.keys(to),"📋 "+nm(me.u),text,"mg"+id,false)}).catch(()=>{});
+ try{if(window.pushNotify)window.pushNotify(rec,"📋 "+nm(me.u),text,"mg"+id,false)}catch(e){}
+ fetch(DB.url+"/d/mg/"+id+".json",{method:"PUT",body:JSON.stringify(m),keepalive:true}).catch(()=>{});
 }
 function attCheckLimits(empU,yr){if(isOwnerU(empU)&&(!me||me.r!="owner"))return;
  const bal=attCalcBal(empU,yr||new Date().getFullYear()),db=attDB();
@@ -3446,7 +3449,9 @@ function attCheckLimits(empU,yr){if(isOwnerU(empU)&&(!me||me.r!="owner"))return;
  const pushAl=(kind,msgAr,msgEn)=>{
   const exists=db.alerts.find(a=>a.emp==empU&&a.kind==kind&&!a.supAck&&!a.ownAck);
   if(exists){exists.msgAr=msgAr;exists.msgEn=msgEn;return}
-  db.alerts.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),emp:empU,kind,msgAr,msgEn,d:Date.now(),by:me.u,supAck:null,supIgn:null,ownAck:false,esc:null});
+  const aid=Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+  db.alerts.push({id:aid,emp:empU,kind,msgAr,msgEn,d:Date.now(),by:me.u,supAck:null,supIgn:null,ownAck:false,esc:null});
+  try{if(window.pushNotify){const tg=U.filter(x=>!x.off&&x.u!=me.u&&(x.r=="owner"||(x.r=="sup"&&!isOwnerU(empU)))).map(x=>x.u);if(tg.length)window.pushNotify(tg,"⚠️ Leave Balance Alert",msgEn,"attal_"+aid,false)}}catch(e){}
  };
  if(overYr){
   pushAl("ann_yr",
@@ -5705,12 +5710,11 @@ try{
    var fullMsg="📋 تسجيل حضور بواسطة "+actorAr+":\n"+actorAr+" حضّر: "+joined+"\n\n"+details.join("\n");
    var id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
    var m={id:id,f:ac,k:"m",x:fullMsg,d:Date.now(),to:toObj};
+   if(typeof MG!=="undefined"&&MG&&MG.d)MG.d[id]=m;
+   try{if(window.pushNotify)window.pushNotify(owners,"📋 "+ac+" recorded attendance",ac+" recorded: "+joined,"mg"+id,false)}catch(e){}
    try{
-    var r=await fetch(DB.url+"/d/mg/"+id+".json",{method:"PUT",body:JSON.stringify(m)});
-    if(r&&r.ok){
-     if(typeof MG!=="undefined"&&MG&&MG.d)MG.d[id]=m;
-     if(window.pushNotify)window.pushNotify(owners,"📋 "+ac+" recorded attendance",ac+" recorded: "+joined,"mg"+id,false);
-    }else allSent=false;
+    var r=await fetch(DB.url+"/d/mg/"+id+".json",{method:"PUT",body:JSON.stringify(m),keepalive:true});
+    if(!(r&&r.ok))allSent=false;
    }catch(e){allSent=false}
   }
   if(allSent)writeSupPend([]);
@@ -5722,7 +5726,7 @@ try{
   cur.push({actor:me.u,emp:emp,dk:dk,st:st,br:br||"",ts:Date.now()});
   writeSupPend(cur);
   if(attBatchTimer)clearTimeout(attBatchTimer);
-  attBatchTimer=setTimeout(flushSupervisorNotifyQueue,3000);
+  attBatchTimer=setTimeout(flushSupervisorNotifyQueue,800);
  };
  window.addEventListener("pagehide",flushSupervisorNotifyQueue);
  document.addEventListener("visibilitychange",function(){if(document.visibilityState==="hidden")flushSupervisorNotifyQueue()});
@@ -6941,23 +6945,6 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
   try{if(typeof window.AndroidBridge==="undefined"&&"Notification" in window&&Notification.permission==="default")Notification.requestPermission()}catch(e){}
  },true);
 
- if(typeof window.mgToast==="function"&&!window.mgToast.__sysWrapped){
-  var origMgToast=window.mgToast;
-  var wrappedToast=function(ic,t,b,btns){
-   var res=origMgToast.apply(this,arguments);
-   try{
-    var isActionableAlert=Array.isArray(btns)&&btns.length>=2;
-    if(isActionableAlert){
-     var fullTitle=(ic?(String(ic)+" "):"")+stripHtml(t);
-     fireSystemBanner(fullTitle,b,"tst_"+fullTitle.slice(0,30)+"_"+stripHtml(b).slice(0,30));
-    }
-   }catch(e){}
-   return res;
-  };
-  wrappedToast.__sysWrapped=1;
-  window.mgToast=wrappedToast;
- }
-
  function hookPnBox(){
   var box=typeof pnBox==="function"?pnBox():document.getElementById("pnbox");
   if(!box||box.__sysObs)return;
@@ -6966,16 +6953,98 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
    muts.forEach(function(m){
     m.addedNodes.forEach(function(n){
      if(!n||n.nodeType!==1||!n.classList||!n.classList.contains("pnc"))return;
+     // Skip cards already handled by pnFire / caseFire / rqToast / mgToast wrappers below
+     if(n.__fwdHandled)return;
      var bEl=n.querySelector(".pnx > b"),dEl=n.querySelector(".pnx > div");
      var ttl=bEl?bEl.textContent.trim():"";
      var bdy=dEl?dEl.textContent.trim():"";
-     if(ttl)fireSystemBanner(ttl,bdy,"pnc_"+ttl.slice(0,30)+"_"+bdy.slice(0,30));
+     if(ttl&&typeof window.__pushToMeUnified==="function"){
+      var h=unescape(encodeURIComponent((ttl+bdy).slice(0,45)));
+      window.__pushToMeUnified(ttl,bdy,"pnc_"+(me&&me.u||"")+"_"+h,false);
+     }
     });
    });
   }).observe(box,{childList:true});
  }
  hookPnBox();setTimeout(hookPnBox,1000);
  setInterval(hookPnBox,5000);
+
+ // Keep Android OS AlarmManager loaded with ALL upcoming & scheduled alarms even when the app is later closed!
+ function syncExtraNativeAlarms(){
+  try{
+   if(typeof window.AndroidBridge==="undefined"||typeof AndroidBridge.syncAlarms!=="function")return;
+   if(typeof me==="undefined"||!me||!me.u||(typeof SBX!=="undefined"&&SBX)||typeof S==="undefined"||!S)return;
+   var ar=(typeof lang!=="undefined"&&lang==="ar");
+   var list=[];
+   if(Array.isArray(S.pn)){
+    S.pn.forEach(function(p){
+     if(p&&p.u==me.u&&p.at&&!p.f){
+      var ttl=(p.k=="alarm"?(ar?"⏰ منبه":"⏰ Alarm"):(ar?"🔔 تذكير":"🔔 Reminder"));
+      list.push({at:Number(p.at),title:ttl,body:String(p.t||""),tag:"pn"+p.id+"_"+p.at,alarm:p.k=="alarm"});
+     }
+    });
+   }
+   if(S.m&&typeof caseAt==="function"&&typeof MOD!=="undefined"){
+    ["ho","resv"].forEach(function(k){
+     (S.m[k]||[]).forEach(function(r){
+      if(k=="resv"&&typeof dpIsClosed==="function"&&dpIsClosed(r))return;
+      var at=caseAt(r);
+      if(at&&!r.cl){
+       var main=(MOD[k]&&MOD[k].main)?r.f[MOD[k].main]:"";
+       list.push({at:Number(at),title:(typeof TL==="function"?TL(k):k)+(ar?" • موعد الحالة":" • Case due"),body:String(main||""),tag:"cs"+k+r.id+"_"+at,alarm:true});
+      }
+     });
+    });
+   }
+   if((me.r==="owner"||me.r==="sup")&&typeof attTodayK==="function"){
+    var nowM=new Date(),nx8=new Date(nowM.getFullYear(),nowM.getMonth(),nowM.getDate(),8,0,0,0);
+    if(nx8.getTime()<=Date.now()+60000)nx8.setDate(nx8.getDate()+1);
+    var dkN=nx8.getFullYear()+"-"+String(nx8.getMonth()+1).padStart(2,"0")+"-"+String(nx8.getDate()).padStart(2,"0");
+    list.push({at:nx8.getTime(),title:ar?("📝 تسجيل حضور اليوم ("+dkN+")"):("📝 Record Today's Attendance ("+dkN+")"),body:ar?"حضور النهارده نزل في الحضور الناقص — اضغط هنا لفتحه وتسجيله مباشرة.":"Today's attendance is in Missing Attendance — tap to record now.",tag:"attmiss__"+me.u+"__"+dkN,alarm:false});
+
+    var n15=new Date(),t15=new Date(n15.getFullYear(),n15.getMonth(),n15.getDate(),15,30,0,0);
+    if(t15.getTime()<=Date.now()-60000)t15.setDate(t15.getDate()+1);
+    var dk15=t15.getFullYear()+"-"+String(t15.getMonth()+1).padStart(2,"0")+"-"+String(t15.getDate()).padStart(2,"0");
+    var miss15=[];
+    try{
+     var AU=(S.att&&S.att.u)||{};
+     var pool=(typeof U!=="undefined"?U:[]).filter(function(x){return x&&(x.u===me.u||(me.r==="owner"&&x.r==="sup"))&&!x.off&&(typeof isResigned!=="function"||!isResigned(x.u))});
+     pool.forEach(function(x){var d=AU[x.u]&&AU[x.u].days&&AU[x.u].days[dk15];if(!(d&&d.st))miss15.push(x.u)});
+    }catch(e){}
+    if(miss15.length){
+     var nmF=function(u){return typeof nm==="function"?nm(u):u};
+     var selfM=miss15.indexOf(me.u)>=0;
+     var oth=miss15.filter(function(u){return u!==me.u}).map(nmF).join("، ");
+     list.push({at:t15.getTime(),title:ar?"⏰ الساعة 3:30 — الحضور لسه متسجلش":"⏰ 3:30 PM — Attendance not recorded",body:ar?((selfM?"إنت لسه مسجلتش حضورك النهارده. ":"")+(oth?("المشرفين اللي لسه: "+oth):"")):((selfM?"You haven't recorded today. ":"")+(oth?("Supervisors pending: "+oth):"")),tag:"attmiss__"+(selfM?me.u:miss15[0])+"__"+dk15,alarm:true});
+    }
+
+    // Morning 9:00 AM scheduled check for Year-End COMP expiry & >5 unfilled attendance days so they ring even if app is closed
+    var t9=new Date(nowM.getFullYear(),nowM.getMonth(),nowM.getDate(),9,0,0,0);
+    if(t9.getTime()<=Date.now()+60000)t9.setDate(t9.getDate()+1);
+    var dk9=t9.getFullYear()+"-"+String(t9.getMonth()+1).padStart(2,"0")+"-"+String(t9.getDate()).padStart(2,"0");
+    try{
+     if(typeof attCompExpiryAlerts==="function"){
+      attCompExpiryAlerts(t9.getTime()).forEach(function(ca){
+       list.push({at:t9.getTime(),title:(ca.urgent?"🚨 ":"⏰ ")+(ar?"تحذير تصفير الكمبات آخر السنة":"Year-End COMP Reset Warning")+" • "+(typeof nm==="function"?nm(ca.u):ca.u),body:ar?ca.msgAr:ca.msgEn,tag:"compexp_"+ca.u+"_"+ca.stage+"_"+dk9,alarm:!!ca.urgent});
+      });
+     }
+     if(typeof attPeriod==="function"&&typeof attUser==="function"){
+      var P0=attPeriod(0),td0=attTodayK();
+      (typeof U!=="undefined"?U:[]).filter(function(x){return (x.r=="owner"||x.r=="sup"||x.r=="agent")&&!x.off&&(typeof isTU!=="function"||!isTU(x.u))&&(me.r=="owner"||x.r!="owner")}).forEach(function(x){
+       var au0=attUser(x.u),rec0=au0.days||{},sd0=(au0.meta&&au0.meta.start)||"";
+       var cnt=P0.days.filter(function(d){return d.k<=td0&&(!sd0||d.k>=sd0)&&!(rec0[d.k]&&rec0[d.k].st)}).length;
+       if(cnt>5){
+        list.push({at:t9.getTime(),title:ar?"📝 أيام حضور لم تُسجّل":"📝 Unfilled Attendance Days",body:ar?((typeof nm==="function"?nm(x.u):x.u)+" عنده "+cnt+" أيام حضور لسه متسجلتش في الفترة الحالية"):((typeof nm==="function"?nm(x.u):x.u)+" has "+cnt+" unfilled attendance days in the current cycle"),tag:"attuf_"+x.u+"_"+dk9,alarm:false});
+       }
+      });
+     }
+    }catch(e){}
+   }
+   AndroidBridge.syncAlarms(JSON.stringify(list));
+  }catch(e){}
+ }
+ setInterval(syncExtraNativeAlarms,15000);
+ setTimeout(syncExtraNativeAlarms,3500);
 
  var bgPollBusy=false;
  setInterval(function(){
@@ -6994,7 +7063,7 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
 })();
 </script>
 <script>
-/* ===== v123: Forward ALL Existing In-App Notifications (incl. Leave Requests & Attendance Messages) to Mobile Banner + FCM Push ===== */
+/* ===== v126: Unified Single-Fire Forwarding of ALL In-App Notifications to System Banner + FCM Push (Zero Duplicates, OTP Untouched) ===== */
 (function(){
   const SENT_KEY = "g-fcm-fwd";
   function once(tag){
@@ -7009,6 +7078,13 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
     return true;
   }
 
+  function markLatestPncHandled(){
+    try {
+      const box = document.getElementById("pnbox");
+      if(box && box.lastElementChild) box.lastElementChild.__fwdHandled = 1;
+    } catch(e){}
+  }
+
   function pushToMe(title, body, tag, alarm){
     if(typeof me === "undefined" || !me || (typeof SBX !== "undefined" && SBX)) return;
     if(!once(tag)) return;
@@ -7017,20 +7093,24 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
         window.__fireSystemBanner(title, body, tag);
       }
     } catch(e){}
-    if(typeof window.pushNotify === "function"){
+    // Only send FCM push to self from Web/PC so an open Web tab delivers push to a closed/background mobile phone without echoing back on the phone itself
+    if(typeof window.AndroidBridge === "undefined" && typeof window.pushNotify === "function"){
       window.pushNotify([me.u], title, body, tag, !!alarm);
     }
   }
+  window.__pushToMeUnified = pushToMe;
 
   // 1. المنبهات والتذكيرات الشخصية (pnFire)
   const _pnFire = window.pnFire;
   if(typeof _pnFire === "function"){
     window.pnFire = function(p, late){
-      _pnFire.apply(this, arguments);
-      if(!p || !p.u) return;
+      const res = _pnFire.apply(this, arguments);
+      markLatestPncHandled();
+      if(!p || !p.u) return res;
       const al = p.k === "alarm";
       const ttl = (al ? TL("pnAlarm") : TL("pnRem")) + (late ? " • " + TL("pnMissed") : "");
       pushToMe(ttl, p.t || "", "pn_" + p.id + "_" + Math.floor((p.at || Date.now()) / 60000), al);
+      return res;
     };
   }
 
@@ -7038,11 +7118,13 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
   const _caseFire = window.caseFire;
   if(typeof _caseFire === "function"){
     window.caseFire = function(k, r, late){
-      _caseFire.apply(this, arguments);
-      if(!r) return;
+      const res = _caseFire.apply(this, arguments);
+      markLatestPncHandled();
+      if(!r) return res;
       const ttl = TL(k) + " • " + TL("clDue") + (late ? " • " + TL("pnMissed") : "");
       const bdy = (r.f && r.f[MOD[k].main]) ? r.f[MOD[k].main] : "";
       pushToMe(ttl, bdy, "cs_" + k + "_" + r.id + "_" + me.u, true);
+      return res;
     };
   }
 
@@ -7050,44 +7132,47 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
   const _rqToast = window.rqToast;
   if(typeof _rqToast === "function"){
     window.rqToast = function(ic, t, q, go){
-      _rqToast.apply(this, arguments);
-      if(!q) return;
+      const res = _rqToast.apply(this, arguments);
+      markLatestPncHandled();
+      if(!q) return res;
       const cleanT = String(t || "").replace(/<[^>]*>/g, "").trim();
       const bdy = rqKL(q.k) + " — " + rqInfo(q);
       pushToMe((ic ? ic + " " : "") + cleanT, bdy, "rqt_" + q.id + "_" + (q.s || "") + "_" + (q.modAt || 0) + "_" + me.u, false);
+      return res;
     };
   }
 
-  // 4. توستات النظام التنبيهية (mgToast)
+  // 4. توستات النظام التنبيهية (mgToast — لفة واحدة فقط بدون تكرار)
   const _mgToast = window.mgToast;
   if(typeof _mgToast === "function"){
     window.mgToast = function(ic, t, b, btns){
-      _mgToast.apply(this, arguments);
-      if(!Array.isArray(btns) || btns.length < 2) return;
+      const res = _mgToast.apply(this, arguments);
+      markLatestPncHandled();
+      if(!Array.isArray(btns) || btns.length < 2) return res;
       const cleanT = String(t || "").replace(/<[^>]*>/g, "").trim();
       const cleanB = String(b || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
       const hash = unescape(encodeURIComponent((cleanT + cleanB).slice(0, 45)));
       pushToMe((ic ? ic + " " : "") + cleanT, cleanB, "mgt_" + me.u + "_" + hash, false);
+      return res;
     };
   }
 
-  // 5. إشعارات الرسائل الجديدة والتاسكات ورسائل تسجيل الحضور (mgPop)
+  // 5. إشعارات الرسائل الجديدة والتاسكات ورسائل تسجيل الحضور (mgPop — كل الرسائل غير المقروءة مش أول واحدة بس)
   const _mgPop = window.mgPop;
   if(typeof _mgPop === "function"){
     window.mgPop = function(){
-      const prevShown = (typeof MG !== "undefined" && MG) ? MG.shown : null;
       const res = _mgPop.apply(this, arguments);
       try {
         if(typeof me !== "undefined" && me && typeof mgUnread === "function"){
           const l = mgUnread();
           if(l && l.length){
-            const m = l[0];
-            if(m && m.id && m.id !== prevShown){
+            l.forEach(function(m){
+              if(!m || !m.id) return;
               const sender = typeof nm === "function" ? nm(m.f) : (m.f || "");
               const ttl = (m.k === "t" ? "📌 New Task" : "💬 New Message") + (sender ? " • " + sender : "");
               const bdy = String(m.x || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
-              pushToMe(ttl, bdy, "mgpop_" + m.id + "_" + me.u, m.k === "t");
-            }
+              pushToMe(ttl, bdy, "mg" + m.id, m.k === "t");
+            });
           }
         }
       } catch(e){}
