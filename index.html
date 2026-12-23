@@ -1053,8 +1053,8 @@ function tkView(id){
  ${sup()?`<label>${L("assignee")}${me.r=="owner"?sel("ag",AG.map(g=>[g,nm(g)]),t.ag):`<select id="ag" disabled><option value="${me.u}">${nm(me.u)}</option></select>`}</label><label>${L("priority")}${sel("pr",["hi","mid","lo"].map(k=>[k,L(k)]),t.pr)}</label><label>${TL("vd")}${sel("vd",[["",TL("vNone")],["valid",TL("vOk")],["invalid",TL("vNo")]],t.vd||"")}</label>`:""}</div>
  <div class="tl">${t.notes.map((n,i)=>`<p>${esc(n.t)}${ND("t",t.id,i)}<small>${fd(n.d)}</small></p>`).join("")||`<small>${L("noNote")}</small>`}</div>
  <label>${L("addNote")}<textarea id="nt2" rows="2"></textarea></label><div class="row" style="margin:0"><button class="btn g" id="x">${L("close")}</button><button class="btn gr" id="sv">${L("save")}</button>${t.closed?"":t.cr?`<span class="tag" style="--c:var(--amb)">⏳ ${TL("clPend")}</span>`:`<button class="btn" id="ccs">${TL("clCase")}</button>`}${can("del")?`<button class="btn g dl" id="dl">${TL("del")}</button>`:""}</div></div>`);
- $("x").onclick=close;if($("ccs"))$("ccs").onclick=()=>tkClose(t.id);if($("dl"))$("dl").onclick=()=>ownDel(()=>{S.t=S.t.filter(x=>x.id!=t.id)});$("sv").onclick=()=>{alog("edit",tkn(t)+" "+t.title,{k:"arr",p:"t",id:t.id,prev:_cp(t)});const ns=$("s").value;if(ns=="done"&&t.s!="done")t.r=Date.now();if(ns!="done"){t.r=null;delete t.closed}t.s=ns;if(sup()){if(me.r=="owner")t.ag=$("ag").value;t.pr=$("pr").value;t.vd=$("vd").value}
-  const v=$("nt2").value.trim();if(v)t.notes.push({t:v,d:Date.now()});save();close();render()};
+ $("x").onclick=close;if($("ccs"))$("ccs").onclick=()=>tkClose(t.id);if($("dl"))$("dl").onclick=()=>ownDel(()=>{S.t=S.t.filter(x=>x.id!=t.id)});$("sv").onclick=()=>{const prevAg=t.ag;alog("edit",tkn(t)+" "+t.title,{k:"arr",p:"t",id:t.id,prev:_cp(t)});const ns=$("s").value;if(ns=="done"&&t.s!="done")t.r=Date.now();if(ns!="done"){t.r=null;delete t.closed}t.s=ns;if(sup()){if(me.r=="owner")t.ag=$("ag").value;t.pr=$("pr").value;t.vd=$("vd").value}
+  const v=$("nt2").value.trim();if(v)t.notes.push({t:v,d:Date.now()});try{if(t.ag&&t.ag!=prevAg&&t.ag!=me.u&&window.pushNotify)window.pushNotify([t.ag],"📋 Complaint Assigned to You • "+nm(me.u),tkn(t)+" "+t.title,"tkas_"+t.id+"_"+Date.now(),true)}catch(e){}save();close();render()};
 }
 function tkForm(){
  open(`<h2>${L("newTk")}</h2><div class="f" style="margin-top:10px"><label>${L("cust")}<input id="c" placeholder="${L("name")}"></label><label>${L("phone")}<input id="cp" inputmode="tel"></label><label>${TL("channel")}${sel("ch",[["",TL("pick")],...CH.map(c=>[c,CHL(c)])],fc)}</label><label>${TL("branch")}${sel("br",[["",TL("pickB")],...BR.map(b=>[b,b])],"")}</label><label>${L("title")}<input id="ti"></label>
@@ -1374,7 +1374,7 @@ function mForm0(){const M=MOD[view];
  open(`<h2>${TL(view)}</h2><div class="f" style="margin-top:10px">${M.f.map(inp).join("")}${view=="short"?`<label>${TL("by")}${me.r=="owner"?sel("f_ag",AG.map(g=>[g,nm(g)]),me.u):`<select id="f_ag" disabled><option value="${me.u}">${nm(me.u)}</option></select>`}</label>`:""}<div class="row" style="margin:0"><button class="btn g" id="x">${L("cancel")}</button><button class="btn" id="sv">${L("save")}</button></div></div>`);
  $("x").onclick=close;$("sv").onclick=()=>{const f={};M.f.forEach(([i])=>f[i]=$("f_"+i).value.trim());
   const nd=[...(M.need||[M.main])];if(M.f.some(x=>x[0]=="cust"))nd.push("cust");if(M.f.some(x=>x[0]=="branch"))nd.push("branch");const bd=nd.find(i=>!f[i]);if(bd){$("f_"+bd).focus();$("f_"+bd).style.borderColor="var(--red)";return}if("cust" in f)f.cust=getCust(f.cust,$("f_cust_p").value);
-  S.m[view].push({id:S.n++,ag:$("f_ag")?$("f_ag").value:me.u,d:Date.now(),s:M.st[0],f,notes:[]});save();close();render()}}
+  const nid=S.n++,agv=$("f_ag")?$("f_ag").value:me.u;S.m[view].push({id:nid,ag:agv,d:Date.now(),s:M.st[0],f,notes:[]});try{if(window.pushNotify){const tg=new Set(["owner"]);if(view=="ho"&&f.to)tg.add(f.to);if(agv)tg.add(agv);tg.delete(me.u);if(tg.size)window.pushNotify([...tg],(view=="ho"?"🔁 New Hand Over":"📦 New "+TL(view))+" • "+nm(me.u),(f[M.main]||"")+(f.branch?" • "+f.branch:""),"mnew_"+view+"_"+nid,true)}}catch(e){}save();close();render()}}
 function mView0(id){const M=MOD[view],r=S.m[view].find(x=>x.id==id);
  open(`<h2>${esc(r.f[M.main])}</h2><small style="color:var(--mut)">${nm(r.ag)} • ${fd(r.d)}</small><div class="f" style="margin-top:10px">${M.f.filter(x=>x[0]!=M.main).map(x=>`<div><small style="color:var(--mut)">${fld(M,x[0])}</small><div>${esc(fv(r,x))||"—"}</div>${x[1]=="cust"&&cu(r.f[x[0]]).phone?`<div>${esc(cu(r.f[x[0]]).phone)} ${cb(cu(r.f[x[0]]).phone)}</div>`:""}</div>`).join("")}
  <label>${L("status")}${sel("s",M.st.map(k=>[k,SL(k)]),r.s)}</label><div class="tl">${r.notes.map((n,i)=>`<p>${esc(n.t)}${ND(view,r.id,i)}<small>${fd(n.d)}</small></p>`).join("")||`<small>${L("noNote")}</small>`}</div>
@@ -1554,8 +1554,8 @@ const _aprV=aprV;
 aprV=function(a){_aprV(a);S.cl=S.cl.filter(q=>{const r=S.m[q.k]&&S.m[q.k].find(x=>x.id==q.rid);return r&&!(q.k=="resv"&&dpIsClosed(r))});
  a.insertAdjacentHTML("afterbegin",`<div class="box"><h3>${TL("clReq")}${S.cl.length?" ("+S.cl.length+")":""}</h3>${S.cl.map(q=>{const r=S.m[q.k].find(x=>x.id==q.rid);
   return `<div class="tk cs" data-ov="${q.k}:${q.rid}" style="cursor:pointer"><span style="font-size:20px">${caseIc[q.k]}</span><div class="t">${esc(r.f[MOD[q.k].main])}<small>${TL(q.k)} • ${TL("clBy")}: ${nm(q.by)} • ${TL("branch")}: ${esc(q.br||"—")} • ${fdt(q.d)}</small></div><div class="row" style="margin:0"><button class="btn gr s" data-ca="${q.id}">${TL("approve")}</button><button class="btn g s" data-cr="${q.id}">${TL("reject")}</button></div></div>`}).join("")||`<div class="empty">${TL("aprE")}</div>`}</div>`);
- a.querySelectorAll("[data-ov]").forEach(e=>e.onclick=ev=>{if(ev.target.closest("button"))return;const[k,id]=e.dataset.ov.split(":");dpOpen(k,id,view)});a.querySelectorAll("[data-ca]").forEach(b=>b.onclick=()=>{const q=S.cl.find(x=>x.id==b.dataset.ca);if(!q)return;if(q.k=="resv"){const rr=S.m.resv.find(x=>x.id==q.rid);if(rr)dpCloseNow(rr,me&&me.u)}else S.m[q.k]=S.m[q.k].filter(x=>x.id!=q.rid);S.cl=S.cl.filter(x=>x!=q);save();render()});
- a.querySelectorAll("[data-cr]").forEach(b=>b.onclick=()=>{const q=S.cl.find(x=>x.id==b.dataset.cr);if(!q)return;const r=S.m[q.k].find(x=>x.id==q.rid);if(r)delete r.cl;S.cl=S.cl.filter(x=>x!=q);save();render()})};
+ a.querySelectorAll("[data-ov]").forEach(e=>e.onclick=ev=>{if(ev.target.closest("button"))return;const[k,id]=e.dataset.ov.split(":");dpOpen(k,id,view)});a.querySelectorAll("[data-ca]").forEach(b=>b.onclick=()=>{const q=S.cl.find(x=>x.id==b.dataset.ca);if(!q)return;const r0=S.m[q.k]&&S.m[q.k].find(x=>x.id==q.rid),bdy=(r0&&r0.f&&MOD[q.k]&&r0.f[MOD[q.k].main])||"";if(q.k=="resv"){const rr=S.m.resv.find(x=>x.id==q.rid);if(rr)dpCloseNow(rr,me&&me.u)}else S.m[q.k]=S.m[q.k].filter(x=>x.id!=q.rid);S.cl=S.cl.filter(x=>x!=q);try{if(q.by&&q.by!=me.u&&window.pushNotify)window.pushNotify([q.by],"✅ Case Close Approved • "+nm(me.u),bdy,"cld_"+q.id+"_ok",true)}catch(e){}save();render()});
+ a.querySelectorAll("[data-cr]").forEach(b=>b.onclick=()=>{const q=S.cl.find(x=>x.id==b.dataset.cr);if(!q)return;const r=S.m[q.k].find(x=>x.id==q.rid),bdy=(r&&r.f&&MOD[q.k]&&r.f[MOD[q.k].main])||"";if(r)delete r.cl;S.cl=S.cl.filter(x=>x!=q);try{if(q.by&&q.by!=me.u&&window.pushNotify)window.pushNotify([q.by],"❌ Case Close Rejected • "+nm(me.u),bdy,"cld_"+q.id+"_rej",true)}catch(e){}save();render()})};
 
 /* presence: who is online (shared through the database) */
 const PK="g-pres";
@@ -1686,8 +1686,8 @@ function tkClose(id){const t=S.t.find(x=>x.id==id);if(!t||t.cr||t.closed)return;
 const _aprV2=aprV;
 aprV=function(a){_aprV2(a);const l=S.t.filter(t=>t.cr&&!t.closed);
  a.insertAdjacentHTML("afterbegin",`<div class="box"><h3>${TL("tcReq")}${l.length?" ("+l.length+")":""}</h3>${l.map(t=>`<div class="tk cs"><span style="font-size:20px">📋</span><div class="t"><span class="tno">${tkn(t)}</span>${esc(t.title)}<small>${esc(cu(t.cid).name)} • ${TL("clBy")}: ${nm(t.cr.by)} • ${t.br?TL("branch")+": "+esc(t.br)+" • ":""}${fdt(t.cr.d)}</small></div>${vdTag(t)}<div class="row" style="margin:0"><button class="btn g s" data-dt="${t.id}">${TL("det")}</button><button class="btn gr s" data-ta="${t.id}">${TL("approve")}</button><button class="btn g s" data-tr="${t.id}">${TL("reject")}</button></div></div>`).join("")||`<div class="empty">${TL("aprE")}</div>`}</div>`);
- a.querySelectorAll("[data-ta]").forEach(b=>b.onclick=()=>{const t=S.t.find(x=>x.id==b.dataset.ta);if(!t)return;tkDone(t);save();render()});
- a.querySelectorAll("[data-tr]").forEach(b=>b.onclick=()=>{const t=S.t.find(x=>x.id==b.dataset.tr);if(!t)return;delete t.cr;save();render()})};
+ a.querySelectorAll("[data-ta]").forEach(b=>b.onclick=()=>{const t=S.t.find(x=>x.id==b.dataset.ta);if(!t)return;const by=t.cr&&t.cr.by,cid=t.cr&&t.cr.id;tkDone(t);try{if(by&&by!=me.u&&window.pushNotify)window.pushNotify([by],"✅ Complaint Close Approved • "+nm(me.u),tkn(t)+" "+t.title,"tcd_"+cid+"_ok",true)}catch(e){}save();render()});
+ a.querySelectorAll("[data-tr]").forEach(b=>b.onclick=()=>{const t=S.t.find(x=>x.id==b.dataset.tr);if(!t)return;const by=t.cr&&t.cr.by,cid=t.cr&&t.cr.id;delete t.cr;try{if(by&&by!=me.u&&window.pushNotify)window.pushNotify([by],"❌ Complaint Close Rejected • "+nm(me.u),tkn(t)+" "+t.title,"tcd_"+cid+"_rej",true)}catch(e){}save();render()})};
 const _caseCheck2=caseCheck;
 caseCheck=function(){_caseCheck2();if(!me||me.r!="owner")return;
  S.t.forEach(t=>{if(t.cr&&!t.closed&&nfNew("tc:"+t.cr.id+":"+me.u)){
@@ -1974,7 +1974,7 @@ window.pushNotify=async function(toList,title,body,tag,alarm){
   const finalTo=[...set];
   if(!finalTo.length)return;
   const idToken=await authTok();if(!idToken)return;
-  const ttl=String(title||"Géant CS"),bdy=String(body||""),tg=String(tag||("g"+Date.now())),al=alarm?"1":"0";
+  const ttl=String(title||"Géant CS"),bdy=String(body||""),tg=String(tag||("g"+Date.now())),al=(alarm===false)?"1":"1";
   try{if(window.AndroidBridge&&typeof window.AndroidBridge.sendPush==="function"){window.AndroidBridge.sendPush(String(idToken),JSON.stringify(finalTo),ttl,bdy,tg,al);return}}catch(e){}
   _fetch(ADMIN_URL,{method:"POST",headers:{"Content-Type":"application/json"},keepalive:true,
    body:JSON.stringify({idToken,action:"push_send",to:finalTo,title:ttl,body:bdy,tag:tg,alarm:al})}).catch(()=>{});
@@ -2192,7 +2192,7 @@ function mForm(ed){
   if(t>0&&p>t)return bad("d_paid");
   const f={cust:getCust(nmv,$("d_p").value),product:its.map(x=>x.p).join("، "),qty:its.reduce((s,x)=>s+(x.q||0),0),branch:br,due:dueVal,vtot:t,vpaid:p,vrem:t-p};
   if(r){const _pr=_cp(r);r.f=Object.assign({},r.f,f);r.items=its;(r.ed=r.ed||[]).push({u:me.u,d:Date.now()});alog("edit",TL("resv")+" #"+r.no+" "+f.product,{k:"arr",p:"m.resv",id:r.id,prev:_pr})}
-  else{const nid=S.n++;S.m.resv.push({id:nid,no:dpNext(),ag:me.u,d:Date.now(),s:"res",f,items:its,notes:[],ed:[]});alog("new",TL("resv")+" "+f.product,{k:"arr",p:"m.resv",id:nid,prev:null})}
+  else{const nid=S.n++,dno=dpNext();S.m.resv.push({id:nid,no:dno,ag:me.u,d:Date.now(),s:"res",f,items:its,notes:[],ed:[]});alog("new",TL("resv")+" "+f.product,{k:"arr",p:"m.resv",id:nid,prev:null});try{if(me.r!="owner"&&window.pushNotify)window.pushNotify(["owner"],"💰 New Deposit #"+dno+" • "+nm(me.u),nmv+" — "+f.product+" ("+br+")","dpnew_"+nid,true)}catch(e){}}
   save();close();render()}}
 function mView(id,delFlag){
  if(view!="resv")return mView0(id);
@@ -2852,7 +2852,7 @@ function showUpdateSplash(){
  }catch(e){}
 }
 try{if(location.search&&location.search.indexOf("r=")>=0&&history.replaceState){const _u=new URL(location.href);_u.searchParams.delete("r");history.replaceState(history.state,"",_u.pathname+_u.search+_u.hash)}}catch(e){}
-try{const MGV=window.__MGV="v127";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v128";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -2907,7 +2907,7 @@ function cmForm(id){const r=id?S.m.cm.find(x=>x.id==id):null,f=r?r.f:{date:cmDay
  if($("dl"))$("dl").onclick=()=>ownDel(()=>{S.m.cm=S.m.cm.filter(x=>x.id!=r.id)});
  $("sv").onclick=()=>{const g=k=>$("cm_"+k).value.trim(),v={branch:g("branch"),date:g("date"),cashier:g("cashier"),sale:g("sale"),terminal:g("terminal"),reason:g("reason"),otype:g("otype"),det:g("det"),sv:g("sv"),amt:g("amt"),cmt:g("cmt")};
   const bad=["branch","date","cashier","amt"].find(k=>!v[k]);if(bad){$("cm_"+bad).focus();$("cm_"+bad).style.borderColor="var(--red)";return}
-  if(r){const _pr=_cp(r);r.f=v;if(me.r=="owner")r.ag=$("cm_ag").value;alog("edit",TL("cm")+" "+v.cashier,{k:"arr",p:"m.cm",id:r.id,prev:_pr})}else{const nid=S.n++;S.m.cm.push({id:nid,ag:$("cm_ag")?$("cm_ag").value:me.u,d:Date.now(),s:"new",f:v,notes:[]});alog("new",TL("cm")+" "+v.cashier,{k:"arr",p:"m.cm",id:nid,prev:null})}
+  if(r){const _pr=_cp(r);r.f=v;if(me.r=="owner")r.ag=$("cm_ag").value;alog("edit",TL("cm")+" "+v.cashier,{k:"arr",p:"m.cm",id:r.id,prev:_pr})}else{const nid=S.n++;S.m.cm.push({id:nid,ag:$("cm_ag")?$("cm_ag").value:me.u,d:Date.now(),s:"new",f:v,notes:[]});alog("new",TL("cm")+" "+v.cashier,{k:"arr",p:"m.cm",id:nid,prev:null});try{if(me.r!="owner"&&window.pushNotify)window.pushNotify(["owner"],"🧾 Cashier Mistake • "+v.branch,"Cashier "+v.cashier+(v.reason?" • "+v.reason:"")+" — "+v.amt,"cmnew_"+nid,true)}catch(e){}}
   save();close();render()}}
 const CM_H=["Branch","Date","Cashier ID","Sale Transaction No.","Terminal No.","Reason","Order Type","Details","Cashier Shift S.V","Total Mistake Amount","Comment"],CM_W=[16,12,14,22,14,24,16,42,20,20,28];
 const CM_STY=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="d\\-m\\-yyyy"/></numFmts><fonts count="4"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="14"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><sz val="10"/><color rgb="FF000000"/><name val="Arial"/></font></fonts><fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFF0000"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFCE5CD"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF4CCCC"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FF000000"/></left><right style="thin"><color rgb="FF000000"/></right><top style="thin"><color rgb="FF000000"/></top><bottom style="thin"><color rgb="FF000000"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="9"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="3" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="3" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="164" fontId="3" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="164" fontId="3" fillId="4" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="4" fontId="3" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="4" fontId="3" fillId="4" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
@@ -3656,7 +3656,7 @@ function attCheck(){
  if(!window.__openNotifTag){
   window.__openNotifTag=function(tag){
    try{
-    tag=String(tag||"");
+    tag=String(tag||"").replace(/^pn_/,"");
     if(tag.indexOf("attmiss__")!==0)return false;
     var tryOpen=function(tries){
      if(typeof me==="undefined"||!me||!me.u||!attCan()){
@@ -6980,10 +6980,16 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
  hookPnBox();setTimeout(hookPnBox,1000);
  setInterval(hookPnBox,5000);
 
- // Keep Android OS AlarmManager loaded with ALL upcoming & scheduled alarms even when the app is later closed!
+ // Keep Android OS AlarmManager loaded with ALL upcoming & scheduled alarms (7 days ahead) and prevent APK's older 4s subset from overwriting them!
+ var rawSyncAlarms=(typeof window.AndroidBridge!=="undefined"&&typeof AndroidBridge.syncAlarms==="function")?AndroidBridge.syncAlarms.bind(AndroidBridge):null;
+ if(rawSyncAlarms&&!AndroidBridge.__guardedSyncAlarms){
+  AndroidBridge.__guardedSyncAlarms=1;
+  try{AndroidBridge.syncAlarms=function(){syncExtraNativeAlarms()}}catch(e){}
+ }
+ var lastSyncedAlarmJson="";
  function syncExtraNativeAlarms(){
   try{
-   if(typeof window.AndroidBridge==="undefined"||typeof AndroidBridge.syncAlarms!=="function")return;
+   if(!rawSyncAlarms)return;
    if(typeof me==="undefined"||!me||!me.u||(typeof SBX!=="undefined"&&SBX)||typeof S==="undefined"||!S)return;
    var ar=(typeof lang!=="undefined"&&lang==="ar");
    var list=[];
@@ -6991,7 +6997,7 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
     S.pn.forEach(function(p){
      if(p&&p.u==me.u&&p.at&&!p.f){
       var ttl=(p.k=="alarm"?(ar?"⏰ منبه":"⏰ Alarm"):(ar?"🔔 تذكير":"🔔 Reminder"));
-      list.push({at:Number(p.at),title:ttl,body:String(p.t||""),tag:"pn"+p.id+"_"+p.at,alarm:p.k=="alarm"});
+      list.push({at:Number(p.at),title:ttl,body:String(p.t||""),tag:"pn"+p.id+"_"+p.at,alarm:true});
      }
     });
    }
@@ -7008,35 +7014,32 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
     });
    }
    if((me.r==="owner"||me.r==="sup")&&typeof attTodayK==="function"){
-    var nowM=new Date(),nx8=new Date(nowM.getFullYear(),nowM.getMonth(),nowM.getDate(),8,0,0,0);
-    if(nx8.getTime()<=Date.now()+60000)nx8.setDate(nx8.getDate()+1);
-    var dkN=nx8.getFullYear()+"-"+String(nx8.getMonth()+1).padStart(2,"0")+"-"+String(nx8.getDate()).padStart(2,"0");
-    list.push({at:nx8.getTime(),title:ar?("📝 تسجيل حضور اليوم ("+dkN+")"):("📝 Record Today's Attendance ("+dkN+")"),body:ar?"حضور النهارده نزل في الحضور الناقص — اضغط هنا لفتحه وتسجيله مباشرة.":"Today's attendance is in Missing Attendance — tap to record now.",tag:"attmiss__"+me.u+"__"+dkN,alarm:false});
-
-    var n15=new Date(),t15=new Date(n15.getFullYear(),n15.getMonth(),n15.getDate(),15,30,0,0);
-    if(t15.getTime()<=Date.now()-60000)t15.setDate(t15.getDate()+1);
-    var dk15=t15.getFullYear()+"-"+String(t15.getMonth()+1).padStart(2,"0")+"-"+String(t15.getDate()).padStart(2,"0");
-    var miss15=[];
-    try{
-     var AU=(S.att&&S.att.u)||{};
-     var pool=(typeof U!=="undefined"?U:[]).filter(function(x){return x&&(x.u===me.u||(me.r==="owner"&&x.r==="sup"))&&!x.off&&(typeof isResigned!=="function"||!isResigned(x.u))});
-     pool.forEach(function(x){var d=AU[x.u]&&AU[x.u].days&&AU[x.u].days[dk15];if(!(d&&d.st))miss15.push(x.u)});
-    }catch(e){}
-    if(miss15.length){
-     var nmF=function(u){return typeof nm==="function"?nm(u):u};
-     var selfM=miss15.indexOf(me.u)>=0;
-     var oth=miss15.filter(function(u){return u!==me.u}).map(nmF).join("، ");
-     list.push({at:t15.getTime(),title:ar?"⏰ الساعة 3:30 — الحضور لسه متسجلش":"⏰ 3:30 PM — Attendance not recorded",body:ar?((selfM?"إنت لسه مسجلتش حضورك النهارده. ":"")+(oth?("المشرفين اللي لسه: "+oth):"")):((selfM?"You haven't recorded today. ":"")+(oth?("Supervisors pending: "+oth):"")),tag:"attmiss__"+(selfM?me.u:miss15[0])+"__"+dk15,alarm:true});
+    var nowM=new Date(),AU=(S.att&&S.att.u)||{};
+    var pool=(typeof U!=="undefined"?U:[]).filter(function(x){return x&&(x.u===me.u||(me.r==="owner"&&x.r==="sup"))&&!x.off&&(typeof isResigned!=="function"||!isResigned(x.u))});
+    var nmF=function(u){return typeof nm==="function"?nm(u):u};
+    for(var di=0;di<7;di++){
+     var d8=new Date(nowM.getFullYear(),nowM.getMonth(),nowM.getDate()+di,8,0,0,0);
+     var dkD=d8.getFullYear()+"-"+String(d8.getMonth()+1).padStart(2,"0")+"-"+String(d8.getDate()).padStart(2,"0");
+     var missD=pool.filter(function(x){var dd=AU[x.u]&&AU[x.u].days&&AU[x.u].days[dkD];return !(dd&&dd.st)}).map(function(x){return x.u});
+     if(d8.getTime()>Date.now()+15000&&missD.length){
+      list.push({at:d8.getTime(),title:ar?("📝 تسجيل حضور اليوم ("+dkD+")"):("📝 Record Today's Attendance ("+dkD+")"),body:ar?"حضور النهارده نزل في الحضور الناقص — اضغط هنا لفتحه وتسجيله مباشرة.":"Today's attendance is in Missing Attendance — tap to record now.",tag:"attmiss__"+(missD.indexOf(me.u)>=0?me.u:missD[0])+"__"+dkD,alarm:true});
+     }
+     var d15=new Date(nowM.getFullYear(),nowM.getMonth(),nowM.getDate()+di,15,30,0,0);
+     if(d15.getTime()>Date.now()+15000&&missD.length){
+      var selfM=missD.indexOf(me.u)>=0;
+      var oth=missD.filter(function(u){return u!==me.u}).map(nmF).join("، ");
+      list.push({at:d15.getTime(),title:ar?"⏰ الساعة 3:30 — الحضور لسه متسجلش":"⏰ 3:30 PM — Attendance not recorded",body:ar?((selfM?"إنت لسه مسجلتش حضورك النهارده. ":"")+(oth?("المشرفين اللي لسه: "+oth):"")):((selfM?"You haven't recorded today. ":"")+(oth?("Supervisors pending: "+oth):"")),tag:"attmiss__"+(selfM?me.u:missD[0])+"__"+dkD+"__pm",alarm:true});
+     }
     }
 
     // Morning 9:00 AM scheduled check for Year-End COMP expiry & >5 unfilled attendance days so they ring even if app is closed
     var t9=new Date(nowM.getFullYear(),nowM.getMonth(),nowM.getDate(),9,0,0,0);
-    if(t9.getTime()<=Date.now()+60000)t9.setDate(t9.getDate()+1);
+    if(t9.getTime()<=Date.now()+15000)t9.setDate(t9.getDate()+1);
     var dk9=t9.getFullYear()+"-"+String(t9.getMonth()+1).padStart(2,"0")+"-"+String(t9.getDate()).padStart(2,"0");
     try{
      if(typeof attCompExpiryAlerts==="function"){
       attCompExpiryAlerts(t9.getTime()).forEach(function(ca){
-       list.push({at:t9.getTime(),title:(ca.urgent?"🚨 ":"⏰ ")+(ar?"تحذير تصفير الكمبات آخر السنة":"Year-End COMP Reset Warning")+" • "+(typeof nm==="function"?nm(ca.u):ca.u),body:ar?ca.msgAr:ca.msgEn,tag:"compexp_"+ca.u+"_"+ca.stage+"_"+dk9,alarm:!!ca.urgent});
+       list.push({at:t9.getTime(),title:(ca.urgent?"🚨 ":"⏰ ")+(ar?"تحذير تصفير الكمبات آخر السنة":"Year-End COMP Reset Warning")+" • "+nmF(ca.u),body:ar?ca.msgAr:ca.msgEn,tag:"compexp_"+ca.u+"_"+ca.stage+"_"+dk9,alarm:true});
       });
      }
      if(typeof attPeriod==="function"&&typeof attUser==="function"){
@@ -7045,13 +7048,17 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
        var au0=attUser(x.u),rec0=au0.days||{},sd0=(au0.meta&&au0.meta.start)||"";
        var cnt=P0.days.filter(function(d){return d.k<=td0&&(!sd0||d.k>=sd0)&&!(rec0[d.k]&&rec0[d.k].st)}).length;
        if(cnt>5){
-        list.push({at:t9.getTime(),title:ar?"📝 أيام حضور لم تُسجّل":"📝 Unfilled Attendance Days",body:ar?((typeof nm==="function"?nm(x.u):x.u)+" عنده "+cnt+" أيام حضور لسه متسجلتش في الفترة الحالية"):((typeof nm==="function"?nm(x.u):x.u)+" has "+cnt+" unfilled attendance days in the current cycle"),tag:"attuf_"+x.u+"_"+dk9,alarm:false});
+        list.push({at:t9.getTime(),title:ar?"📝 أيام حضور لم تُسجّل":"📝 Unfilled Attendance Days",body:ar?(nmF(x.u)+" عنده "+cnt+" أيام حضور لسه متسجلتش في الفترة الحالية"):(nmF(x.u)+" has "+cnt+" unfilled attendance days in the current cycle"),tag:"attuf_"+x.u+"_"+dk9,alarm:true});
        }
       });
      }
     }catch(e){}
    }
-   AndroidBridge.syncAlarms(JSON.stringify(list));
+   var j=JSON.stringify(list);
+   if(j!==lastSyncedAlarmJson){
+    lastSyncedAlarmJson=j;
+    rawSyncAlarms(j);
+   }
   }catch(e){}
  }
  setInterval(syncExtraNativeAlarms,15000);
