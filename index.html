@@ -1974,8 +1974,7 @@ window.pushNotify=async function(toList,title,body,tag,alarm){
   const finalTo=[...set];
   if(!finalTo.length)return;
   const idToken=await authTok();if(!idToken)return;
-  const ttl=String(title||"Géant CS"),bdy=String(body||""),tg=String(tag||("g"+Date.now())),al=(alarm===false)?"1":"1";
-  try{if(window.AndroidBridge&&typeof window.AndroidBridge.sendPush==="function"){window.AndroidBridge.sendPush(String(idToken),JSON.stringify(finalTo),ttl,bdy,tg,al);return}}catch(e){}
+  const ttl=String(title||"Géant CS"),bdy=String(body||""),tg=String(tag||("g"+Date.now())),al="1";
   _fetch(ADMIN_URL,{method:"POST",headers:{"Content-Type":"application/json"},keepalive:true,
    body:JSON.stringify({idToken,action:"push_send",to:finalTo,title:ttl,body:bdy,tag:tg,alarm:al})}).catch(()=>{});
  }catch(e){}
@@ -2938,7 +2937,7 @@ function showUpdateSplash(){
  }catch(e){}
 }
 try{if(location.search&&location.search.indexOf("r=")>=0&&history.replaceState){const _u=new URL(location.href);_u.searchParams.delete("r");history.replaceState(history.state,"",_u.pathname+_u.search+_u.hash)}}catch(e){}
-try{const MGV=window.__MGV="v131";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v132";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
