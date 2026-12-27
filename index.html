@@ -1406,9 +1406,48 @@ function profForm(){
  <label>${TL("pPhone")}<input id="pp" inputmode="tel" value="${esc(v.ph)}"></label>
  <label>${TL("pPass")}<input id="pw" type="password" autocomplete="new-password" placeholder="${TL("pPassH")}"></label>
  <label>${TL("pRole")}${sel("pr",["owner","sup","agent"].map(k=>[k,L("role")[k]]),v.r)}</label>
+ <div style="margin:4px 0;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line);display:flex;flex-direction:column;gap:8px">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+   <span style="font-size:13px;font-weight:700">🔔 ${mgT("إشعارات الموبايل","Mobile Push Notifications")}</span>
+   <span id="p_pst" style="font-size:12px;color:var(--mut)">⏳ ${mgT("جاري الفحص...","Checking...")}</span>
+  </div>
+  <div class="row" style="margin:0;gap:8px;align-items:center">
+   <button class="btn g s" type="button" id="p_ptst">📲 ${mgT("إرسال إشعار تجريبي لموبايلي","Send Test Push to My Phone")}</button>
+   <span id="p_pmsg" style="font-size:12px;color:var(--mut)"></span>
+  </div>
+ </div>
  <div class="err" id="perr"></div>
  <div class="row" style="margin:0"><button class="btn g" id="x">${L("cancel")}</button><button class="btn gr" id="sv">${TL("pConfirm")}</button></div></div>`);
  $("x").onclick=close;
+ (async()=>{
+  const stEl=$("p_pst"),msgEl=$("p_pmsg"),btn=$("p_ptst");
+  if(!stEl||!btn)return;
+  if(!ADMIN_URL||SBX){stEl.textContent="—";btn.disabled=true;return}
+  try{
+   const tok=await authTok();
+   if(!tok){stEl.textContent=mgT("غير متصل","Offline");return}
+   const r=await _fetch(ADMIN_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({idToken:tok,action:"push_status"})});
+   const j=await r.json().catch(()=>({}));
+   if(r.ok&&j&&j.ok){
+    const n=Number(j.devices||0);
+    stEl.innerHTML=n>0?`<b style="color:var(--grn)">● ${mgT("متصل ("+n+" جهاز)","Connected ("+n+" device"+(n>1?"s":"")+")")}</b>`:`<b style="color:var(--amb)">● ${mgT("غير مربوط بموبايل","No phone linked")}</b>`;
+   }else{stEl.textContent=mgT("متاح للاختبار","Ready to test")}
+  }catch(e){stEl.textContent=mgT("تعذر الفحص","Check failed")}
+  btn.onclick=async()=>{
+   btn.disabled=true;msgEl.textContent="⏳ ...";
+   try{
+    const tok=await authTok();
+    const r=await _fetch(ADMIN_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({idToken:tok,action:"push_test"})});
+    const j=await r.json().catch(()=>({}));
+    if(r.ok&&j&&j.ok&&j.sent>0){
+     msgEl.innerHTML=`<b style="color:var(--grn)">✅ ${mgT("تم الإرسال ("+j.sent+")","Sent ("+j.sent+")")}</b>`;
+    }else{
+     msgEl.innerHTML=`<b style="color:var(--amb)">⚠️ ${mgT("مفيش موبايل مربوط حالياً — افتح التطبيق على موبايلك الأول","No linked phone — open the app on your phone first")}</b>`;
+    }
+   }catch(e){msgEl.innerHTML=`<b style="color:var(--red)">❌ ${mgT("فشل الإرسال","Send failed")}</b>`}
+   btn.disabled=false;
+  };
+ })();
  $("sv").onclick=()=>{const na=$("pa").value.trim(),ne=$("pn").value.trim(),ph=$("pp").value.trim(),np=$("pw").value,rl=$("pr").value,er=$("perr");
   if(!na||!ne){er.textContent=TL("pNeed");return}
   if(np&&np.length<6){er.textContent=TL("pShort");return}
@@ -2966,7 +3005,7 @@ function showUpdateSplash(){
  }catch(e){}
 }
 try{if(location.search&&location.search.indexOf("r=")>=0&&history.replaceState){const _u=new URL(location.href);_u.searchParams.delete("r");history.replaceState(history.state,"",_u.pathname+_u.search+_u.hash)}}catch(e){}
-try{const MGV=window.__MGV="v134";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v135";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
