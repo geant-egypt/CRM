@@ -2966,7 +2966,7 @@ function showUpdateSplash(){
  }catch(e){}
 }
 try{if(location.search&&location.search.indexOf("r=")>=0&&history.replaceState){const _u=new URL(location.href);_u.searchParams.delete("r");history.replaceState(history.state,"",_u.pathname+_u.search+_u.hash)}}catch(e){}
-try{const MGV=window.__MGV="v133";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v134";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -7317,6 +7317,158 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
       return res;
     };
   }
+
+  // ===== v134: Smart Deep-Link Router — tapping any notification opens its exact screen/item =====
+  window.__openNotifTag = function(rawTag){
+    try {
+      const orig = String(rawTag || "").trim();
+      if(!orig) return false;
+      const tag = orig.replace(/^pn_/, "");
+      const tryRoute = function(tries){
+        if(typeof me === "undefined" || !me || !me.u || typeof render !== "function"){
+          if(tries > 0) setTimeout(function(){ tryRoute(tries - 1); }, 400);
+          return;
+        }
+        try { if(typeof close === "function") close(); } catch(e){}
+
+        // 1. Missing Attendance day -> Attendance tab + open day modal
+        if(tag.indexOf("attmiss__") === 0){
+          if(typeof attCan === "function" && !attCan()) return;
+          const parts = tag.split("__");
+          let empTarget = parts[1] || me.u;
+          const dkTarget = parts[2] || (typeof attTodayK === "function" ? attTodayK() : "");
+          if(me.r !== "owner" && typeof isOwnerU === "function" && isOwnerU(empTarget)) empTarget = me.u;
+          view = "att"; attOff = 0; attCustOn = false; attEmp = empTarget; attShowPend = true;
+          render();
+          setTimeout(function(){
+            try {
+              const uO = typeof attUser === "function" ? attUser(empTarget) : null;
+              const already = !!(uO && uO.days && uO.days[dkTarget] && uO.days[dkTarget].st);
+              if(typeof attModal === "function" && dkTarget) attModal(dkTarget, already);
+            } catch(e){}
+          }, 100);
+          return;
+        }
+
+        // 2. Year-End COMP warning / Unfilled >5 days / Leave balance alert -> Attendance tab
+        if(/^(compexp_|attuf_|attal_)/.test(tag)){
+          if(typeof attCan === "function" && attCan()){
+            const m = tag.match(/^(?:compexp_|attuf_)([^_]+)/);
+            if(m && m[1] && (me.r === "owner" || (typeof isOwnerU !== "function" || !isOwnerU(m[1])))) attEmp = m[1];
+            view = "att"; attOff = 0; attCustOn = false;
+            render();
+          }
+          return;
+        }
+
+        // 3. Approvals (Attendance edit, COMP request, Case close, Complaint close, Profile edit)
+        if(/^(aed_|acmp_|cl\d|tc\d|ue_)/.test(tag)){
+          view = (me.r === "owner") ? "apr" : ((tag.indexOf("aed_") === 0 || tag.indexOf("acmp_") === 0) ? "att" : "home");
+          render();
+          return;
+        }
+
+        // 4. Messages & Tasks (mg..., mgd_, mgcf_, mgro_, mgs_)
+        if(/^mg/.test(tag)){
+          view = "mgv";
+          render();
+          setTimeout(function(){ try { if(typeof mgPop === "function") mgPop(); } catch(e){} }, 120);
+          return;
+        }
+
+        // 5. Complaints (tkn_<id>, tknew<id>, tcd_<id>...)
+        const tkM = tag.match(/^(?:tkn_|tknew|tcd_)(\d+)/);
+        if(tkM){
+          const tid = Number(tkM[1]);
+          view = "tk";
+          render();
+          setTimeout(function(){
+            try {
+              if(typeof S !== "undefined" && S && Array.isArray(S.t) && S.t.some(x => x && x.id == tid) && typeof tkView === "function"){
+                tkView(tid);
+              }
+            } catch(e){}
+          }, 120);
+          return;
+        }
+
+        // 6. Deposits (dpnew_<id>, cs_resv_<id>..., csresv<id>...)
+        const dpM = tag.match(/^(?:dpnew_|cs_resv_|csresv)(\d+)/);
+        if(dpM){
+          const did = Number(dpM[1]);
+          view = "resv";
+          render();
+          setTimeout(function(){
+            try {
+              if(typeof S !== "undefined" && S && S.m && Array.isArray(S.m.resv) && S.m.resv.some(x => x && x.id == did) && typeof mView === "function"){
+                mView(did);
+              }
+            } catch(e){}
+          }, 120);
+          return;
+        }
+
+        // 7. Hand Over (honew_<id>, cs_ho_<id>..., csho<id>...)
+        const hoM = tag.match(/^(?:honew_|cs_ho_|csho)(\d+)/);
+        if(hoM){
+          const hid = Number(hoM[1]);
+          view = "ho";
+          render();
+          setTimeout(function(){
+            try {
+              if(typeof S !== "undefined" && S && S.m && Array.isArray(S.m.ho) && S.m.ho.some(x => x && x.id == hid) && typeof mView === "function"){
+                mView(hid);
+              }
+            } catch(e){}
+          }, 120);
+          return;
+        }
+
+        // 8. Cashier Mistakes (cmnew_<id>)
+        if(tag.indexOf("cmnew_") === 0){
+          view = "cm";
+          render();
+          return;
+        }
+
+        // 9. Leave / Shift Requests (rq_, rqd_, rqt_)
+        if(/^rq/.test(tag)){
+          view = (me.r === "owner") ? "apr" : "rq";
+          render();
+          return;
+        }
+
+        // 10. Personal Alarms & Reminders (pn_..., pn<id>...)
+        if(/^pn/.test(orig)){
+          view = "home";
+          render();
+          return;
+        }
+      };
+      tryRoute(20);
+      return true;
+    } catch(e){ return false; }
+  };
+
+  // Handle Service Worker notificationclick postMessage & ?nt= query param
+  if("serviceWorker" in navigator){
+    navigator.serviceWorker.addEventListener("message", function(e){
+      if(e && e.data && e.data.t === "notif" && e.data.tag){
+        window.__openNotifTag(e.data.tag);
+      }
+    });
+  }
+  try {
+    const _nt = new URLSearchParams(location.search).get("nt");
+    if(_nt){
+      window.__openNotifTag(_nt);
+      if(history.replaceState){
+        const _u = new URL(location.href);
+        _u.searchParams.delete("nt");
+        history.replaceState(history.state, "", _u.pathname + _u.search + _u.hash);
+      }
+    }
+  } catch(e){}
 })();
 </script>
 

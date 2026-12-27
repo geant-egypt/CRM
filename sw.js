@@ -1,5 +1,5 @@
 /* Géant CS – instant open from cache, update in background, tell the page when a new version arrives */
-const CACHE="geant-cs-v108";
+const CACHE="geant-cs-v109";
 const SCOPE=self.registration.scope;
 const INDEX=new URL("index.html",SCOPE).href;
 self.addEventListener("install",e=>{
@@ -42,9 +42,16 @@ self.addEventListener("fetch",e=>{
   e.respondWith(swr(e,r,isIdx));
 });
 self.addEventListener("notificationclick",e=>{
+  const tag=(e.notification&&e.notification.tag)||"";
   e.notification.close();
   e.waitUntil(self.clients.matchAll({type:"window",includeUncontrolled:true}).then(cs=>{
-    for(const c of cs){if("focus" in c)return c.focus()}
-    return self.clients.openWindow?self.clients.openWindow(SCOPE):null;
+    for(const c of cs){
+      if("focus" in c){
+        try{if(tag)c.postMessage({t:"notif",tag})}catch(x){}
+        return c.focus();
+      }
+    }
+    const targetUrl=tag?(SCOPE+(SCOPE.includes("?")?"&":"?")+"nt="+encodeURIComponent(tag)):SCOPE;
+    return self.clients.openWindow?self.clients.openWindow(targetUrl):null;
   }));
 });
