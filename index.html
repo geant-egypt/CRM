@@ -1062,7 +1062,7 @@ function tkForm(){
  <label>${L("assignee")}${me.r=="owner"?sel("ag",AG.map(g=>[g,nm(g)]),AG[0]):`<select id="ag" disabled><option value="${me.u}">${nm(me.u)}</option></select>`}</label></div>
  <label>${L("det")}<textarea id="nt2" rows="3"></textarea></label><div class="row" style="margin:0"><button class="btn g" id="x">${L("cancel")}</button><button class="btn" id="sv">${L("create")}</button></div></div>`);
  $("x").onclick=close;$("sv").onclick=()=>{if(!$("br").value){$("br").focus();$("br").style.borderColor="var(--red)";return}if(!$("ch").value){$("ch").focus();$("ch").style.borderColor="var(--red)";return}if(!$("c").value.trim()){$("c").focus();$("c").placeholder=L("fillN");$("c").style.borderColor="var(--red)";return}if(!$("ti").value.trim()){$("ti").focus();$("ti").placeholder=L("fill");$("ti").style.borderColor="var(--red)";return}
-  const v=$("nt2").value.trim(),nid=S.n++;alog("new",$("ti").value.trim(),{k:"arr",p:"t",id:nid,prev:null});try{const _ag=$("ag").value,_tg=new Set(["owner"]);if(_ag)_tg.add(_ag);_tg.delete(me.u);if(_tg.size&&window.pushNotify)window.pushNotify([..._tg],"💬 New Complaint • "+$("br").value,$("ti").value.trim(),"tkn_"+nid,false)}catch(e){}S.t.push({id:nid,no:++S.tn,br:$("br").value,ch:$("ch").value,cid:getCust($("c").value,$("cp").value),title:$("ti").value.trim(),pr:$("pr").value,s:"new",ag:$("ag").value,d:Date.now(),r:null,notes:v?[{t:v,d:Date.now()}]:[]});try{const _nt=S.t[S.t.length-1];if(_nt&&_nt.ag&&_nt.ag!=me.u&&window.pushNotify)window.pushNotify([_nt.ag],"New Complaint Assigned to You • "+nm(me.u),tkn(_nt)+" "+_nt.title,"tknew"+_nt.id,false)}catch(e){}save();close();view="tk";render();tkView(S.t[S.t.length-1].id)};
+  const v=$("nt2").value.trim(),nid=S.n++;alog("new",$("ti").value.trim(),{k:"arr",p:"t",id:nid,prev:null});S.t.push({id:nid,no:++S.tn,br:$("br").value,ch:$("ch").value,cid:getCust($("c").value,$("cp").value),title:$("ti").value.trim(),pr:$("pr").value,s:"new",ag:$("ag").value,d:Date.now(),r:null,notes:v?[{t:v,d:Date.now()}]:[]});save();close();view="tk";render();tkView(S.t[S.t.length-1].id)};
 }
 
 function cuFindExisting(name,phone,einv,excludeId){
@@ -1529,7 +1529,7 @@ function caseClose(key){const[k,id]=key.split(":"),r=S.m[k].find(x=>x.id==id),ow
  open(`<h2>${TL("clCase")}</h2><p><b>${esc(r.f[MOD[k].main])}</b></p><p>${ow?TL("clAskO"):TL("clAsk")}</p><div class="row" style="margin:0"><button class="btn g" id="x">${L("cancel")}</button><button class="btn gr" id="cy">${TL("clYes")}</button></div>`);
  $("x").onclick=close;$("cy").onclick=()=>{
   if(ow){if(k=="resv")dpCloseNow(r,me.u);else S.m[k]=S.m[k].filter(x=>x.id!=id)}
-  else{const c={id:S.n++,k,rid:r.id,by:me.u,br:r.f.branch||"",d:Date.now()};r.cl=c.id;S.cl.push(c);try{window.pushNotify&&window.pushNotify(["owner"],"Case Close Request • "+nm(me.u),r.f[MOD[k].main]||"","cl"+c.id,false)}catch(e){}}
+  else{const c={id:S.n++,k,rid:r.id,by:me.u,br:r.f.branch||"",d:Date.now()};r.cl=c.id;S.cl.push(c)}
   save();close();pnClear();render()}}
 function caseFire(k,r,late){const box=pnBox(),el=document.createElement("div");el.className="pnc case";
  el.innerHTML=`<div class="pni">${caseIc[k]}</div><div class="pnx"><b>${TL(k)} • ${TL("clDue")}${late?" • "+TL("pnMissed"):""}</b><div>${esc(r.f[MOD[k].main])}</div><small>${fdt(caseAt(r))}${r.f.branch?" • "+esc(r.f.branch):""} • ${TL("by")}: ${nm(r.ag)}</small><div class="row" style="margin:8px 0 0"><button class="btn gr s" data-a="cc">${TL("clCase")}</button><button class="btn g s" data-a="ok">${TL("pnOk")}</button></div></div>`;
@@ -1638,9 +1638,10 @@ const persist=()=>{try{localStorage.setItem("gian-crm3",JSON.stringify(S))}catch
 const reU=()=>{nuApply();Object.entries(S.uo||{}).forEach(([k,v])=>{const x=U.find(a=>a.u==k);if(x)Object.assign(x,v)})};
 function setSt(s){if(DB.st!=s){DB.st=s;onlineUpd()}}
 function setLocal(p,rs){let v;try{v=JSON.parse(rs)}catch(e){return}if(v==null)return;if(p=="n"||p=="tn")v=Math.max(+v||0,+sget(p)||0);try{if(p=="att"&&window.__mergeAttRemote)v=window.__mergeAttRemote(v)}catch(e){}sset(p,v)}
+const PUSH_KEYS=new Set(["rq","t","m.resv","m.ho","m.cm","pn","ue","cl","att"]);
 function syncPush(){if(SBX||!DB.url||DB.first)return;
  SP.forEach(p=>{const cur=sstr(p);if(cur===DB.last[p]||DB.fl[p])return;DB.fl[p]=1;DB.wt[p]=Date.now();
-  fetch(DB.url+"/d/"+skey(p)+".json",{method:"PUT",body:JSON.stringify(cur)}).then(r=>{if(!r.ok)throw r.status;DB.last[p]=cur;DB.fl[p]=0;setSt("ok");if(sstr(p)!==cur)syncPush()}).catch(()=>{DB.fl[p]=0;setSt("err")})})}
+  fetch(DB.url+"/d/"+skey(p)+".json",{method:"PUT",body:JSON.stringify(cur)}).then(r=>{if(!r.ok)throw r.status;DB.last[p]=cur;DB.fl[p]=0;setSt("ok");if(PUSH_KEYS.has(p)&&window.triggerServerPushNow)window.triggerServerPushNow(350);if(sstr(p)!==cur)syncPush()}).catch(()=>{DB.fl[p]=0;setSt("err")})})}
 function applyRemote(){if(SBX||!DB.url)return;
  try{if(typeof window.__onRemoteDbUpdate==="function")window.__onRemoteDbUpdate()}catch(e){}
  if(ov.classList.contains("on")){DB.pend=true;return}
@@ -1682,7 +1683,7 @@ const tcN=()=>S.t.filter(t=>t.cr&&!t.closed).length;
 function tkDone(t){alog("close",tkn(t)+" "+t.title,{k:"arr",p:"t",id:t.id,prev:_cp(t)});t.s="done";if(!t.r)t.r=Date.now();t.closed=Date.now();delete t.cr}
 function tkClose(id){const t=S.t.find(x=>x.id==id);if(!t||t.cr||t.closed)return;const ow=can("cls");
  open(`<h2>${TL("clCase")}</h2><p><b>${tkn(t)} ${esc(t.title)}</b></p><p>${ow?TL("tcAskO"):TL("tcAsk")}</p><div class="row" style="margin:0"><button class="btn g" id="x">${L("cancel")}</button><button class="btn gr" id="cy">${TL("clYes")}</button></div>`);
- $("x").onclick=close;$("cy").onclick=()=>{if(ow)tkDone(t);else{t.cr={id:S.n++,by:me.u,d:Date.now()};try{window.pushNotify&&window.pushNotify(["owner"],"Complaint Close Request • "+nm(me.u),tkn(t)+" "+t.title,"tc"+t.cr.id,false)}catch(e){}}save();close();render()}}
+ $("x").onclick=close;$("cy").onclick=()=>{if(ow)tkDone(t);else{t.cr={id:S.n++,by:me.u,d:Date.now()}}save();close();render()}}
 const _aprV2=aprV;
 aprV=function(a){_aprV2(a);const l=S.t.filter(t=>t.cr&&!t.closed);
  a.insertAdjacentHTML("afterbegin",`<div class="box"><h3>${TL("tcReq")}${l.length?" ("+l.length+")":""}</h3>${l.map(t=>`<div class="tk cs"><span style="font-size:20px">📋</span><div class="t"><span class="tno">${tkn(t)}</span>${esc(t.title)}<small>${esc(cu(t.cid).name)} • ${TL("clBy")}: ${nm(t.cr.by)} • ${t.br?TL("branch")+": "+esc(t.br)+" • ":""}${fdt(t.cr.d)}</small></div>${vdTag(t)}<div class="row" style="margin:0"><button class="btn g s" data-dt="${t.id}">${TL("det")}</button><button class="btn gr s" data-ta="${t.id}">${TL("approve")}</button><button class="btn g s" data-tr="${t.id}">${TL("reject")}</button></div></div>`).join("")||`<div class="empty">${TL("aprE")}</div>`}</div>`);
@@ -1979,6 +1980,35 @@ window.pushNotify=async function(toList,title,body,tag,alarm){
    body:JSON.stringify({idToken,action:"push_send",to:finalTo,title:ttl,body:bdy,tag:tg,alarm:al})}).catch(()=>{});
  }catch(e){}
 };
+(function(){
+ let _srvPushTm=null,_srvPushLast=0,_srvPushPending=false;
+ function flushSrvPush(){
+  if(_srvPushTm){clearTimeout(_srvPushTm);_srvPushTm=null}
+  if(!_srvPushPending)return;
+  _srvPushPending=false;
+  if(!ADMIN_URL||SBX||!me)return;
+  _srvPushLast=Date.now();
+  try{
+   authTok().then(idToken=>{
+    if(!idToken)return;
+    _fetch(ADMIN_URL,{method:"POST",headers:{"Content-Type":"application/json"},keepalive:true,
+     body:JSON.stringify({idToken,action:"push_cron_now"})}).catch(()=>{});
+   }).catch(()=>{});
+  }catch(e){}
+ }
+ window.triggerServerPushNow=function(delayMs){
+  try{
+   if(!ADMIN_URL||SBX||!me)return;
+   _srvPushPending=true;
+   const d=Math.max(0,Number(delayMs==null?350:delayMs));
+   const wait=Math.max(d,(_srvPushLast+900)-Date.now());
+   if(_srvPushTm)clearTimeout(_srvPushTm);
+   _srvPushTm=setTimeout(flushSrvPush,wait);
+  }catch(e){}
+ };
+ window.addEventListener("pagehide",()=>{if(_srvPushPending)flushSrvPush()});
+ document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&_srvPushPending)flushSrvPush()});
+})();
 /* ضع هنا رابط الـ Cloudflare Worker بعد النشر */
 const TAX_OCR_URL="https://geant-tax-ocr.mbahaa1-mb.workers.dev";/* ضع هنا رابط الـ Cloudflare Worker الخاص بقراءة البطاقة الضريبية بعد النشر */
 function taxResize(file){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);
@@ -2100,7 +2130,7 @@ function dpNext(){return Math.max(0,...S.m.resv.map(r=>r.no||0))+1}
 function dpItems(r){return r.items&&r.items.length?r.items:[{p:r.f.product||"",q:+r.f.qty||0,v:0}]}
 function dpRows(items){return items.map((it,i)=>`<div class="dpi" style="display:grid;grid-template-columns:2fr .9fr 1.1fr 1.1fr auto;gap:6px;margin-bottom:6px;align-items:center"><input class="ip" placeholder="${esc(TL("product"))}" value="${esc(it.p||"")}"><input class="iq" type="number" min="0" placeholder="${esc(dpD("الكمية","Qty"))}" value="${esc(it.q||"")}"><input class="iu" type="number" min="0" step="any" placeholder="${esc(dpD("السعر","Price"))}" value="${esc(it.u||"")}"><input class="iv" type="number" readonly tabindex="-1" placeholder="${esc(dpD("القيمة","Value"))}" value="${esc(it.v||"")}" style="opacity:.85;font-weight:700"><button class="btn g s" type="button" data-rm="${i}">×</button></div>`).join("")}
 function dpRead(){return[...document.querySelectorAll(".dpi")].map(d=>{const q=+d.querySelector(".iq").value||0,u=+d.querySelector(".iu").value||0;return{p:d.querySelector(".ip").value.trim(),q:q,u:u,v:Math.round(q*u*100)/100}})}
-function dpReqClose(r){if(!r||r.cl||dpIsClosed(r))return false;const c={id:S.n++,k:"resv",rid:r.id,by:me.u,br:r.f.branch||"",d:Date.now()};r.cl=c.id;S.cl.push(c);try{if(window.pushNotify)window.pushNotify(["owner"],"Case Close Request • "+nm(me.u),(r.f&&r.f[MOD.resv.main])||"","cl"+c.id,false)}catch(e){}return true}
+function dpReqClose(r){if(!r||r.cl||dpIsClosed(r))return false;const c={id:S.n++,k:"resv",rid:r.id,by:me.u,br:r.f.branch||"",d:Date.now()};r.cl=c.id;S.cl.push(c);return true}
 function dpPrint(r){
  const rtl=lang=="ar",c=cu(r.f.cust),it=dpItems(r),tot=+r.f.vtot||it.reduce((s,x)=>s+(x.v||0),0),paid=+r.f.vpaid||0,rem=tot-paid,last=(r.ed||[]).slice(-1)[0];
  const COPIES=[dpD("نسخة العميل","Customer copy"),dpD("نسخة خدمة العملاء","Customer service copy"),dpD("نسخة القسم","Section copy")];
@@ -2191,7 +2221,7 @@ function mForm(ed){
   if(t>0&&p>t)return bad("d_paid");
   const f={cust:getCust(nmv,$("d_p").value),product:its.map(x=>x.p).join("، "),qty:its.reduce((s,x)=>s+(x.q||0),0),branch:br,due:dueVal,vtot:t,vpaid:p,vrem:t-p};
   if(r){const _pr=_cp(r);r.f=Object.assign({},r.f,f);r.items=its;(r.ed=r.ed||[]).push({u:me.u,d:Date.now()});alog("edit",TL("resv")+" #"+r.no+" "+f.product,{k:"arr",p:"m.resv",id:r.id,prev:_pr})}
-  else{const nid=S.n++,dno=dpNext();S.m.resv.push({id:nid,no:dno,ag:me.u,d:Date.now(),s:"res",f,items:its,notes:[],ed:[]});alog("new",TL("resv")+" "+f.product,{k:"arr",p:"m.resv",id:nid,prev:null});try{if(me.r!="owner"&&window.pushNotify)window.pushNotify(["owner"],"💰 New Deposit #"+dno+" • "+nm(me.u),nmv+" — "+f.product+" ("+br+")","dpnew_"+nid,true)}catch(e){}}
+  else{const nid=S.n++,dno=dpNext();S.m.resv.push({id:nid,no:dno,ag:me.u,d:Date.now(),s:"res",f,items:its,notes:[],ed:[]});alog("new",TL("resv")+" "+f.product,{k:"arr",p:"m.resv",id:nid,prev:null})}
   save();close();render()}}
 function mView(id,delFlag){
  if(view!="resv")return mView0(id);
@@ -2389,7 +2419,7 @@ function mgPop(){let el=$("mgpop");if(!el){el=document.createElement("div");el.i
   try{if("Notification" in window&&Notification.permission=="granted")new Notification(nm(m.f)+(m.k=="t"?" • "+mgT("تاسك","Task"):""),{body:mx,tag:"mg"+m.id})}catch(e){}}
  el.innerHTML=`<div class="mgc"><div style="font-size:34px;line-height:1">${m.k=="t"?"📌":"💬"}</div><h2 style="margin:6px 0 2px">${m.k=="t"?mgT("تاسك جديد","New task"):mgT("رسالة جديدة","New message")}</h2><small style="color:var(--mut)">${mgT("من","From")}: <b>${esc(nm(m.f))}</b> • ${fdt(m.d)}${l.length>1?" • "+mgT("وفي "+(l.length-1)+" كمان","+"+(l.length-1)+" more"):""}</small><div class="mgb">${mgH(mx)}</div>${m.k=="t"?`<small style="color:var(--mut)">${mgT("التاسك ده هيفضل عندك في الحالات المفتوحة لحد ما تدوس تم.","This task stays in your open cases until you press Done.")}</small>`:""}<button class="btn gr" id="mgrd" style="width:100%;margin-top:14px">${mgT("قريت","Read")} ✓</button></div>`;
  el.classList.add("on");$("mgrd").onclick=()=>mgRead(m.id)}
-function mgPatch(id,node,obj){return fetch(DB.url+"/d/mg/"+id+"/"+node+".json",{method:"PATCH",body:JSON.stringify(obj)}).then(r=>{if(!r.ok)throw 0})}
+function mgPatch(id,node,obj){return fetch(DB.url+"/d/mg/"+id+"/"+node+".json",{method:"PATCH",body:JSON.stringify(obj)}).then(r=>{if(!r.ok)throw 0;if((node==="dn"||node==="cf")&&window.triggerServerPushNow)window.triggerServerPushNow(250)})}
 function mgRead(id){const n=Date.now(),u=me.u;mgLocal(id,["r",u],n);
  mgPatch(id,"r",{[u]:n}).catch(()=>{mgLocal(id,["r",u],null);if(me)mgPop()});
  mgPop();mgTasks()}
@@ -2401,12 +2431,11 @@ function mgTasks(){const old=$("mgtk");if(old)old.remove();const a=$("app");if(!
   return `<div class="tk cs"><span style="font-size:20px">📌</span><div class="t">${mgH(mgTxt(m))}<small>${mgT("تاسك من","Task from")}: ${esc(nm(m.f))} • ${fdt(m.d)}</small></div>${dn?`<span class="tag" style="--c:var(--amb)">⏳ ${mgT("بانتظار تأكيد","Waiting for")} ${esc(nm(m.f))}</span>`:`<button class="btn gr s" data-mgd="${esc(m.id)}">${mgT("تم","Done")}</button>`}</div>`}).join("")}</div>`);
  $("mgtk").querySelectorAll("[data-mgd]").forEach(x=>x.onclick=()=>mgDone(x.dataset.mgd))}
 function mgDone(id){if(!me||!confirm(mgT("تأكيد إنك خلّصت التاسك؟ هيتبعت لمرسله للتأكيد.","Mark this task as done? It goes back to the sender to confirm.")))return;
- const n=Date.now(),u=me.u,m=MG.d&&MG.d[id];mgLocal(id,["dn",u],n);
- try{if(m&&m.f&&m.f!=u&&window.pushNotify)window.pushNotify([m.f],"✅ Task Done • "+((U.find(a=>a.u==u)?.n?.en)||nm(u)),(m&&(m.xEn||m.x))||"","mgd_"+id+"_"+u,false)}catch(e){}
+ const n=Date.now(),u=me.u;mgLocal(id,["dn",u],n);
  mgPatch(id,"dn",{[u]:n}).catch(()=>{mgLocal(id,["dn",u],null);if(me)mgTasks()});mgTasks()}
 
 /* ---- sender side ---- */
-function mgConfirm(id,u){const n=Date.now(),m=MG.d&&MG.d[id];mgLocal(id,["cf",u],n);try{if(u&&u!=me.u&&window.pushNotify)window.pushNotify([u],"✅ Task Confirmed • "+((me.n&&me.n.en)||nm(me.u)),(m&&(m.xEn||m.x))||"","mgcf_"+id+"_"+u+"_"+n,false)}catch(e){}mgPatch(id,"cf",{[u]:n}).catch(()=>{mgLocal(id,["cf",u],null);mgPaint()});mgPaint();mgBadgeRefresh()}
+function mgConfirm(id,u){const n=Date.now();mgLocal(id,["cf",u],n);mgPatch(id,"cf",{[u]:n}).catch(()=>{mgLocal(id,["cf",u],null);mgPaint()});mgPaint();mgBadgeRefresh()}
 function mgReopen(id,u){const m=MG.d&&MG.d[id];mgLocal(id,["dn",u],null);mgLocal(id,["cf",u],null);try{if(u&&u!=me.u&&window.pushNotify)window.pushNotify([u],"🔄 Task Reopened • "+((me.n&&me.n.en)||nm(me.u)),(m&&(m.xEn||m.x))||"","mgro_"+id+"_"+u+"_"+Date.now(),true)}catch(e){}mgPatch(id,"dn",{[u]:null}).catch(()=>{});mgPaint();mgBadgeRefresh()}
 function mgDel(id){if(!confirm(mgT("تمسح الرسالة دي من عند الجميع؟","Delete this message for everyone?")))return;
  delete MG.d[id];fetch(DB.url+"/d/mg/"+id+".json",{method:"DELETE"}).catch(()=>{});mgPaint()}
@@ -2431,7 +2460,7 @@ function mgSend(){const x=$("mgx").value.trim(),k=(document.querySelector('input
   m={id,f:me.u,k,x,d:Date.now(),to};if(Object.keys(to).length==tot)m.all=1;
  er.textContent="...";MG.d[id]=m;
  fetch(DB.url+"/d/mg/"+id+".json",{method:"PUT",body:JSON.stringify(m)}).then(r=>{if(!r.ok)throw 0;er.textContent="";$("mgx").value="";
-   document.querySelectorAll("#mgto input").forEach(c=>c.checked=false);try{window.mgUpd&&window.mgUpd()}catch(e){}mgPaint();try{if(window.pushNotify){const rec=Object.keys(to),fEn=(me.n&&me.n.en)||nm(m.f);window.pushNotify(rec,fEn+(m.k=="t"?" • New Task":" • New Message"),m.x,"mg"+m.id,m.k=="t");const ows=U.filter(a=>a.r=="owner"&&!a.off&&a.u!=me.u&&!to[a.u]).map(a=>a.u);if(ows.length)window.pushNotify(ows,(m.k=="t"?"📌 Task from ":"💬 Message from ")+fEn,(m.all?"To all":rec.map(u=>(U.find(a=>a.u==u)?.n?.en)||nm(u)).join(", "))+" — "+m.x,"mgs_"+m.id,false)}}catch(e){}})
+   document.querySelectorAll("#mgto input").forEach(c=>c.checked=false);try{window.mgUpd&&window.mgUpd()}catch(e){}mgPaint();if(window.triggerServerPushNow)window.triggerServerPushNow(250);try{if(window.pushNotify){const rec=Object.keys(to),fEn=(me.n&&me.n.en)||nm(m.f);const ows=U.filter(a=>a.r=="owner"&&!a.off&&a.u!=me.u&&!to[a.u]).map(a=>a.u);if(ows.length)window.pushNotify(ows,(m.k=="t"?"📌 Task from ":"💬 Message from ")+fEn,(m.all?"To all":rec.map(u=>(U.find(a=>a.u==u)?.n?.en)||nm(u)).join(", "))+" — "+m.x,"mgs_"+m.id,false)}}catch(e){}})
   .catch(()=>{delete MG.d[id];er.textContent=mgT("ماتبعتتش — اتأكد من الاتصال","Not sent — check your connection");mgPaint()})}
 function mgV(a){const us=U.filter(x=>x.u!=me.u&&!x.off&&!isTU(x.u)&&x.r!="cco");
  a.innerHTML=`<div class="box mgform"><h3>${mgT("رسالة / تاسك جديد","New message / task")}</h3>
@@ -2937,7 +2966,7 @@ function showUpdateSplash(){
  }catch(e){}
 }
 try{if(location.search&&location.search.indexOf("r=")>=0&&history.replaceState){const _u=new URL(location.href);_u.searchParams.delete("r");history.replaceState(history.state,"",_u.pathname+_u.search+_u.hash)}}catch(e){}
-try{const MGV=window.__MGV="v132";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v133";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -3074,7 +3103,7 @@ const rqRow=(q,own)=>{const o=me.r=="owner",mine=q.u==me.u;let b="";
   if(q.s!="ok")b+=`<button class="btn g s" data-rd="${q.id}">${q.s=="pend"?mgT("إلغاء","Cancel"):mgT("حذف","Delete")}</button>`;
  }
  return `<div class="tk"><span style="font-size:20px">${RQI[q.k]||"📋"}</span><div class="t">${own?"":esc(nm(q.u))+" — "}${rqKL(q.k)}${rqMetaHtml(q)}${q.n?`<small>📝 ${esc(q.n)}</small>`:""}</div>${rqTag(q.s)}<div class="row" style="margin:0">${b}</div></div>`};
-function rqSet(id,s2){if(me.r!="owner")return;const q=RQ().find(x=>x.id==id);if(!q||q.s==s2)return;const _pq=_cp(q);q.s=s2;if(s2=="pend"){delete q.dec;delete q.by}else{q.dec=Date.now();q.by=me.u}alog("edit",rqKL(q.k)+" "+nm(q.u)+" "+s2,{k:"arr",p:"rq",id:q.id,prev:_pq});save();try{if(s2!="pend"&&q.u&&q.u!=me.u&&window.pushNotify)window.pushNotify([q.u],(s2=="ok"?"✅ Request Approved":"❌ Request Rejected"),rqKL(q.k)+" — "+rqInfo(q),"rqd_"+q.id+"_"+s2+"_"+Date.now(),false)}catch(e){}render()}
+function rqSet(id,s2){if(me.r!="owner")return;const q=RQ().find(x=>x.id==id);if(!q||q.s==s2)return;const _pq=_cp(q);q.s=s2;if(s2=="pend"){delete q.dec;delete q.by}else{q.dec=Date.now();q.by=me.u}alog("edit",rqKL(q.k)+" "+nm(q.u)+" "+s2,{k:"arr",p:"rq",id:q.id,prev:_pq});save();render()}
 function rqEditPend(id){
  if(!me||me.r!="owner")return;
  const q=RQ().find(x=>x.id==id);if(!q)return;
@@ -3148,8 +3177,8 @@ function rqForm(){const mn=me.r=="owner"?"":rqMin();
   if(me.r!="owner"&&em&&!rqOk(a1,1)){er.textContent=mgT("الطلب الطارئ لازم يتقدم قبل اليوم المطلوب بـ 24 ساعة على الأقل.","An emergency request must be made at least 24 hours before the day needed.");return}
   if(me.r!="owner"&&!em&&!rqOk(a1)){er.textContent=mgT("ميعاد الطلبات لأسبوع التاريخ ده انتهى (الأربعاء 1 صباحًا). اختار أسبوع بعده.","The deadline for that week has passed (Wednesday 1:00 AM). Pick a later week.");return}
   const q={id:S.n++,u:me.u,k,a:a1,d:Date.now(),s:me.r=="owner"?"ok":"pend"},n=$("rq_n").value.trim();if(rg)q.b=b1;if(k=="sh")q.sh=$("rq_s").value;if(n)q.n=n;if(q.s=="ok")q.dec=q.d;
-  S.rq=RQ().filter(x=>x.s=="pend"||Date.now()-(x.dec||x.d)<90*day||rqT(x.b||x.a)>Date.now()-day);S.rq.push(q);alog("edit",rqKL(k)+" "+a1);save();try{if(me.r!="owner"&&window.pushNotify)window.pushNotify(["owner"],"📨 New Leave/Shift Request • "+nm(me.u),rqKL(k)+" — "+rqInfo(q)+(n?(" • "+n):""),"rq_"+q.id,false)}catch(e){}close();render()}}
-function rqDec(id,s){const q=RQ().find(x=>x.id==id);if(!q||q.s!="pend")return;const _pq=_cp(q);q.s=s;q.dec=Date.now();q.by=me.u;alog("edit",rqKL(q.k)+" "+nm(q.u)+" "+s,{k:"arr",p:"rq",id:q.id,prev:_pq});save();try{if(q.u&&q.u!=me.u&&window.pushNotify)window.pushNotify([q.u],(s=="ok"?"✅ Request Approved":"❌ Request Rejected"),rqKL(q.k)+" — "+rqInfo(q),"rqd_"+q.id+"_"+s,false)}catch(e){}render()}
+  S.rq=RQ().filter(x=>x.s=="pend"||Date.now()-(x.dec||x.d)<90*day||rqT(x.b||x.a)>Date.now()-day);S.rq.push(q);alog("edit",rqKL(k)+" "+a1);save();close();render()}}
+function rqDec(id,s){const q=RQ().find(x=>x.id==id);if(!q||q.s!="pend")return;const _pq=_cp(q);q.s=s;q.dec=Date.now();q.by=me.u;alog("edit",rqKL(q.k)+" "+nm(q.u)+" "+s,{k:"arr",p:"rq",id:q.id,prev:_pq});save();render()}
 const _aprV3=aprV;
 aprV=function(a){_aprV3(a);const l=RQ().filter(q=>q.s=="pend").sort((x,y)=>rqT(x.a)-rqT(y.a));
  a.insertAdjacentHTML("afterbegin",`<div class="box"><h3>${mgT("طلبات الموظفين","Staff requests")}${l.length?" ("+l.length+")":""}</h3>${l.map(q=>`<div class="tk cs"><span style="font-size:20px">${RQI[q.k]||"📋"}</span><div class="t">${esc(nm(q.u))} — ${rqKL(q.k)}${rqMetaHtml(q)}${q.n?`<small>📝 ${esc(q.n)}</small>`:""}</div><div class="row" style="margin:0"><button class="btn w s" data-re="${q.id}">🔄 ${mgT("تبديل النوع","Change type")}</button><button class="btn gr s" data-ra="${q.id}">${TL("approve")}</button><button class="btn g s" data-rr="${q.id}">${TL("reject")}</button></div></div>`).join("")||`<div class="empty">${TL("aprE")}</div>`}</div>`);
@@ -3539,8 +3568,7 @@ function attSendMsg(toUsers,text,textEnOpt){
  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
  const m={id,f:me.u,k:"m",x:curTxt,xAr,xEn,d:Date.now(),to};
  MG.d[id]=m;
- try{if(window.pushNotify)window.pushNotify(rec,"📋 "+((me.n&&me.n.en)||nm(me.u)),xEn||curTxt,"mg"+id,false)}catch(e){}
- fetch(DB.url+"/d/mg/"+id+".json",{method:"PUT",body:JSON.stringify(m),keepalive:true}).catch(()=>{});
+ fetch(DB.url+"/d/mg/"+id+".json",{method:"PUT",body:JSON.stringify(m),keepalive:true}).then(r=>{if(r&&r.ok&&window.triggerServerPushNow)window.triggerServerPushNow(250)}).catch(()=>{});
 }
 function attCheckLimits(empU,yr){if(isOwnerU(empU)&&(!me||me.r!="owner"))return;
  const bal=attCalcBal(empU,yr||new Date().getFullYear()),db=attDB();
@@ -3550,7 +3578,7 @@ function attCheckLimits(empU,yr){if(isOwnerU(empU)&&(!me||me.r!="owner"))return;
   if(exists){exists.msgAr=msgAr;exists.msgEn=msgEn;return}
   const aid=Date.now().toString(36)+Math.random().toString(36).slice(2,5);
   db.alerts.push({id:aid,emp:empU,kind,msgAr,msgEn,d:Date.now(),by:me.u,supAck:null,supIgn:null,ownAck:false,esc:null});
-  try{if(window.pushNotify){const tg=U.filter(x=>!x.off&&x.u!=me.u&&(x.r=="owner"||(x.r=="sup"&&!isOwnerU(empU)))).map(x=>x.u);if(tg.length)window.pushNotify(tg,"⚠️ Leave Balance Alert",msgEn,"attal_"+aid,false)}}catch(e){}
+  try{if(window.pushNotify){const tg=U.filter(x=>!x.off&&x.u!=me.u&&x.r=="sup"&&!isOwnerU(empU)).map(x=>x.u);if(tg.length)window.pushNotify(tg,"⚠️ Leave Balance Alert",msgEn,"attal_"+aid,false)}}catch(e){}
  };
  if(overYr){
   pushAl("ann_yr",
@@ -5812,12 +5840,12 @@ try{
    var id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
    var m={id:id,f:ac,k:"m",x:isArNow?fullMsgAr:fullMsgEn,xAr:fullMsgAr,xEn:fullMsgEn,d:Date.now(),to:toObj};
    if(typeof MG!=="undefined"&&MG&&MG.d)MG.d[id]=m;
-   try{if(window.pushNotify)window.pushNotify(owners,"📋 "+actorEn+" recorded attendance",actorEn+" recorded: "+joinedEn,"mg"+id,false)}catch(e){}
    try{
     var r=await fetch(DB.url+"/d/mg/"+id+".json",{method:"PUT",body:JSON.stringify(m),keepalive:true});
     if(!(r&&r.ok))allSent=false;
    }catch(e){allSent=false}
   }
+  if(actors.length&&window.triggerServerPushNow)window.triggerServerPushNow(250);
   if(allSent)writeSupPend([]);
  }
 
