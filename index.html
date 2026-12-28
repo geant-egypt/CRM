@@ -1509,7 +1509,18 @@ const lcl=ms=>new Date(ms-new Date(ms).getTimezoneOffset()*6e4).toISOString().sl
 let pnAud=null,pnRing=null;
 function pnAudio(){try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;if(!pnAud)pnAud=new A();if(pnAud.state=="suspended")pnAud.resume();return pnAud}catch(e){return null}}
 document.addEventListener("pointerdown",pnAudio,{passive:true});
-function beep(n){const c=pnAudio();if(!c)return;try{let t=c.currentTime+.02;for(let i=0;i<n;i++){const o=c.createOscillator(),g=c.createGain();o.type="sine";o.frequency.value=i%2?988:740;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.4,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.28);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+.3);t+=.34}}catch(e){}}
+function beep(n){
+ try{
+  const playDuo=(d)=>{
+   setTimeout(()=>{try{const a=new Audio("sounds/g_b4.mp3");a.volume=.9;a.play().catch(()=>{})}catch(e){}},d);
+   setTimeout(()=>{try{const b=new Audio("sounds/g_e5.mp3");b.volume=1;b.play().catch(()=>{})}catch(e){}},d+150);
+  };
+  playDuo(0);
+  if(n>=4)playDuo(650);
+  return;
+ }catch(e){}
+ const c=pnAudio();if(!c)return;try{let t=c.currentTime+.02;for(let i=0;i<n;i++){const o=c.createOscillator(),g=c.createGain();o.type="sine";o.frequency.value=i%2?988:740;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.4,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.28);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+.3);t+=.34}}catch(e){}
+}
 function pnBox(){let b=$("pnbox");if(!b){b=document.createElement("div");b.id="pnbox";b.setAttribute("role","status");b.setAttribute("aria-live","assertive");document.body.appendChild(b)}return b}
 function pnStopRing(){if(pnRing){clearInterval(pnRing);pnRing=null}}
 function pnClear(){pnStopRing();const b=$("pnbox");if(b)b.innerHTML=""}
@@ -3018,7 +3029,7 @@ function showUpdateSplash(){
  }catch(e){}
 }
 try{if(location.search&&location.search.indexOf("r=")>=0&&history.replaceState){const _u=new URL(location.href);_u.searchParams.delete("r");history.replaceState(history.state,"",_u.pathname+_u.search+_u.hash)}}catch(e){}
-try{const MGV=window.__MGV="v138";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v139";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
