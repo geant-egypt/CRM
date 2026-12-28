@@ -523,6 +523,11 @@ header .pgt.pg2{border-radius:20px;padding:5px 22px 6px}
 
 /* Side menu (single column): buttons must never shrink while the tab animation runs */
 .shell .nv button,.shell .nv a{flex-shrink:0}
+
+/* Micro Haptic Spring Pop (GPU-only) */
+@keyframes gSpringPop{0%{transform:scale(1)}38%{transform:scale(.94)}72%{transform:scale(1.03)}100%{transform:scale(1)}}
+.g-spring{animation:gSpringPop .26s cubic-bezier(.22,1,.36,1)}
+@media(prefers-reduced-motion:reduce){.g-spring{animation:none!important}}
 </style>
 </head>
 <body>
@@ -3005,7 +3010,7 @@ function showUpdateSplash(){
  }catch(e){}
 }
 try{if(location.search&&location.search.indexOf("r=")>=0&&history.replaceState){const _u=new URL(location.href);_u.searchParams.delete("r");history.replaceState(history.state,"",_u.pathname+_u.search+_u.hash)}}catch(e){}
-try{const MGV=window.__MGV="v135";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v136";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -7508,6 +7513,66 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
       }
     }
   } catch(e){}
+})();
+</script>
+
+<script>
+// Micro Haptic Feedback + Spring Pop (zero-lag, GPU-only, skips OTP gate)
+(function(){
+  if(window.__gHapticInit) return;
+  window.__gHapticInit = 1;
+  var lastVib = 0;
+  var PATTERNS = { tap: 8, ok: [10, 35, 14], warn: [18, 40, 18] };
+
+  window.haptic = function(type){
+    var now = Date.now();
+    if(now - lastVib < 45) return;
+    lastVib = now;
+    try{
+      if(navigator && typeof navigator.vibrate === "function"){
+        navigator.vibrate(PATTERNS[type] || PATTERNS.tap);
+      }
+    }catch(e){}
+  };
+
+  window.springPop = function(el){
+    if(!el || !el.classList) return;
+    if(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    el.classList.remove("g-spring");
+    void el.offsetWidth;
+    el.classList.add("g-spring");
+    var done = function(){ el.classList.remove("g-spring"); };
+    el.addEventListener("animationend", done, { once: true });
+    setTimeout(done, 300);
+  };
+
+  document.addEventListener("click", function(e){
+    var el = e.target && e.target.closest ? e.target.closest("button, .b, .nv a, .hc, .tab, .nvt") : null;
+    if(!el || el.disabled || el.getAttribute("aria-disabled") === "true") return;
+    if(el.closest && el.closest("#otp-ov, .otp-ov, [data-otp]")) return;
+
+    var custom = el.getAttribute("data-haptic");
+    if(custom === "off") return;
+
+    var kind = custom || "tap";
+    if(!custom){
+      var cls = el.className || "";
+      var txt = (el.textContent || "").trim().toLowerCase();
+      if(/\bbd\b|\bdanger\b/.test(cls) || /حذف|رفض|delete|remove|reject/.test(txt)){
+        kind = "warn";
+      } else if(/\bbg\b|\bbr\b/.test(cls) || /حفظ|إرسال|ارسال|تأكيد|تم|موافق|تسجيل|save|send|confirm|done|approve|submit|record/.test(txt)){
+        kind = "ok";
+      }
+    }
+    window.haptic(kind);
+    window.springPop(el);
+  }, true);
+
+  document.addEventListener("submit", function(e){
+    var f = e.target;
+    if(f && f.closest && f.closest("#otp-ov, .otp-ov, [data-otp]")) return;
+    window.haptic("ok");
+  }, true);
 })();
 </script>
 
