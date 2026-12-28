@@ -527,7 +527,12 @@ header .pgt.pg2{border-radius:20px;padding:5px 22px 6px}
 /* Micro Haptic Spring Pop (GPU-only) */
 @keyframes gSpringPop{0%{transform:scale(1)}38%{transform:scale(.94)}72%{transform:scale(1.03)}100%{transform:scale(1)}}
 .g-spring{animation:gSpringPop .26s cubic-bezier(.22,1,.36,1)}
-@media(prefers-reduced-motion:reduce){.g-spring{animation:none!important}}
+/* Native Ripple Effect (GPU-only) */
+.g-rip-rel{position:relative}
+.g-rip-clip{overflow:hidden;-webkit-tap-highlight-color:transparent}
+.g-rip{position:absolute;border-radius:50%;pointer-events:none;transform:scale(0);opacity:.28;background:currentColor;animation:gRip .44s cubic-bezier(.22,1,.36,1) forwards;will-change:transform,opacity}
+@keyframes gRip{to{transform:scale(1);opacity:0}}
+@media(prefers-reduced-motion:reduce){.g-spring{animation:none!important}.g-rip{display:none!important}}
 </style>
 </head>
 <body>
@@ -3010,7 +3015,7 @@ function showUpdateSplash(){
  }catch(e){}
 }
 try{if(location.search&&location.search.indexOf("r=")>=0&&history.replaceState){const _u=new URL(location.href);_u.searchParams.delete("r");history.replaceState(history.state,"",_u.pathname+_u.search+_u.hash)}}catch(e){}
-try{const MGV=window.__MGV="v136";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v137";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -7573,6 +7578,35 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
     if(f && f.closest && f.closest("#otp-ov, .otp-ov, [data-otp]")) return;
     window.haptic("ok");
   }, true);
+
+  // Native Ripple Effect (from exact touch/click point, skips OTP gate)
+  document.addEventListener("pointerdown", function(e){
+    if(e.button && e.button !== 0) return;
+    if(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var el = e.target && e.target.closest ? e.target.closest("button, .b, .nv a, .hc, .tab, .nvt") : null;
+    if(!el || el.disabled || el.getAttribute("aria-disabled") === "true") return;
+    if(el.closest && el.closest("#otp-ov, .otp-ov, [data-otp]")) return;
+    if(el.getAttribute("data-ripple") === "off") return;
+
+    var rect = el.getBoundingClientRect();
+    if(!rect.width || !rect.height) return;
+    if(getComputedStyle(el).position === "static") el.classList.add("g-rip-rel");
+    el.classList.add("g-rip-clip");
+
+    var size = Math.max(rect.width, rect.height) * 2.2;
+    var x = e.clientX - rect.left - size / 2;
+    var y = e.clientY - rect.top - size / 2;
+    var rip = document.createElement("span");
+    rip.className = "g-rip";
+    rip.style.width = size + "px";
+    rip.style.height = size + "px";
+    rip.style.left = x + "px";
+    rip.style.top = y + "px";
+    el.appendChild(rip);
+    var rm = function(){ if(rip.parentNode) rip.parentNode.removeChild(rip); };
+    rip.addEventListener("animationend", rm, { once: true });
+    setTimeout(rm, 500);
+  }, { passive: true, capture: true });
 })();
 </script>
 
