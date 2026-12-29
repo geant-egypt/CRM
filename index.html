@@ -3029,7 +3029,7 @@ function showUpdateSplash(){
  }catch(e){}
 }
 try{if(location.search&&location.search.indexOf("r=")>=0&&history.replaceState){const _u=new URL(location.href);_u.searchParams.delete("r");history.replaceState(history.state,"",_u.pathname+_u.search+_u.hash)}}catch(e){}
-try{const MGV=window.__MGV="v139";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v140";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -7659,6 +7659,26 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
       requestAnimationFrame(updateSmartHeader);
     }
   }, { passive: true });
+
+  // Open external links on same domain (e.g. CS-schedule, geant-survey) in Android external browser so CRM stays alive
+  document.addEventListener("click", function(e){
+    if(typeof window.AndroidBridge === "undefined") return;
+    var a = e.target && e.target.closest ? e.target.closest('a[target="_blank"][href]') : null;
+    if(!a) return;
+    var href = a.getAttribute("href") || "";
+    if(!/^https:\/\/geant-egypt\.github\.io\/(?!CRM(\/|$))/i.test(href)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    try{
+      if(typeof AndroidBridge.openExternal === "function"){
+        AndroidBridge.openExternal(href);
+        return;
+      }
+    }catch(ex){}
+    var noProto = href.replace(/^https?:\/\//i, "");
+    var intentUrl = "intent://" + noProto + "#Intent;scheme=https;action=android.intent.action.VIEW;S.browser_fallback_url=" + encodeURIComponent(href) + ";end";
+    location.href = intentUrl;
+  }, true);
 })();
 </script>
 
