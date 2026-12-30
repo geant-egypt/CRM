@@ -2204,10 +2204,11 @@ function dpPrint(r){
  const row=(k,v)=>`<tr><th>${k}</th><td>${v||"—"}</td></tr>`;
  const qrLink="https://geant-egypt.github.io/CRM/?resv="+encodeURIComponent(r.id);
  const qrImgUrl="https://api.qrserver.com/v1/create-qr-code/?size=150x150&margin=2&data="+encodeURIComponent(qrLink);
+ const dueTxt=r.f.due?(/^\d{1,2}:\d{2}$/.test(String(r.f.due).trim())?fdt(r.d).split(",")[0]+", "+r.f.due:(isNaN(new Date(r.f.due).getTime())?r.f.due:fdt(new Date(r.f.due).getTime()))):"—";
  const page=(cp,idx)=>`<div class="pg">
 <div class="hd"><div class="tt"><h1>${esc(TL("resv"))} #${r.no||""}</h1><div class="sub">${esc(fdt(r.d))}</div></div><div class="hd-r"><div class="qrb"><img class="dpqr" src="${qrImgUrl}" alt="QR"><small>#${esc(r.no||r.id)}</small></div><span class="fg-logo fg-prn"><img src="${LOGO}" alt=""></span></div></div>
 <div class="cp">${esc(cp)}</div>
-<table>${row(esc(TL("cust")),esc(c.name))}${row(esc(L("phone")),esc(c.phone||""))}${row(esc(TL("branch")),esc(r.f.branch||""))}${row(esc(dpD("تاريخ الإنشاء","Creation Date")),esc(fdt(r.d)))}</table>
+<table>${row(esc(TL("cust")),esc(c.name))}${row(esc(L("phone")),esc(c.phone||""))}${row(esc(TL("branch")),esc(r.f.branch||""))}${row(esc(dpD("تاريخ الحجز","Reservation Date")),esc(fdt(r.d)))}${row(esc(dpD("تاريخ الاستلام","Delivery Date")),esc(dueTxt))}</table>
 <h3>${esc(dpD("المنتجات المحجوزة","Reserved items"))}</h3>
 <table class="it"><tr><th>#</th><th>${esc(TL("product"))}</th><th>${esc(dpD("الكمية","Qty"))}</th><th>${esc(dpD("القيمة","Value"))}</th></tr>${it.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.p)}</td><td>${dpFm(x.q)}</td><td>${dpFm(x.v)}</td></tr>`).join("")}</table>
 <table class="tot"><tr><th>${esc(TL("vtot"))}</th><td>${dpFm(tot)}</td></tr><tr><th>${esc(TL("vpaid"))}</th><td>${dpFm(paid)}</td></tr><tr><th>${esc(TL("vrem"))}</th><td>${dpFm(rem)}</td></tr></table>
@@ -2219,27 +2220,26 @@ ${idx===0?`<div class="stmp"><b>${esc(dpD("ختم الفرع","Branch Stamp"))}<
 </div>
 </div>`;
  const css=`#prn{display:none}
+@page{size:A4 portrait;margin:0}
 @media print{
-@page{size:A4;margin:0}
-html,body{background:#fff!important;height:auto!important;overflow:visible!important}
+html,body{background:#fff!important;margin:0!important;padding:0!important;height:auto!important;overflow:visible!important}
 body>*:not(#prn){display:none!important}
 #prn{display:block!important;position:static!important;direction:${rtl?"rtl":"ltr"};font-family:Tahoma,Arial,sans-serif;color:#111;font-size:15px;line-height:1.5}
-#prn .pg{min-height:296mm;padding:18mm 18mm 16mm;box-sizing:border-box;display:flex;flex-direction:column;page-break-after:always;break-after:page}#prn .pg:last-child{page-break-after:auto;break-after:auto}
+#prn .pg{height:295mm;max-height:295mm;overflow:hidden;padding:16mm 18mm 14mm;box-sizing:border-box;display:flex;flex-direction:column;page-break-after:always;break-after:page}#prn .pg:last-child{page-break-after:auto;break-after:auto}
 #prn .hd{direction:ltr;display:flex;justify-content:space-between;align-items:center;border-bottom:2.5px solid #111;padding-bottom:14px;margin-bottom:16px}
 #prn .hd-r{display:flex;align-items:center;gap:14px}#prn .qrb{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:#333;font-weight:700}#prn .dpqr{width:78px;height:78px;border:1px solid #ccc;border-radius:6px;padding:2px;background:#fff;display:block}#prn .fg-prn{position:relative;display:inline-flex;align-items:center;justify-content:center;width:74px;height:74px;border-radius:14px;overflow:hidden;background:#fff}#prn .fg-prn img{width:100%;height:100%;object-fit:contain}
 #prn .hd .tt{text-align:${rtl?"right":"left"};direction:${rtl?"rtl":"ltr"}}
 #prn h1{margin:0;font-size:26px;color:#111}#prn .sub{color:#555;margin-top:5px;font-size:14px}
-#prn .cp{display:inline-block;align-self:flex-start;border:2px solid #111;padding:6px 20px;font-weight:700;font-size:16px;margin-bottom:18px}
-#prn h3{margin:20px 0 10px;font-size:16px;color:#111}
-#prn table{width:100%;border-collapse:collapse;margin-bottom:18px}
-#prn th,#prn td{border:1px solid #888;padding:10px 12px;text-align:start;vertical-align:top;color:#111;font-size:14.5px}
+#prn .cp{display:inline-block;align-self:flex-start;border:2px solid #111;padding:6px 20px;font-weight:700;font-size:16px;margin-bottom:16px}
+#prn h3{margin:18px 0 10px;font-size:16px;color:#111}
+#prn table{width:100%;border-collapse:collapse;margin-bottom:16px}
+#prn th,#prn td{border:1px solid #888;padding:9px 12px;text-align:start;vertical-align:top;color:#111;font-size:14.5px}
 #prn th{background:#f0f0f0;width:30%}#prn .it th{width:auto}
 #prn .tot th,#prn .tot td{font-weight:700;font-size:15.5px}
-#prn ul{margin:0 0 16px;padding-inline-start:22px}
-#prn .emp{margin-top:18px;font-size:15.5px}
-#prn .bot{margin-top:auto;padding-top:26px}
-#prn .ntc{border:1px dashed #888;background:#fafafa;padding:12px 14px;font-size:13px;color:#333;border-radius:6px;margin-bottom:22px}
-#prn .stmp{display:flex;flex-direction:column;align-items:flex-end;margin-bottom:18px;font-size:13.5px}
+#prn ul{margin:0 0 14px;padding-inline-start:22px}
+#prn .emp{margin-top:16px;font-size:15.5px}
+#prn .bot{margin-top:auto;padding-top:20px}
+#prn .stmp{display:flex;flex-direction:column;align-items:flex-end;margin-bottom:16px;font-size:13.5px}
 #prn .stmp .bx{width:160px;height:80px;border:1.5px dashed #666;border-radius:8px;margin-top:6px}
 #prn .ft{color:#666;font-size:12px;border-top:1px solid #ddd;padding-top:10px}
 }`;
@@ -2260,7 +2260,7 @@ body>*:not(#prn){display:none!important}
 #prn.pv h3{margin:16px 0 8px;font-size:15px;color:#111}#prn.pv table{width:100%;border-collapse:collapse;margin-bottom:14px}
 #prn.pv th,#prn.pv td{border:1px solid #999;padding:8px 10px;text-align:start;vertical-align:top;color:#111}#prn.pv th{background:#f0f0f0;width:30%}#prn.pv .it th{width:auto}#prn.pv .tot th,#prn.pv .tot td{font-weight:700}
 #prn.pv .emp{margin-top:14px;font-size:15px}#prn.pv .bot{margin-top:auto;padding-top:22px}#prn.pv .ntc{border:1px dashed #888;background:#fafafa;padding:10px 12px;font-size:12.5px;color:#333;border-radius:6px;margin-bottom:20px}#prn.pv .stmp{display:flex;flex-direction:column;align-items:flex-end;margin-bottom:16px;font-size:13px}#prn.pv .stmp .bx{width:150px;height:74px;border:1.5px dashed #666;border-radius:8px;margin-top:6px}#prn.pv .ft{color:#666;font-size:11.5px;border-top:1px solid #ddd;padding-top:8px}
-@media print{#prnbar{display:none!important}#prn.pv{position:static!important;inset:auto!important;background:#fff!important;overflow:visible!important;padding:0!important}#prn.pv .pg{box-shadow:none!important;margin:0!important;max-width:none!important;min-height:296mm!important;padding:18mm 18mm 16mm!important;border-radius:0!important}}`;
+@media print{#prnbar{display:none!important}#prn.pv{position:static!important;inset:auto!important;background:#fff!important;overflow:visible!important;padding:0!important}#prn.pv .pg{box-shadow:none!important;margin:0!important;max-width:none!important;height:295mm!important;max-height:295mm!important;overflow:hidden!important;padding:16mm 18mm 14mm!important;border-radius:0!important}}`;
  const bar=document.createElement("div");bar.id="prnbar";
  bar.innerHTML=`<b>🖨️ ${esc(TL("resv"))} #${esc(r.no||r.id)}</b><div style="display:flex;gap:8px">${isApk?"":`<button id="prn_go" style="background:#2f8a22">🖨️ ${mgT("طباعة الآن","Print Now")}</button>`}<button id="prn_x" style="background:#b91c1c">✕ ${L("close")}</button></div>`;
  const el=document.createElement("div");el.id="prn";el.className="pv";el.innerHTML=COPIES.map(page).join("");
@@ -3066,7 +3066,7 @@ function showUpdateSplash(){
  }catch(e){}
 }
 try{if(location.search&&location.search.indexOf("r=")>=0&&history.replaceState){const _u=new URL(location.href);_u.searchParams.delete("r");history.replaceState(history.state,"",_u.pathname+_u.search+_u.hash)}}catch(e){}
-try{const MGV=window.__MGV="v147";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v148";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
