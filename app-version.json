@@ -1,8 +1,8 @@
 {
-  "versionCode": 17,
-  "versionName": "3.5",
+  "versionCode": 18,
+  "versionName": "3.6",
   "apkUrl": "https://geant-egypt.github.io/CRM/Geant_CS.apk",
-  "notesAr": "تحديث v3.5: صوت الجيتار الستيل المميز للإشعارات، فتح Schedule و Survey في المتصفح الخارجي، وإخفاء نافذة الـ OTP تلقائياً بعد الدخول.",
-  "notesEn": "v3.5: Custom steel guitar notification sound, open Schedule & Survey in external browser, and auto-dismiss OTP dialog after sign-in.",
+  "notesAr": "تحديث v3.6: تفعيل الطباعة المباشرة وحفظ PDF من زرار Print جوه الموبايل.",
+  "notesEn": "v3.6: Enable native Android Print & Save as PDF from the mobile Print button.",
   "force": false
 }
