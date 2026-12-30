@@ -2214,7 +2214,6 @@ function dpPrint(r){
 ${r.notes&&r.notes.length?`<h3>${esc(L("addNote"))}</h3><ul>${r.notes.map(n=>`<li>${esc(n.t)} <small>(${esc(fd(n.d))})</small></li>`).join("")}</ul>`:""}
 <div class="emp">${esc(dpD("الموظف","Employee"))}: <b>${esc(nm(r.ag))}</b></div>
 <div class="bot">
-<div class="ntc">${esc(dpD("يرجى الاحتفاظ بهذا الإيصال وتقديمه عند الاستلام. لا يُعتد بأي تعديل إلا بختم خدمة العملاء.","Please keep this receipt and present it upon pickup. Any modification is valid only with Customer Service stamp."))}</div>
 ${idx===0?`<div class="stmp"><b>${esc(dpD("ختم الفرع","Branch Stamp"))}</b><div class="bx"></div></div>`:""}
 <div class="ft">${esc(dpD("تاريخ الطباعة","Printed"))}: ${esc(fdt(Date.now()))}</div>
 </div>
@@ -3067,7 +3066,7 @@ function showUpdateSplash(){
  }catch(e){}
 }
 try{if(location.search&&location.search.indexOf("r=")>=0&&history.replaceState){const _u=new URL(location.href);_u.searchParams.delete("r");history.replaceState(history.state,"",_u.pathname+_u.search+_u.hash)}}catch(e){}
-try{const MGV=window.__MGV="v146";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v147";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
