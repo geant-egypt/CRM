@@ -2204,7 +2204,7 @@ function dpPrint(r){
  const row=(k,v)=>`<tr><th>${k}</th><td>${v||"—"}</td></tr>`;
  const qrLink="https://geant-egypt.github.io/CRM/?resv="+encodeURIComponent(r.id);
  const qrImgUrl="https://api.qrserver.com/v1/create-qr-code/?size=150x150&margin=2&data="+encodeURIComponent(qrLink);
- const page=cp=>`<div class="pg">
+ const page=(cp,idx)=>`<div class="pg">
 <div class="hd"><div class="tt"><h1>${esc(TL("resv"))} #${r.no||""}</h1><div class="sub">${esc(fdt(r.d))}</div></div><div class="hd-r"><div class="qrb"><img class="dpqr" src="${qrImgUrl}" alt="QR"><small>#${esc(r.no||r.id)}</small></div><span class="fg-logo fg-prn"><img src="${LOGO}" alt=""></span></div></div>
 <div class="cp">${esc(cp)}</div>
 <table>${row(esc(TL("cust")),esc(c.name))}${row(esc(L("phone")),esc(c.phone||""))}${row(esc(TL("branch")),esc(r.f.branch||""))}${row(esc(dpD("تاريخ الإنشاء","Creation Date")),esc(fdt(r.d)))}</table>
@@ -2212,14 +2212,10 @@ function dpPrint(r){
 <table class="it"><tr><th>#</th><th>${esc(TL("product"))}</th><th>${esc(dpD("الكمية","Qty"))}</th><th>${esc(dpD("القيمة","Value"))}</th></tr>${it.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.p)}</td><td>${dpFm(x.q)}</td><td>${dpFm(x.v)}</td></tr>`).join("")}</table>
 <table class="tot"><tr><th>${esc(TL("vtot"))}</th><td>${dpFm(tot)}</td></tr><tr><th>${esc(TL("vpaid"))}</th><td>${dpFm(paid)}</td></tr><tr><th>${esc(TL("vrem"))}</th><td>${dpFm(rem)}</td></tr></table>
 ${r.notes&&r.notes.length?`<h3>${esc(L("addNote"))}</h3><ul>${r.notes.map(n=>`<li>${esc(n.t)} <small>(${esc(fd(n.d))})</small></li>`).join("")}</ul>`:""}
- <div class="emp">${esc(dpD("الموظف","Employee"))}: <b>${esc(nm(r.ag))}</b></div>
+<div class="emp">${esc(dpD("الموظف","Employee"))}: <b>${esc(nm(r.ag))}</b></div>
 <div class="bot">
-<div class="ntc">${esc(dpD("يرجى الاحتفاظ بهذا الإيصال وتقديمه عند الاستلام. لا يُعتد بأي تعديل إلا بختم وتوقيع خدمة العملاء.","Please keep this receipt and present it upon pickup. Any modification is valid only with Customer Service stamp and signature."))}</div>
-<div class="sigs">
-<div class="sig"><b>${esc(dpD("توقيع العميل","Customer Signature"))}</b><div class="ln"></div></div>
-<div class="sig"><b>${esc(dpD("توقيع الموظف","Employee Signature"))}</b><div class="ln"></div></div>
-<div class="sig"><b>${esc(dpD("ختم الفرع","Branch Stamp"))}</b><div class="ln"></div></div>
-</div>
+<div class="ntc">${esc(dpD("يرجى الاحتفاظ بهذا الإيصال وتقديمه عند الاستلام. لا يُعتد بأي تعديل إلا بختم خدمة العملاء.","Please keep this receipt and present it upon pickup. Any modification is valid only with Customer Service stamp."))}</div>
+${idx===0?`<div class="stmp"><b>${esc(dpD("ختم الفرع","Branch Stamp"))}</b><div class="bx"></div></div>`:""}
 <div class="ft">${esc(dpD("تاريخ الطباعة","Printed"))}: ${esc(fdt(Date.now()))}</div>
 </div>
 </div>`;
@@ -2243,10 +2239,9 @@ body>*:not(#prn){display:none!important}
 #prn ul{margin:0 0 16px;padding-inline-start:22px}
 #prn .emp{margin-top:18px;font-size:15.5px}
 #prn .bot{margin-top:auto;padding-top:26px}
-#prn .ntc{border:1px dashed #888;background:#fafafa;padding:12px 14px;font-size:13px;color:#333;border-radius:6px;margin-bottom:26px}
-#prn .sigs{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:20px}
-#prn .sig{text-align:center;font-size:13.5px}
-#prn .sig .ln{border-bottom:1.5px solid #444;height:44px;margin-top:6px}
+#prn .ntc{border:1px dashed #888;background:#fafafa;padding:12px 14px;font-size:13px;color:#333;border-radius:6px;margin-bottom:22px}
+#prn .stmp{display:flex;flex-direction:column;align-items:flex-end;margin-bottom:18px;font-size:13.5px}
+#prn .stmp .bx{width:160px;height:80px;border:1.5px dashed #666;border-radius:8px;margin-top:6px}
 #prn .ft{color:#666;font-size:12px;border-top:1px solid #ddd;padding-top:10px}
 }`;
  const old1=document.getElementById("prn"),old2=document.getElementById("prs"),old3=document.getElementById("prnbar");
@@ -2265,7 +2260,7 @@ body>*:not(#prn){display:none!important}
 #prn.pv .cp{display:inline-block;align-self:flex-start;border:2px solid #111;padding:5px 16px;font-weight:700;font-size:15px;margin-bottom:14px}
 #prn.pv h3{margin:16px 0 8px;font-size:15px;color:#111}#prn.pv table{width:100%;border-collapse:collapse;margin-bottom:14px}
 #prn.pv th,#prn.pv td{border:1px solid #999;padding:8px 10px;text-align:start;vertical-align:top;color:#111}#prn.pv th{background:#f0f0f0;width:30%}#prn.pv .it th{width:auto}#prn.pv .tot th,#prn.pv .tot td{font-weight:700}
-#prn.pv .emp{margin-top:14px;font-size:15px}#prn.pv .bot{margin-top:auto;padding-top:22px}#prn.pv .ntc{border:1px dashed #888;background:#fafafa;padding:10px 12px;font-size:12.5px;color:#333;border-radius:6px;margin-bottom:22px}#prn.pv .sigs{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:16px}#prn.pv .sig{text-align:center;font-size:13px}#prn.pv .sig .ln{border-bottom:1.5px solid #444;height:38px;margin-top:6px}#prn.pv .ft{color:#666;font-size:11.5px;border-top:1px solid #ddd;padding-top:8px}
+#prn.pv .emp{margin-top:14px;font-size:15px}#prn.pv .bot{margin-top:auto;padding-top:22px}#prn.pv .ntc{border:1px dashed #888;background:#fafafa;padding:10px 12px;font-size:12.5px;color:#333;border-radius:6px;margin-bottom:20px}#prn.pv .stmp{display:flex;flex-direction:column;align-items:flex-end;margin-bottom:16px;font-size:13px}#prn.pv .stmp .bx{width:150px;height:74px;border:1.5px dashed #666;border-radius:8px;margin-top:6px}#prn.pv .ft{color:#666;font-size:11.5px;border-top:1px solid #ddd;padding-top:8px}
 @media print{#prnbar{display:none!important}#prn.pv{position:static!important;inset:auto!important;background:#fff!important;overflow:visible!important;padding:0!important}#prn.pv .pg{box-shadow:none!important;margin:0!important;max-width:none!important;min-height:296mm!important;padding:18mm 18mm 16mm!important;border-radius:0!important}}`;
  const bar=document.createElement("div");bar.id="prnbar";
  bar.innerHTML=`<b>🖨️ ${esc(TL("resv"))} #${esc(r.no||r.id)}</b><div style="display:flex;gap:8px">${isApk?"":`<button id="prn_go" style="background:#2f8a22">🖨️ ${mgT("طباعة الآن","Print Now")}</button>`}<button id="prn_x" style="background:#b91c1c">✕ ${L("close")}</button></div>`;
@@ -3072,7 +3067,7 @@ function showUpdateSplash(){
  }catch(e){}
 }
 try{if(location.search&&location.search.indexOf("r=")>=0&&history.replaceState){const _u=new URL(location.href);_u.searchParams.delete("r");history.replaceState(history.state,"",_u.pathname+_u.search+_u.hash)}}catch(e){}
-try{const MGV=window.__MGV="v145";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v146";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
