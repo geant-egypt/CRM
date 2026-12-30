@@ -2259,16 +2259,21 @@ body>*:not(#prn){display:none!important}
 #prn.pv th,#prn.pv td{border:1px solid #999;padding:8px 10px;text-align:start;vertical-align:top;color:#111}#prn.pv th{background:#f0f0f0;width:30%}#prn.pv .it th{width:auto}#prn.pv .tot th,#prn.pv .tot td{font-weight:700}
 #prn.pv .emp{margin-top:14px;font-size:15px}#prn.pv .bot{margin-top:auto;padding-top:22px}#prn.pv .ntc{border:1px dashed #888;background:#fafafa;padding:10px 12px;font-size:12.5px;color:#333;border-radius:6px;margin-bottom:20px}#prn.pv .stmp{display:flex;flex-direction:column;align-items:flex-end;margin-bottom:16px;font-size:13px}#prn.pv .stmp .bx{width:150px;height:74px;border:1.5px dashed #666;border-radius:8px;margin-top:6px}#prn.pv .ft{color:#666;font-size:11.5px;border-top:1px solid #ddd;padding-top:8px}
 @media print{#prnbar{display:none!important}#prn.pv{position:static!important;inset:auto!important;background:#fff!important;overflow:visible!important;padding:0!important}#prn.pv .pg{box-shadow:none!important;margin:0!important;max-width:none!important;height:295mm!important;max-height:295mm!important;overflow:hidden!important;padding:16mm 18mm 14mm!important;border-radius:0!important}}`;
- const bar=document.createElement("div");bar.id="prnbar";
- bar.innerHTML=`<b>🖨️ ${esc(TL("resv"))} #${esc(r.no||r.id)}</b><div style="display:flex;gap:8px">${isApk?"":`<button id="prn_go" style="background:#2f8a22">🖨️ ${mgT("طباعة الآن","Print Now")}</button>`}<button id="prn_x" style="background:#b91c1c">✕ ${L("close")}</button></div>`;
- const el=document.createElement("div");el.id="prn";el.className="pv";el.innerHTML=COPIES.map(page).join("");
- document.head.appendChild(st);document.body.appendChild(bar);document.body.appendChild(el);
- const clean=()=>{el.remove();st.remove();bar.remove()};
- bar.querySelector("#prn_x").onclick=clean;
- if(bar.querySelector("#prn_go"))bar.querySelector("#prn_go").onclick=()=>{try{window.print()}catch(e){}};
- if(!isApk){
+ if(isApk){
+  const bar=document.createElement("div");bar.id="prnbar";
+  bar.innerHTML=`<b>🖨️ ${esc(TL("resv"))}</b><div style="display:flex;gap:8px"><button id="prn_go" style="background:#2f8a22">🖨️ ${mgT("طباعة","Print")}</button><button id="prn_x" style="background:#b91c1c">✕ ${L("close")}</button></div>`;
+  const el=document.createElement("div");el.id="prn";el.className="pv";el.innerHTML=COPIES.map(page).join("");
+  document.head.appendChild(st);document.body.appendChild(bar);document.body.appendChild(el);
+  const clean=()=>{el.remove();st.remove();bar.remove()};
+  bar.querySelector("#prn_x").onclick=clean;
+  bar.querySelector("#prn_go").onclick=()=>{try{window.print()}catch(e){}};
+ }else{
+  const el=document.createElement("div");el.id="prn";el.innerHTML=COPIES.map(page).join("");
+  document.head.appendChild(st);document.body.appendChild(el);
+  const clean=()=>{el.remove();st.remove();window.removeEventListener("afterprint",clean)};
+  window.addEventListener("afterprint",clean);setTimeout(clean,120000);
   const imgs=[...el.querySelectorAll("img.dpqr")];
-  let fired=false;const goPrn=()=>{if(fired)return;fired=true;try{window.print()}catch(e){}};
+  let fired=false;const goPrn=()=>{if(fired)return;fired=true;try{window.print()}catch(e){clean()}};
   Promise.all(imgs.map(im=>im.complete?Promise.resolve():new Promise(res=>{im.onload=res;im.onerror=res}))).then(()=>setTimeout(goPrn,180));
   setTimeout(goPrn,1500);
  }}
@@ -3064,7 +3069,7 @@ function showUpdateSplash(){
  }catch(e){}
 }
 try{if(location.search&&location.search.indexOf("r=")>=0&&history.replaceState){const _u=new URL(location.href);_u.searchParams.delete("r");history.replaceState(history.state,"",_u.pathname+_u.search+_u.hash)}}catch(e){}
-try{const MGV=window.__MGV="v151";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v152";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
