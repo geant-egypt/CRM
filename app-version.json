@@ -1,8 +1,8 @@
 {
-  "versionCode": 16,
-  "versionName": "3.4",
+  "versionCode": 17,
+  "versionName": "3.5",
   "apkUrl": "https://geant-egypt.github.io/CRM/Geant_CS.apk",
-  "notesAr": "تحديث v3.4: إصلاح وصول كل الإشعارات فوراً في الخلفية وعلى قفل الشاشة وتجديد توكن FCM تلقائياً.",
-  "notesEn": "v3.4: Fix instant background/lockscreen push notifications & automatic FCM token refresh.",
+  "notesAr": "تحديث v3.5: صوت الجيتار الستيل المميز للإشعارات، فتح Schedule و Survey في المتصفح الخارجي، وإخفاء نافذة الـ OTP تلقائياً بعد الدخول.",
+  "notesEn": "v3.5: Custom steel guitar notification sound, open Schedule & Survey in external browser, and auto-dismiss OTP dialog after sign-in.",
   "force": false
 }
