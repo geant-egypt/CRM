@@ -535,7 +535,11 @@ header .pgt.pg2{border-radius:20px;padding:5px 22px 6px}
 /* Smart Scroll Header (GPU-only) */
 header{transition:transform .26s cubic-bezier(.22,1,.36,1);will-change:transform}
 header.g-hdr-hide{transform:translateY(calc(-100% - env(safe-area-inset-top,0px) - 14px));pointer-events:none}
-@media(prefers-reduced-motion:reduce){.g-spring{animation:none!important}.g-rip{display:none!important}header{transition:none!important}}
+/* Floating Smooth Back-to-Top Button (GPU-only) */
+#g-btt{position:fixed;inset-inline-end:16px;bottom:calc(82px + env(safe-area-inset-bottom,0px));z-index:40;width:44px;height:44px;border-radius:50%;border:0;background:linear-gradient(135deg,var(--red,#b91c1c),var(--red2,#7a0a11));color:#fff;box-shadow:0 6px 18px #0004;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;transform:translateY(16px) scale(.82);pointer-events:none;transition:opacity .22s ease,transform .28s cubic-bezier(.22,1,.36,1);will-change:transform,opacity;-webkit-tap-highlight-color:transparent}
+#g-btt.on{opacity:1;transform:none;pointer-events:auto}
+#g-btt:active{transform:scale(.92)}
+@media(prefers-reduced-motion:reduce){.g-spring{animation:none!important}.g-rip{display:none!important}header,#g-btt{transition:none!important}}
 </style>
 </head>
 <body>
@@ -3029,7 +3033,7 @@ function showUpdateSplash(){
  }catch(e){}
 }
 try{if(location.search&&location.search.indexOf("r=")>=0&&history.replaceState){const _u=new URL(location.href);_u.searchParams.delete("r");history.replaceState(history.state,"",_u.pathname+_u.search+_u.hash)}}catch(e){}
-try{const MGV=window.__MGV="v141";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v142";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -7622,23 +7626,41 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
     setTimeout(rm, 500);
   }, { passive: true, capture: true });
 
-  // Smart Auto-Hide Header on Scroll (rAF-throttled, GPU-only, zero layout shift)
+  // Smart Auto-Hide Header + Floating Smooth Back-to-Top (rAF-throttled, GPU-only)
   var lastY = window.scrollY || 0;
   var ticking = false;
   var hdrHidden = false;
+  var btt = document.getElementById("g-btt");
+  if(!btt){
+    btt = document.createElement("button");
+    btt.id = "g-btt";
+    btt.type = "button";
+    btt.setAttribute("aria-label", "Back to top");
+    btt.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>';
+    btt.addEventListener("click", function(){
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+    document.body.appendChild(btt);
+  }
   function updateSmartHeader(){
     ticking = false;
     var hdr = document.querySelector("header");
-    if(!hdr) return;
     var y = Math.max(0, window.scrollY || document.documentElement.scrollTop || 0);
     var delta = y - lastY;
     lastY = y;
 
+    var hasModal = !!document.querySelector(".ov.on, .nvt.on");
+    if(btt){
+      if(y > 360 && !hasModal) btt.classList.add("on");
+      else btt.classList.remove("on");
+    }
+
+    if(!hdr) return;
     var locked =
       y < 72 ||
       hdr.classList.contains("gs-mob-open") ||
       document.body.classList.contains("nv-open") ||
-      !!document.querySelector(".ov.on, .nvt.on") ||
+      hasModal ||
       (document.activeElement && hdr.contains(document.activeElement));
 
     if(locked){
