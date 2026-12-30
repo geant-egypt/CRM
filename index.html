@@ -2206,7 +2206,7 @@ function dpPrint(r){
  const qrImgUrl="https://api.qrserver.com/v1/create-qr-code/?size=150x150&margin=2&data="+encodeURIComponent(qrLink);
  const dueTxt=r.f.due?(/^\d{1,2}:\d{2}$/.test(String(r.f.due).trim())?fdt(r.d).split(",")[0]+", "+r.f.due:(isNaN(new Date(r.f.due).getTime())?r.f.due:fdt(new Date(r.f.due).getTime()))):"—";
  const page=(cp,idx)=>`<div class="pg">
-<div class="hd"><div class="tt"><h1>${esc(TL("resv"))} #${r.no||""}</h1><div class="sub">${esc(fdt(r.d))}</div></div><div class="hd-r"><div class="qrb"><img class="dpqr" src="${qrImgUrl}" alt="QR"><small>#${esc(r.no||r.id)}</small></div><span class="fg-logo fg-prn"><img src="${LOGO}" alt=""></span></div></div>
+<div class="hd"><div class="tt"><h1>${esc(TL("resv"))}</h1><div class="sub">${esc(fdt(r.d))}</div></div><div class="hd-r"><div class="qrb"><img class="dpqr" src="${qrImgUrl}" alt="QR"></div><span class="fg-logo fg-prn"><img src="${LOGO}" alt=""></span></div></div>
 <div class="cp">${esc(cp)}</div>
 <table>${row(esc(TL("cust")),esc(c.name))}${row(esc(L("phone")),esc(c.phone||""))}${row(esc(TL("branch")),esc(r.f.branch||""))}${row(esc(dpD("تاريخ الحجز","Reservation Date")),esc(fdt(r.d)))}${row(esc(dpD("تاريخ الاستلام","Delivery Date")),esc(dueTxt))}</table>
 <h3>${esc(dpD("المنتجات المحجوزة","Reserved items"))}</h3>
@@ -3064,7 +3064,7 @@ function showUpdateSplash(){
  }catch(e){}
 }
 try{if(location.search&&location.search.indexOf("r=")>=0&&history.replaceState){const _u=new URL(location.href);_u.searchParams.delete("r");history.replaceState(history.state,"",_u.pathname+_u.search+_u.hash)}}catch(e){}
-try{const MGV=window.__MGV="v150";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v151";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
