@@ -449,7 +449,7 @@ header .pgt.pgan{animation:none}
  #at_pend .tk .t,#at_done .tk .t,.tk.cs .t{flex:1 1 100%;min-width:0;overflow-wrap:anywhere}
  #at_done .tk .tag,#at_done .tk .btn,.tk.cs .tag,.tk.cs .btn{flex:0 0 auto}
  #at_pend .tk .btn{margin-inline-start:auto}
- .box .row>h3{flex:1 1 100%!important;min-width:0}
+ .box .row>h3{flex:1 1 100%;min-width:0}
  .box h3{font-size:15px;line-height:1.4}
  .md .row>*{min-width:0}
  .md .row .btn{flex:1 1 auto}
@@ -523,23 +523,6 @@ header .pgt.pg2{border-radius:20px;padding:5px 22px 6px}
 
 /* Side menu (single column): buttons must never shrink while the tab animation runs */
 .shell .nv button,.shell .nv a{flex-shrink:0}
-
-/* Micro Haptic Spring Pop (GPU-only) */
-@keyframes gSpringPop{0%{transform:scale(1)}38%{transform:scale(.94)}72%{transform:scale(1.03)}100%{transform:scale(1)}}
-.g-spring{animation:gSpringPop .26s cubic-bezier(.22,1,.36,1)}
-/* Native Ripple Effect (GPU-only) */
-.g-rip-rel{position:relative}
-.g-rip-clip{overflow:hidden;-webkit-tap-highlight-color:transparent}
-.g-rip{position:absolute;border-radius:50%;pointer-events:none;transform:scale(0);opacity:.28;background:currentColor;animation:gRip .44s cubic-bezier(.22,1,.36,1) forwards;will-change:transform,opacity}
-@keyframes gRip{to{transform:scale(1);opacity:0}}
-/* Smart Scroll Header (GPU-only) */
-header{transition:transform .26s cubic-bezier(.22,1,.36,1);will-change:transform}
-header.g-hdr-hide{transform:translateY(calc(-100% - env(safe-area-inset-top,0px) - 14px));pointer-events:none}
-/* Floating Smooth Back-to-Top Button (GPU-only) */
-#g-btt{position:fixed;inset-inline-end:16px;bottom:calc(82px + env(safe-area-inset-bottom,0px));z-index:40;width:44px;height:44px;border-radius:50%;border:0;background:linear-gradient(135deg,var(--red,#b91c1c),var(--red2,#7a0a11));color:#fff;box-shadow:0 6px 18px #0004;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;transform:translateY(16px) scale(.82);pointer-events:none;transition:opacity .22s ease,transform .28s cubic-bezier(.22,1,.36,1);will-change:transform,opacity;-webkit-tap-highlight-color:transparent}
-#g-btt.on{opacity:1;transform:none;pointer-events:auto}
-#g-btt:active{transform:scale(.92)}
-@media(prefers-reduced-motion:reduce){.g-spring{animation:none!important}.g-rip{display:none!important}header,#g-btt{transition:none!important}}
 </style>
 </head>
 <body>
@@ -698,7 +681,7 @@ async function appRefresh(){
      .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
     new Promise(r=>setTimeout(r,850))
    ]);
-   const u=new URL(location.href);u.searchParams.delete("r");location.replace(u.toString());
+   const u=new URL(location.href);u.searchParams.set("r",Date.now());location.replace(u.toString());
    return;
   }
   if(me&&!SBX&&DB&&DB.url){
@@ -1070,8 +1053,8 @@ function tkView(id){
  ${sup()?`<label>${L("assignee")}${me.r=="owner"?sel("ag",AG.map(g=>[g,nm(g)]),t.ag):`<select id="ag" disabled><option value="${me.u}">${nm(me.u)}</option></select>`}</label><label>${L("priority")}${sel("pr",["hi","mid","lo"].map(k=>[k,L(k)]),t.pr)}</label><label>${TL("vd")}${sel("vd",[["",TL("vNone")],["valid",TL("vOk")],["invalid",TL("vNo")]],t.vd||"")}</label>`:""}</div>
  <div class="tl">${t.notes.map((n,i)=>`<p>${esc(n.t)}${ND("t",t.id,i)}<small>${fd(n.d)}</small></p>`).join("")||`<small>${L("noNote")}</small>`}</div>
  <label>${L("addNote")}<textarea id="nt2" rows="2"></textarea></label><div class="row" style="margin:0"><button class="btn g" id="x">${L("close")}</button><button class="btn gr" id="sv">${L("save")}</button>${t.closed?"":t.cr?`<span class="tag" style="--c:var(--amb)">⏳ ${TL("clPend")}</span>`:`<button class="btn" id="ccs">${TL("clCase")}</button>`}${can("del")?`<button class="btn g dl" id="dl">${TL("del")}</button>`:""}</div></div>`);
- $("x").onclick=close;if($("ccs"))$("ccs").onclick=()=>tkClose(t.id);if($("dl"))$("dl").onclick=()=>ownDel(()=>{S.t=S.t.filter(x=>x.id!=t.id)});$("sv").onclick=()=>{const prevAg=t.ag;alog("edit",tkn(t)+" "+t.title,{k:"arr",p:"t",id:t.id,prev:_cp(t)});const ns=$("s").value;if(ns=="done"&&t.s!="done")t.r=Date.now();if(ns!="done"){t.r=null;delete t.closed}t.s=ns;if(sup()){if(me.r=="owner")t.ag=$("ag").value;t.pr=$("pr").value;t.vd=$("vd").value}
-  const v=$("nt2").value.trim();if(v)t.notes.push({t:v,d:Date.now()});try{if(t.ag&&t.ag!=prevAg&&t.ag!=me.u&&window.pushNotify)window.pushNotify([t.ag],"📋 Complaint Assigned to You • "+nm(me.u),tkn(t)+" "+t.title,"tkas_"+t.id+"_"+Date.now(),true)}catch(e){}save();close();render()};
+ $("x").onclick=close;if($("ccs"))$("ccs").onclick=()=>tkClose(t.id);if($("dl"))$("dl").onclick=()=>ownDel(()=>{S.t=S.t.filter(x=>x.id!=t.id)});$("sv").onclick=()=>{alog("edit",tkn(t)+" "+t.title,{k:"arr",p:"t",id:t.id,prev:_cp(t)});const ns=$("s").value;if(ns=="done"&&t.s!="done")t.r=Date.now();if(ns!="done"){t.r=null;delete t.closed}t.s=ns;if(sup()){if(me.r=="owner")t.ag=$("ag").value;t.pr=$("pr").value;t.vd=$("vd").value}
+  const v=$("nt2").value.trim();if(v)t.notes.push({t:v,d:Date.now()});save();close();render()};
 }
 function tkForm(){
  open(`<h2>${L("newTk")}</h2><div class="f" style="margin-top:10px"><label>${L("cust")}<input id="c" placeholder="${L("name")}"></label><label>${L("phone")}<input id="cp" inputmode="tel"></label><label>${TL("channel")}${sel("ch",[["",TL("pick")],...CH.map(c=>[c,CHL(c)])],fc)}</label><label>${TL("branch")}${sel("br",[["",TL("pickB")],...BR.map(b=>[b,b])],"")}</label><label>${L("title")}<input id="ti"></label>
@@ -1079,7 +1062,7 @@ function tkForm(){
  <label>${L("assignee")}${me.r=="owner"?sel("ag",AG.map(g=>[g,nm(g)]),AG[0]):`<select id="ag" disabled><option value="${me.u}">${nm(me.u)}</option></select>`}</label></div>
  <label>${L("det")}<textarea id="nt2" rows="3"></textarea></label><div class="row" style="margin:0"><button class="btn g" id="x">${L("cancel")}</button><button class="btn" id="sv">${L("create")}</button></div></div>`);
  $("x").onclick=close;$("sv").onclick=()=>{if(!$("br").value){$("br").focus();$("br").style.borderColor="var(--red)";return}if(!$("ch").value){$("ch").focus();$("ch").style.borderColor="var(--red)";return}if(!$("c").value.trim()){$("c").focus();$("c").placeholder=L("fillN");$("c").style.borderColor="var(--red)";return}if(!$("ti").value.trim()){$("ti").focus();$("ti").placeholder=L("fill");$("ti").style.borderColor="var(--red)";return}
-  const v=$("nt2").value.trim(),nid=S.n++;alog("new",$("ti").value.trim(),{k:"arr",p:"t",id:nid,prev:null});S.t.push({id:nid,no:++S.tn,br:$("br").value,ch:$("ch").value,cid:getCust($("c").value,$("cp").value),title:$("ti").value.trim(),pr:$("pr").value,s:"new",ag:$("ag").value,d:Date.now(),r:null,notes:v?[{t:v,d:Date.now()}]:[]});save();close();view="tk";render();tkView(S.t[S.t.length-1].id)};
+  const v=$("nt2").value.trim(),nid=S.n++;alog("new",$("ti").value.trim(),{k:"arr",p:"t",id:nid,prev:null});try{const _ag=$("ag").value,_tg=new Set(["owner"]);if(_ag)_tg.add(_ag);_tg.delete(me.u);if(_tg.size&&window.pushNotify)window.pushNotify([..._tg],"💬 شكوى جديدة • "+$("br").value,$("ti").value.trim(),"tkn_"+nid,false)}catch(e){}S.t.push({id:nid,no:++S.tn,br:$("br").value,ch:$("ch").value,cid:getCust($("c").value,$("cp").value),title:$("ti").value.trim(),pr:$("pr").value,s:"new",ag:$("ag").value,d:Date.now(),r:null,notes:v?[{t:v,d:Date.now()}]:[]});try{const _nt=S.t[S.t.length-1];if(_nt&&_nt.ag&&_nt.ag!=me.u&&window.pushNotify)window.pushNotify([_nt.ag],"شكوى جديدة مسندة ليك • "+nm(me.u),tkn(_nt)+" "+_nt.title,"tknew"+_nt.id,false)}catch(e){}save();close();view="tk";render();tkView(S.t[S.t.length-1].id)};
 }
 
 function cuFindExisting(name,phone,einv,excludeId){
@@ -1367,7 +1350,7 @@ const mrow=(r,M)=>{
 function mod(a){const M=MOD[view];if(view=="short")cuHeal();if(view=="resv"){dpNums();if(S.dpDel)S.dpDel=S.dpDel.filter(x=>x&&!x.closed);if(S.bin)S.bin=S.bin.filter(b=>!(b&&b.k=="m"&&b.m=="resv"&&b.it&&b.it.closed))}let fq="",fst="";
  const isDpOwn=view==="resv"&&me&&me.r==="owner";
  const stOpts=M.st.slice(0,3).map(k=>`<option value="${k}">${SL(k)}</option>`).join("");
- a.innerHTML=`<div class="row"><input id="q" placeholder="${L("search")}"><select id="fs"><option value="">${L("allS")}</option>${stOpts}</select><button class="btn w" id="nr">+ ${TL("add")}</button>${isDpOwn?`<button class="btn w" id="dpx">⬇ ${mgT("إكسيل المقفول","Closed → Excel")}</button>`:""}</div><div class="box" id="lst"></div>`;
+ a.innerHTML=`<div class="row"><input id="q" placeholder="${L("search")}"><select id="fs"><option value="">${L("allS")}</option>${stOpts}</select><button class="btn w" id="nr">+ ${TL("add")}</button>${view==="resv"?`<button class="btn gr" id="dpqr_sc">📷 ${mgT("مسح QR","Scan QR")}</button>`:""}${isDpOwn?`<button class="btn w" id="dpx">⬇ ${mgT("إكسيل المقفول","Closed → Excel")}</button>`:""}</div><div class="box" id="lst"></div>`;
  const matchQ=r=>(JSON.stringify(r.f)+" #"+(r.no||"")+" "+(r.f.cust?cu(r.f.cust).name+" "+(cu(r.f.cust).phone||""):"")).toLowerCase().includes(fq.toLowerCase());
  const f=()=>{
   let l;
@@ -1385,13 +1368,13 @@ function mod(a){const M=MOD[view];if(view=="short")cuHeal();if(view=="resv"){dpN
   $("lst").innerHTML=l.map(r=>mrow(r,M)).join("")||`<div class="empty">${TL("empty")}</div>`;
   $("lst").querySelectorAll("[data-m]").forEach(e=>e.onclick=()=>mView(e.dataset.m,e.dataset.del||null));
   $("lst").querySelectorAll("[data-dpp]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();const pool=b.dataset.del?dpDelList():S.m.resv;const r=pool.find(x=>x.id==b.dataset.dpp);if(r)dpPrint(r)})};
- $("q").oninput=e=>{fq=e.target.value;f()};$("fs").onchange=e=>{fst=e.target.value;f()};$("nr").onclick=mForm;if($("dpx"))$("dpx").onclick=()=>{const l=S.m.resv.filter(r=>dpIsClosed(r)&&matchQ(r)).sort((x,y)=>(x.closed||x.d)-(y.closed||y.d));if(!l.length){msg(mgT("مفيش كيسات مقفولة للتصدير","No closed cases to export"),TL("resv"));return}try{mgDownload("Closed Deposits "+new Date().toISOString().slice(0,10)+".xlsx",dpXlsx(l))}catch(e){console.error(e);msg(mgT("تعذر إنشاء الملف","Could not build the file"),TL("resv"))}};if($("dpd"))$("dpd").onclick=()=>dlT("dep");f()}
+ $("q").oninput=e=>{fq=e.target.value;f()};$("fs").onchange=e=>{fst=e.target.value;f()};$("nr").onclick=mForm;if($("dpqr_sc"))$("dpqr_sc").onclick=()=>window.__openDpQrScan&&window.__openDpQrScan();if($("dpx"))$("dpx").onclick=()=>{const l=S.m.resv.filter(r=>dpIsClosed(r)&&matchQ(r)).sort((x,y)=>(x.closed||x.d)-(y.closed||y.d));if(!l.length){msg(mgT("مفيش كيسات مقفولة للتصدير","No closed cases to export"),TL("resv"));return}try{mgDownload("Closed Deposits "+new Date().toISOString().slice(0,10)+".xlsx",dpXlsx(l))}catch(e){console.error(e);msg(mgT("تعذر إنشاء الملف","Could not build the file"),TL("resv"))}};if($("dpd"))$("dpd").onclick=()=>dlT("dep");f()}
 function mForm0(){const M=MOD[view];
  const inp=([i,t])=>`<label>${TL(i)}${t=="cust"?`<input id="f_${i}" placeholder="${L("name")}"></label><label>${L("phone")}<input id="f_${i}_p" inputmode="tel">`:t=="br"?sel("f_"+i,[["",TL("pickB")],...BR.map(b=>[b,b])],""):t=="agent"?(me.r=="owner"?sel("f_"+i,AG.map(g=>[g,nm(g)]),""):`<select id="f_${i}" disabled><option value="${me.u}">${nm(me.u)}</option></select>`):t=="area"?`<textarea id="f_${i}" rows="3"></textarea>`:`<input id="f_${i}" type="${t=="num"?"number":t=="date"?"date":t=="dt"?"datetime-local":"text"}">`}</label>`;
  open(`<h2>${TL(view)}</h2><div class="f" style="margin-top:10px">${M.f.map(inp).join("")}${view=="short"?`<label>${TL("by")}${me.r=="owner"?sel("f_ag",AG.map(g=>[g,nm(g)]),me.u):`<select id="f_ag" disabled><option value="${me.u}">${nm(me.u)}</option></select>`}</label>`:""}<div class="row" style="margin:0"><button class="btn g" id="x">${L("cancel")}</button><button class="btn" id="sv">${L("save")}</button></div></div>`);
  $("x").onclick=close;$("sv").onclick=()=>{const f={};M.f.forEach(([i])=>f[i]=$("f_"+i).value.trim());
   const nd=[...(M.need||[M.main])];if(M.f.some(x=>x[0]=="cust"))nd.push("cust");if(M.f.some(x=>x[0]=="branch"))nd.push("branch");const bd=nd.find(i=>!f[i]);if(bd){$("f_"+bd).focus();$("f_"+bd).style.borderColor="var(--red)";return}if("cust" in f)f.cust=getCust(f.cust,$("f_cust_p").value);
-  const nid=S.n++,agv=$("f_ag")?$("f_ag").value:me.u;S.m[view].push({id:nid,ag:agv,d:Date.now(),s:M.st[0],f,notes:[]});try{if(window.pushNotify){const tg=new Set(["owner"]);if(view=="ho"&&f.to)tg.add(f.to);if(agv)tg.add(agv);tg.delete(me.u);if(tg.size)window.pushNotify([...tg],(view=="ho"?"🔁 New Hand Over":"📦 New "+TL(view))+" • "+nm(me.u),(f[M.main]||"")+(f.branch?" • "+f.branch:""),"mnew_"+view+"_"+nid,true)}}catch(e){}save();close();render()}}
+  S.m[view].push({id:S.n++,ag:$("f_ag")?$("f_ag").value:me.u,d:Date.now(),s:M.st[0],f,notes:[]});save();close();render()}}
 function mView0(id){const M=MOD[view],r=S.m[view].find(x=>x.id==id);
  open(`<h2>${esc(r.f[M.main])}</h2><small style="color:var(--mut)">${nm(r.ag)} • ${fd(r.d)}</small><div class="f" style="margin-top:10px">${M.f.filter(x=>x[0]!=M.main).map(x=>`<div><small style="color:var(--mut)">${fld(M,x[0])}</small><div>${esc(fv(r,x))||"—"}</div>${x[1]=="cust"&&cu(r.f[x[0]]).phone?`<div>${esc(cu(r.f[x[0]]).phone)} ${cb(cu(r.f[x[0]]).phone)}</div>`:""}</div>`).join("")}
  <label>${L("status")}${sel("s",M.st.map(k=>[k,SL(k)]),r.s)}</label><div class="tl">${r.notes.map((n,i)=>`<p>${esc(n.t)}${ND(view,r.id,i)}<small>${fd(n.d)}</small></p>`).join("")||`<small>${L("noNote")}</small>`}</div>
@@ -1423,48 +1406,9 @@ function profForm(){
  <label>${TL("pPhone")}<input id="pp" inputmode="tel" value="${esc(v.ph)}"></label>
  <label>${TL("pPass")}<input id="pw" type="password" autocomplete="new-password" placeholder="${TL("pPassH")}"></label>
  <label>${TL("pRole")}${sel("pr",["owner","sup","agent"].map(k=>[k,L("role")[k]]),v.r)}</label>
- <div style="margin:4px 0;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line);display:flex;flex-direction:column;gap:8px">
-  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-   <span style="font-size:13px;font-weight:700">🔔 ${mgT("إشعارات الموبايل","Mobile Push Notifications")}</span>
-   <span id="p_pst" style="font-size:12px;color:var(--mut)">⏳ ${mgT("جاري الفحص...","Checking...")}</span>
-  </div>
-  <div class="row" style="margin:0;gap:8px;align-items:center">
-   <button class="btn g s" type="button" id="p_ptst">📲 ${mgT("إرسال إشعار تجريبي لموبايلي","Send Test Push to My Phone")}</button>
-   <span id="p_pmsg" style="font-size:12px;color:var(--mut)"></span>
-  </div>
- </div>
  <div class="err" id="perr"></div>
  <div class="row" style="margin:0"><button class="btn g" id="x">${L("cancel")}</button><button class="btn gr" id="sv">${TL("pConfirm")}</button></div></div>`);
  $("x").onclick=close;
- (async()=>{
-  const stEl=$("p_pst"),msgEl=$("p_pmsg"),btn=$("p_ptst");
-  if(!stEl||!btn)return;
-  if(!ADMIN_URL||SBX){stEl.textContent="—";btn.disabled=true;return}
-  try{
-   const tok=await authTok();
-   if(!tok){stEl.textContent=mgT("غير متصل","Offline");return}
-   const r=await _fetch(ADMIN_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({idToken:tok,action:"push_status"})});
-   const j=await r.json().catch(()=>({}));
-   if(r.ok&&j&&j.ok){
-    const n=Number(j.devices||0);
-    stEl.innerHTML=n>0?`<b style="color:var(--grn)">● ${mgT("متصل ("+n+" جهاز)","Connected ("+n+" device"+(n>1?"s":"")+")")}</b>`:`<b style="color:var(--amb)">● ${mgT("غير مربوط بموبايل","No phone linked")}</b>`;
-   }else{stEl.textContent=mgT("متاح للاختبار","Ready to test")}
-  }catch(e){stEl.textContent=mgT("تعذر الفحص","Check failed")}
-  btn.onclick=async()=>{
-   btn.disabled=true;msgEl.textContent="⏳ ...";
-   try{
-    const tok=await authTok();
-    const r=await _fetch(ADMIN_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({idToken:tok,action:"push_test"})});
-    const j=await r.json().catch(()=>({}));
-    if(r.ok&&j&&j.ok&&j.sent>0){
-     msgEl.innerHTML=`<b style="color:var(--grn)">✅ ${mgT("تم الإرسال ("+j.sent+")","Sent ("+j.sent+")")}</b>`;
-    }else{
-     msgEl.innerHTML=`<b style="color:var(--amb)">⚠️ ${mgT("مفيش موبايل مربوط حالياً — افتح التطبيق على موبايلك الأول","No linked phone — open the app on your phone first")}</b>`;
-    }
-   }catch(e){msgEl.innerHTML=`<b style="color:var(--red)">❌ ${mgT("فشل الإرسال","Send failed")}</b>`}
-   btn.disabled=false;
-  };
- })();
  $("sv").onclick=()=>{const na=$("pa").value.trim(),ne=$("pn").value.trim(),ph=$("pp").value.trim(),np=$("pw").value,rl=$("pr").value,er=$("perr");
   if(!na||!ne){er.textContent=TL("pNeed");return}
   if(np&&np.length<6){er.textContent=TL("pShort");return}
@@ -1477,7 +1421,7 @@ function profForm(){
   if(!Object.keys(ch).length){er.textContent=TL("pNone");return}
   if(ch.r&&ownersAfter(u.u,ch.r)==0){er.textContent=TL("pOwn");return}
   if(u.r=="owner"){applyU(u.u,ch);save();close();render();return}
-  const _ueId=S.n++;S.ue=S.ue.filter(q=>q.u!=u.u);S.ue.push({id:_ueId,u:u.u,ch,d:Date.now()});delete S.un[u.u];save();try{if(window.pushNotify)window.pushNotify(["owner"],"👤 Profile Update Request • "+nm(u.u),nm(u.u),"ue_"+_ueId,false)}catch(e){}close();render();
+  S.ue=S.ue.filter(q=>q.u!=u.u);S.ue.push({id:S.n++,u:u.u,ch,d:Date.now()});delete S.un[u.u];save();close();render();
   msg(TL("pSent"),TL("prof"))}}
 function aprV(a){
  const chg=(l,o,n)=>`<div><span style="color:var(--mut)">${l}:</span> <s>${esc(o||"—")}</s><b>${esc(n||"—")}</b></div>`;
@@ -1487,8 +1431,8 @@ function aprV(a){
   <div class="row" style="margin:0"><button class="btn gr s" data-ap="${q.id}">${TL("approve")}</button><button class="btn g s" data-rj="${q.id}">${TL("reject")}</button></div></div>`}).join("")||`<div class="empty">${TL("aprE")}</div>`}</div>`;
  a.querySelectorAll("[data-ap]").forEach(b=>b.onclick=()=>{const q=S.ue.find(r=>r.id==b.dataset.ap);
   if(q.ch.r&&ownersAfter(q.u,q.ch.r)==0){msg(TL("pOwn"),TL("apr"));return}
-  applyU(q.u,q.ch);S.ue=S.ue.filter(r=>r!=q);S.un[q.u]="ok";save();try{if(q.u!=me.u&&window.pushNotify)window.pushNotify([q.u],"✅ Profile Update Approved",nm(q.u),"ued_"+q.id+"_ok",false)}catch(e){}render()});
- a.querySelectorAll("[data-rj]").forEach(b=>b.onclick=()=>{const q=S.ue.find(r=>r.id==b.dataset.rj);S.ue=S.ue.filter(r=>r!=q);S.un[q.u]="rej";save();try{if(q.u!=me.u&&window.pushNotify)window.pushNotify([q.u],"❌ Profile Update Rejected",nm(q.u),"ued_"+q.id+"_rej",false)}catch(e){}render()})}
+  applyU(q.u,q.ch);S.ue=S.ue.filter(r=>r!=q);S.un[q.u]="ok";save();render()});
+ a.querySelectorAll("[data-rj]").forEach(b=>b.onclick=()=>{const q=S.ue.find(r=>r.id==b.dataset.rj);S.ue=S.ue.filter(r=>r!=q);S.un[q.u]="rej";save();render()})}
 
 /* ===== v4: mobile bottom bar + notes / alarms / reminders ===== */
 Object.assign(X.ar,{more:"المزيد",depDl:"تنزيل نموذج Deposit",pnAddN:"إضافة ملاحظة",pnAddA:"إضافة منبه",pnAddR:"إضافة تذكير",pnMy:"ملاحظاتي وتنبيهاتي",pnNote:"الملاحظة",pnWhat:"التذكير بإيه؟",pnLbl:"اسم المنبه (اختياري)",pnWhen:"الموعد",pnDaily:"كرر يوميًا",pnAlarm:"منبه",pnRem:"تذكير",pnOk:"تمام",pnSnooze:"غفوة 5 دقائق",pnMissed:"فاتك الميعاد",pnNeedT:"اكتب النص الأول",pnNeedW:"اختار الموعد",pnPast:"الموعد لازم يكون في المستقبل",pnDel:"حذف",pnDone:"تم",pnDailyT:"يوميًا",pnHint:"التنبيهات بتظهر طول ما التطبيق مفتوح على الجهاز ده."});
@@ -1513,18 +1457,7 @@ const lcl=ms=>new Date(ms-new Date(ms).getTimezoneOffset()*6e4).toISOString().sl
 let pnAud=null,pnRing=null;
 function pnAudio(){try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;if(!pnAud)pnAud=new A();if(pnAud.state=="suspended")pnAud.resume();return pnAud}catch(e){return null}}
 document.addEventListener("pointerdown",pnAudio,{passive:true});
-function beep(n){
- try{
-  const playDuo=(d)=>{
-   setTimeout(()=>{try{const a=new Audio("sounds/g_b4.mp3");a.volume=.9;a.play().catch(()=>{})}catch(e){}},d);
-   setTimeout(()=>{try{const b=new Audio("sounds/g_e5.mp3");b.volume=1;b.play().catch(()=>{})}catch(e){}},d+150);
-  };
-  playDuo(0);
-  if(n>=4)playDuo(650);
-  return;
- }catch(e){}
- const c=pnAudio();if(!c)return;try{let t=c.currentTime+.02;for(let i=0;i<n;i++){const o=c.createOscillator(),g=c.createGain();o.type="sine";o.frequency.value=i%2?988:740;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.4,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.28);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+.3);t+=.34}}catch(e){}
-}
+function beep(n){const c=pnAudio();if(!c)return;try{let t=c.currentTime+.02;for(let i=0;i<n;i++){const o=c.createOscillator(),g=c.createGain();o.type="sine";o.frequency.value=i%2?988:740;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.4,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.28);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+.3);t+=.34}}catch(e){}}
 function pnBox(){let b=$("pnbox");if(!b){b=document.createElement("div");b.id="pnbox";b.setAttribute("role","status");b.setAttribute("aria-live","assertive");document.body.appendChild(b)}return b}
 function pnStopRing(){if(pnRing){clearInterval(pnRing);pnRing=null}}
 function pnClear(){pnStopRing();const b=$("pnbox");if(b)b.innerHTML=""}
@@ -1596,7 +1529,7 @@ function caseClose(key){const[k,id]=key.split(":"),r=S.m[k].find(x=>x.id==id),ow
  open(`<h2>${TL("clCase")}</h2><p><b>${esc(r.f[MOD[k].main])}</b></p><p>${ow?TL("clAskO"):TL("clAsk")}</p><div class="row" style="margin:0"><button class="btn g" id="x">${L("cancel")}</button><button class="btn gr" id="cy">${TL("clYes")}</button></div>`);
  $("x").onclick=close;$("cy").onclick=()=>{
   if(ow){if(k=="resv")dpCloseNow(r,me.u);else S.m[k]=S.m[k].filter(x=>x.id!=id)}
-  else{const c={id:S.n++,k,rid:r.id,by:me.u,br:r.f.branch||"",d:Date.now()};r.cl=c.id;S.cl.push(c)}
+  else{const c={id:S.n++,k,rid:r.id,by:me.u,br:r.f.branch||"",d:Date.now()};r.cl=c.id;S.cl.push(c);try{window.pushNotify&&window.pushNotify(["owner"],"طلب قفل حالة • "+nm(me.u),r.f[MOD[k].main]||"","cl"+c.id,false)}catch(e){}}
   save();close();pnClear();render()}}
 function caseFire(k,r,late){const box=pnBox(),el=document.createElement("div");el.className="pnc case";
  el.innerHTML=`<div class="pni">${caseIc[k]}</div><div class="pnx"><b>${TL(k)} • ${TL("clDue")}${late?" • "+TL("pnMissed"):""}</b><div>${esc(r.f[MOD[k].main])}</div><small>${fdt(caseAt(r))}${r.f.branch?" • "+esc(r.f.branch):""} • ${TL("by")}: ${nm(r.ag)}</small><div class="row" style="margin:8px 0 0"><button class="btn gr s" data-a="cc">${TL("clCase")}</button><button class="btn g s" data-a="ok">${TL("pnOk")}</button></div></div>`;
@@ -1621,8 +1554,8 @@ const _aprV=aprV;
 aprV=function(a){_aprV(a);S.cl=S.cl.filter(q=>{const r=S.m[q.k]&&S.m[q.k].find(x=>x.id==q.rid);return r&&!(q.k=="resv"&&dpIsClosed(r))});
  a.insertAdjacentHTML("afterbegin",`<div class="box"><h3>${TL("clReq")}${S.cl.length?" ("+S.cl.length+")":""}</h3>${S.cl.map(q=>{const r=S.m[q.k].find(x=>x.id==q.rid);
   return `<div class="tk cs" data-ov="${q.k}:${q.rid}" style="cursor:pointer"><span style="font-size:20px">${caseIc[q.k]}</span><div class="t">${esc(r.f[MOD[q.k].main])}<small>${TL(q.k)} • ${TL("clBy")}: ${nm(q.by)} • ${TL("branch")}: ${esc(q.br||"—")} • ${fdt(q.d)}</small></div><div class="row" style="margin:0"><button class="btn gr s" data-ca="${q.id}">${TL("approve")}</button><button class="btn g s" data-cr="${q.id}">${TL("reject")}</button></div></div>`}).join("")||`<div class="empty">${TL("aprE")}</div>`}</div>`);
- a.querySelectorAll("[data-ov]").forEach(e=>e.onclick=ev=>{if(ev.target.closest("button"))return;const[k,id]=e.dataset.ov.split(":");dpOpen(k,id,view)});a.querySelectorAll("[data-ca]").forEach(b=>b.onclick=()=>{const q=S.cl.find(x=>x.id==b.dataset.ca);if(!q)return;const r0=S.m[q.k]&&S.m[q.k].find(x=>x.id==q.rid),bdy=(r0&&r0.f&&MOD[q.k]&&r0.f[MOD[q.k].main])||"";if(q.k=="resv"){const rr=S.m.resv.find(x=>x.id==q.rid);if(rr)dpCloseNow(rr,me&&me.u)}else S.m[q.k]=S.m[q.k].filter(x=>x.id!=q.rid);S.cl=S.cl.filter(x=>x!=q);try{if(q.by&&q.by!=me.u&&window.pushNotify)window.pushNotify([q.by],"✅ Case Close Approved • "+nm(me.u),bdy,"cld_"+q.id+"_ok",true)}catch(e){}save();render()});
- a.querySelectorAll("[data-cr]").forEach(b=>b.onclick=()=>{const q=S.cl.find(x=>x.id==b.dataset.cr);if(!q)return;const r=S.m[q.k].find(x=>x.id==q.rid),bdy=(r&&r.f&&MOD[q.k]&&r.f[MOD[q.k].main])||"";if(r)delete r.cl;S.cl=S.cl.filter(x=>x!=q);try{if(q.by&&q.by!=me.u&&window.pushNotify)window.pushNotify([q.by],"❌ Case Close Rejected • "+nm(me.u),bdy,"cld_"+q.id+"_rej",true)}catch(e){}save();render()})};
+ a.querySelectorAll("[data-ov]").forEach(e=>e.onclick=ev=>{if(ev.target.closest("button"))return;const[k,id]=e.dataset.ov.split(":");dpOpen(k,id,view)});a.querySelectorAll("[data-ca]").forEach(b=>b.onclick=()=>{const q=S.cl.find(x=>x.id==b.dataset.ca);if(!q)return;if(q.k=="resv"){const rr=S.m.resv.find(x=>x.id==q.rid);if(rr)dpCloseNow(rr,me&&me.u)}else S.m[q.k]=S.m[q.k].filter(x=>x.id!=q.rid);S.cl=S.cl.filter(x=>x!=q);save();render()});
+ a.querySelectorAll("[data-cr]").forEach(b=>b.onclick=()=>{const q=S.cl.find(x=>x.id==b.dataset.cr);if(!q)return;const r=S.m[q.k].find(x=>x.id==q.rid);if(r)delete r.cl;S.cl=S.cl.filter(x=>x!=q);save();render()})};
 
 /* presence: who is online (shared through the database) */
 const PK="g-pres";
@@ -1648,7 +1581,7 @@ function kbRead(){try{return JSON.parse(localStorage.getItem(KB))||{}}catch(e){r
 function banLeft(u){const n=Date.now(),t=(DB.url?(DB.K||{})[u]:kickRead()[u])||0,b=kbRead()[u]||0;
  return Math.min(BAN,Math.max(BAN-(n-t),BAN-(n-b)))}
 function kickUser(u){if(!me||me.r!="owner"||u==me.u)return;
- if(!confirm(TL("kickAsk")+" "+nm(u)+mgT("؟","?")))return;
+ if(!confirm(TL("kickAsk")+" "+nm(u)+"؟"))return;
  const n=Date.now();
  if(DB.url){DB.K=DB.K||{};DB.K[u]=n;fetch(DB.url+"/kick/"+u+".json",{method:"PUT",body:String(n)}).catch(()=>{});
   fetch(DB.url+"/pres/"+u+".json",{method:"DELETE"}).catch(()=>{});delete DB.pres[u]}
@@ -1695,7 +1628,7 @@ Object.assign(X.en,{usr:"Users",addU:"Add user",uNm:"Name",uPw:"Password",uNeed:
 const FB_NAME="geant-cs-crm-default-rtdb";
 const FB_CAND=["https://"+FB_NAME+".firebaseio.com","https://"+FB_NAME+".europe-west1.firebasedatabase.app","https://"+FB_NAME+".asia-southeast1.firebasedatabase.app"];
 const DB={url:"",st:"conn",pres:{},last:{},wt:{},fl:{},first:true,pend:false,ren:false,R:{},es:null};
-const SP=["rq","c","t","m.short","m.resv","m.ho","m.cm","pn","ue","uo","un","cl","tn","n","nu","ud","bin","al","tp","dpDel","att","resigned"];
+const SP=["rq","c","t","m.short","m.resv","m.ho","m.cm","pn","ue","uo","un","cl","tn","n","nu","ud","bin","al","tp","dpDel","att"];
 const sget=p=>p.split(".").reduce((o,k)=>o==null?o:o[k],S);
 const sset=(p,v)=>{const a=p.split(".");let o=S;while(a.length>1)o=o[a.shift()];o[a[0]]=v};
 const skey=p=>p.replace(".","_");
@@ -1705,10 +1638,9 @@ const persist=()=>{try{localStorage.setItem("gian-crm3",JSON.stringify(S))}catch
 const reU=()=>{nuApply();Object.entries(S.uo||{}).forEach(([k,v])=>{const x=U.find(a=>a.u==k);if(x)Object.assign(x,v)})};
 function setSt(s){if(DB.st!=s){DB.st=s;onlineUpd()}}
 function setLocal(p,rs){let v;try{v=JSON.parse(rs)}catch(e){return}if(v==null)return;if(p=="n"||p=="tn")v=Math.max(+v||0,+sget(p)||0);try{if(p=="att"&&window.__mergeAttRemote)v=window.__mergeAttRemote(v)}catch(e){}sset(p,v)}
-const PUSH_KEYS=new Set(["rq","t","m.resv","m.ho","m.cm","pn","ue","cl","att"]);
 function syncPush(){if(SBX||!DB.url||DB.first)return;
  SP.forEach(p=>{const cur=sstr(p);if(cur===DB.last[p]||DB.fl[p])return;DB.fl[p]=1;DB.wt[p]=Date.now();
-  fetch(DB.url+"/d/"+skey(p)+".json",{method:"PUT",body:JSON.stringify(cur)}).then(r=>{if(!r.ok)throw r.status;DB.last[p]=cur;DB.fl[p]=0;setSt("ok");if(PUSH_KEYS.has(p)&&window.triggerServerPushNow)window.triggerServerPushNow(350);if(sstr(p)!==cur)syncPush()}).catch(()=>{DB.fl[p]=0;setSt("err")})})}
+  fetch(DB.url+"/d/"+skey(p)+".json",{method:"PUT",body:JSON.stringify(cur)}).then(r=>{if(!r.ok)throw r.status;DB.last[p]=cur;DB.fl[p]=0;setSt("ok");if(sstr(p)!==cur)syncPush()}).catch(()=>{DB.fl[p]=0;setSt("err")})})}
 function applyRemote(){if(SBX||!DB.url)return;
  try{if(typeof window.__onRemoteDbUpdate==="function")window.__onRemoteDbUpdate()}catch(e){}
  if(ov.classList.contains("on")){DB.pend=true;return}
@@ -1724,7 +1656,7 @@ function applyRemote(){if(SBX||!DB.url)return;
   if(sstr(p)!==DB.last[p]||DB.fl[p]||Date.now()-(DB.wt[p]||0)<2000)return;
   setLocal(p,rs);DB.last[p]=rs;ch=true});
  try{if(window.__applyJournalToLocalAtt&&window.__applyJournalToLocalAtt())ch=true}catch(e){}
- if(ch){persist();reU();DB.ren=true;try{if(me&&typeof caseCheck==="function")caseCheck()}catch(e){}}}
+ if(ch){persist();reU();DB.ren=true}}
 function dbStream(){if(SBX)return;if(DB.es)DB.es.close();const es=new EventSource(DB.url+"/d.json");DB.es=es;
  es.onopen=()=>setSt("ok");
  es.addEventListener("put",e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
@@ -1750,12 +1682,12 @@ const tcN=()=>S.t.filter(t=>t.cr&&!t.closed).length;
 function tkDone(t){alog("close",tkn(t)+" "+t.title,{k:"arr",p:"t",id:t.id,prev:_cp(t)});t.s="done";if(!t.r)t.r=Date.now();t.closed=Date.now();delete t.cr}
 function tkClose(id){const t=S.t.find(x=>x.id==id);if(!t||t.cr||t.closed)return;const ow=can("cls");
  open(`<h2>${TL("clCase")}</h2><p><b>${tkn(t)} ${esc(t.title)}</b></p><p>${ow?TL("tcAskO"):TL("tcAsk")}</p><div class="row" style="margin:0"><button class="btn g" id="x">${L("cancel")}</button><button class="btn gr" id="cy">${TL("clYes")}</button></div>`);
- $("x").onclick=close;$("cy").onclick=()=>{if(ow)tkDone(t);else{t.cr={id:S.n++,by:me.u,d:Date.now()}}save();close();render()}}
+ $("x").onclick=close;$("cy").onclick=()=>{if(ow)tkDone(t);else{t.cr={id:S.n++,by:me.u,d:Date.now()};try{window.pushNotify&&window.pushNotify(["owner"],"طلب قفل شكوى • "+nm(me.u),tkn(t)+" "+t.title,"tc"+t.cr.id,false)}catch(e){}}save();close();render()}}
 const _aprV2=aprV;
 aprV=function(a){_aprV2(a);const l=S.t.filter(t=>t.cr&&!t.closed);
  a.insertAdjacentHTML("afterbegin",`<div class="box"><h3>${TL("tcReq")}${l.length?" ("+l.length+")":""}</h3>${l.map(t=>`<div class="tk cs"><span style="font-size:20px">📋</span><div class="t"><span class="tno">${tkn(t)}</span>${esc(t.title)}<small>${esc(cu(t.cid).name)} • ${TL("clBy")}: ${nm(t.cr.by)} • ${t.br?TL("branch")+": "+esc(t.br)+" • ":""}${fdt(t.cr.d)}</small></div>${vdTag(t)}<div class="row" style="margin:0"><button class="btn g s" data-dt="${t.id}">${TL("det")}</button><button class="btn gr s" data-ta="${t.id}">${TL("approve")}</button><button class="btn g s" data-tr="${t.id}">${TL("reject")}</button></div></div>`).join("")||`<div class="empty">${TL("aprE")}</div>`}</div>`);
- a.querySelectorAll("[data-ta]").forEach(b=>b.onclick=()=>{const t=S.t.find(x=>x.id==b.dataset.ta);if(!t)return;const by=t.cr&&t.cr.by,cid=t.cr&&t.cr.id;tkDone(t);try{if(by&&by!=me.u&&window.pushNotify)window.pushNotify([by],"✅ Complaint Close Approved • "+nm(me.u),tkn(t)+" "+t.title,"tcd_"+cid+"_ok",true)}catch(e){}save();render()});
- a.querySelectorAll("[data-tr]").forEach(b=>b.onclick=()=>{const t=S.t.find(x=>x.id==b.dataset.tr);if(!t)return;const by=t.cr&&t.cr.by,cid=t.cr&&t.cr.id;delete t.cr;try{if(by&&by!=me.u&&window.pushNotify)window.pushNotify([by],"❌ Complaint Close Rejected • "+nm(me.u),tkn(t)+" "+t.title,"tcd_"+cid+"_rej",true)}catch(e){}save();render()})};
+ a.querySelectorAll("[data-ta]").forEach(b=>b.onclick=()=>{const t=S.t.find(x=>x.id==b.dataset.ta);if(!t)return;tkDone(t);save();render()});
+ a.querySelectorAll("[data-tr]").forEach(b=>b.onclick=()=>{const t=S.t.find(x=>x.id==b.dataset.tr);if(!t)return;delete t.cr;save();render()})};
 const _caseCheck2=caseCheck;
 caseCheck=function(){_caseCheck2();if(!me||me.r!="owner")return;
  S.t.forEach(t=>{if(t.cr&&!t.closed&&nfNew("tc:"+t.cr.id+":"+me.u)){
@@ -2030,52 +1962,13 @@ const ADMIN_URL="https://geant-admin.mbahaa1-mb.workers.dev";
 window.pushNotify=async function(toList,title,body,tag,alarm){
  try{
   if(!ADMIN_URL||SBX||!me||!Array.isArray(toList)||!toList.length)return;
-  const set=new Set();
-  toList.forEach(raw=>{
-   const k=String(raw||"").trim().toLowerCase();
-   if(!k)return;
-   if(k==="owner"||k==="sup"){
-    set.add(k);
-    if(typeof U!=="undefined"&&Array.isArray(U))U.forEach(x=>{if(x&&x.r===k&&!x.off&&x.u)set.add(String(x.u).trim().toLowerCase())});
-   }else set.add(k);
-  });
-  const finalTo=[...set];
-  if(!finalTo.length)return;
   const idToken=await authTok();if(!idToken)return;
-  const ttl=String(title||"Géant CS"),bdy=String(body||""),tg=String(tag||("g"+Date.now())),al="1";
+  const ttl=String(title||"Géant CS"),bdy=String(body||""),tg=String(tag||("g"+Date.now())),al=alarm?"1":"0";
+  try{if(window.AndroidBridge&&typeof window.AndroidBridge.sendPush==="function"){window.AndroidBridge.sendPush(String(idToken),JSON.stringify(toList),ttl,bdy,tg,al);return}}catch(e){}
   _fetch(ADMIN_URL,{method:"POST",headers:{"Content-Type":"application/json"},keepalive:true,
-   body:JSON.stringify({idToken,action:"push_send",to:finalTo,title:ttl,body:bdy,tag:tg,alarm:al})}).catch(()=>{});
+   body:JSON.stringify({idToken,action:"push_send",to:toList,title:ttl,body:bdy,tag:tg,alarm:al})}).catch(()=>{});
  }catch(e){}
 };
-(function(){
- let _srvPushTm=null,_srvPushLast=0,_srvPushPending=false;
- function flushSrvPush(){
-  if(_srvPushTm){clearTimeout(_srvPushTm);_srvPushTm=null}
-  if(!_srvPushPending)return;
-  _srvPushPending=false;
-  if(!ADMIN_URL||SBX||!me)return;
-  _srvPushLast=Date.now();
-  try{
-   authTok().then(idToken=>{
-    if(!idToken)return;
-    _fetch(ADMIN_URL,{method:"POST",headers:{"Content-Type":"application/json"},keepalive:true,
-     body:JSON.stringify({idToken,action:"push_cron_now"})}).catch(()=>{});
-   }).catch(()=>{});
-  }catch(e){}
- }
- window.triggerServerPushNow=function(delayMs){
-  try{
-   if(!ADMIN_URL||SBX||!me)return;
-   _srvPushPending=true;
-   const d=Math.max(0,Number(delayMs==null?350:delayMs));
-   const wait=Math.max(d,(_srvPushLast+900)-Date.now());
-   if(_srvPushTm)clearTimeout(_srvPushTm);
-   _srvPushTm=setTimeout(flushSrvPush,wait);
-  }catch(e){}
- };
- window.addEventListener("pagehide",()=>{if(_srvPushPending)flushSrvPush()});
- document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&_srvPushPending)flushSrvPush()});
-})();
 /* ضع هنا رابط الـ Cloudflare Worker بعد النشر */
 const TAX_OCR_URL="https://geant-tax-ocr.mbahaa1-mb.workers.dev";/* ضع هنا رابط الـ Cloudflare Worker الخاص بقراءة البطاقة الضريبية بعد النشر */
 function taxResize(file){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);
@@ -2202,8 +2095,10 @@ function dpPrint(r){
  const rtl=lang=="ar",c=cu(r.f.cust),it=dpItems(r),tot=+r.f.vtot||it.reduce((s,x)=>s+(x.v||0),0),paid=+r.f.vpaid||0,rem=tot-paid,last=(r.ed||[]).slice(-1)[0];
  const COPIES=[dpD("نسخة العميل","Customer copy"),dpD("نسخة خدمة العملاء","Customer service copy"),dpD("نسخة القسم","Section copy")];
  const row=(k,v)=>`<tr><th>${k}</th><td>${v||"—"}</td></tr>`;
+ const qrLink="https://geant-egypt.github.io/CRM/?resv="+encodeURIComponent(r.id);
+ const qrImgUrl="https://api.qrserver.com/v1/create-qr-code/?size=150x150&margin=2&data="+encodeURIComponent(qrLink);
  const page=cp=>`<div class="pg">
-<div class="hd"><div class="tt"><h1>${esc(TL("resv"))} #${r.no||""}</h1><div class="sub">${esc(fdt(r.d))}</div></div><span class="fg-logo fg-prn"><img src="${LOGO}" alt=""></span></div>
+<div class="hd"><div class="tt"><h1>${esc(TL("resv"))} #${r.no||""}</h1><div class="sub">${esc(fdt(r.d))}</div></div><div class="hd-r"><div class="qrb"><img class="dpqr" src="${qrImgUrl}" alt="QR"><small>#${esc(r.no||r.id)}</small></div><span class="fg-logo fg-prn"><img src="${LOGO}" alt=""></span></div></div>
 <div class="cp">${esc(cp)}</div>
 <table>${row(esc(TL("cust")),esc(c.name))}${row(esc(L("phone")),esc(c.phone||""))}${row(esc(TL("branch")),esc(r.f.branch||""))}${row(esc(dpD("تاريخ الإنشاء","Creation Date")),esc(fdt(r.d)))}</table>
 <h3>${esc(dpD("المنتجات المحجوزة","Reserved items"))}</h3>
@@ -2221,7 +2116,7 @@ body>*:not(#prn){display:none!important}
 #prn{display:block!important;position:static!important;direction:${rtl?"rtl":"ltr"};font-family:Tahoma,Arial,sans-serif;color:#111;font-size:13px}
 #prn .pg{padding:14mm;box-sizing:border-box;page-break-after:always;break-after:page}#prn .pg:last-child{page-break-after:auto;break-after:auto}
 #prn .hd{direction:ltr;display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #111;padding-bottom:10px;margin-bottom:10px}
-#prn .fg-prn{position:relative;display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;border-radius:14px;overflow:hidden;background:#fff}#prn .fg-prn img{width:100%;height:100%;object-fit:contain}
+#prn .hd-r{display:flex;align-items:center;gap:12px}#prn .qrb{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;color:#333;font-weight:700}#prn .dpqr{width:68px;height:68px;border:1px solid #ccc;border-radius:6px;padding:2px;background:#fff;display:block}#prn .fg-prn{position:relative;display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;border-radius:14px;overflow:hidden;background:#fff}#prn .fg-prn img{width:100%;height:100%;object-fit:contain}
 #prn .hd .tt{text-align:${rtl?"right":"left"};direction:${rtl?"rtl":"ltr"}}
 #prn h1{margin:0;font-size:22px;color:#111}#prn .sub{color:#555;margin-top:4px}
 #prn .cp{display:inline-block;border:2px solid #111;padding:4px 16px;font-weight:700;font-size:15px;margin-bottom:12px}
@@ -2240,7 +2135,10 @@ body>*:not(#prn){display:none!important}
  document.head.appendChild(st);document.body.appendChild(el);
  const clean=()=>{el.remove();st.remove();window.removeEventListener("afterprint",clean)};
  window.addEventListener("afterprint",clean);setTimeout(clean,120000);
- setTimeout(()=>{try{window.print()}catch(e){clean()}},400)}
+ const imgs=[...el.querySelectorAll("img.dpqr")];
+ let fired=false;const goPrn=()=>{if(fired)return;fired=true;try{window.print()}catch(e){clean()}};
+ Promise.all(imgs.map(im=>im.complete?Promise.resolve():new Promise(res=>{im.onload=res;im.onerror=res}))).then(()=>setTimeout(goPrn,180));
+ setTimeout(goPrn,1800);}
 function mForm(ed){
  if(view!="resv")return mForm0();
  dpNums();
@@ -2288,7 +2186,7 @@ function mForm(ed){
   if(t>0&&p>t)return bad("d_paid");
   const f={cust:getCust(nmv,$("d_p").value),product:its.map(x=>x.p).join("، "),qty:its.reduce((s,x)=>s+(x.q||0),0),branch:br,due:dueVal,vtot:t,vpaid:p,vrem:t-p};
   if(r){const _pr=_cp(r);r.f=Object.assign({},r.f,f);r.items=its;(r.ed=r.ed||[]).push({u:me.u,d:Date.now()});alog("edit",TL("resv")+" #"+r.no+" "+f.product,{k:"arr",p:"m.resv",id:r.id,prev:_pr})}
-  else{const nid=S.n++,dno=dpNext();S.m.resv.push({id:nid,no:dno,ag:me.u,d:Date.now(),s:"res",f,items:its,notes:[],ed:[]});alog("new",TL("resv")+" "+f.product,{k:"arr",p:"m.resv",id:nid,prev:null})}
+  else{const nid=S.n++;S.m.resv.push({id:nid,no:dpNext(),ag:me.u,d:Date.now(),s:"res",f,items:its,notes:[],ed:[]});alog("new",TL("resv")+" "+f.product,{k:"arr",p:"m.resv",id:nid,prev:null})}
   save();close();render()}}
 function mView(id,delFlag){
  if(view!="resv")return mView0(id);
@@ -2331,92 +2229,6 @@ ${lk?"":`<label>${L("addNote")}<textarea id="nt2" rows="2"></textarea></label>`}
 /* ===== v7: internal messages & tasks (pop-up until "read", tasks inside open cases, who-opened report) ===== */
 Object.assign(X.ar,{mgv:"الرسائل"});Object.assign(X.en,{mgv:"Messages"});
 const mgT=(a,e)=>lang=="ar"?a:e;
-function mgSwapNamesEn(s){
- try{(typeof U!=="undefined"?U:[]).forEach(u=>{if(u&&u.n&&u.n.ar&&u.n.en&&u.n.ar!==u.n.en)s=s.split(u.n.ar).join(u.n.en)});}catch(e){}
- return s;
-}
-function mgLocalizeSysText(raw){
- let s=String(raw==null?"":raw);
- if(!s)return "";
- if(lang=="ar")return s;
- // Translate legacy Arabic-only auto-generated system notifications when viewing in English
- if(/^📋\s*تسجيل حضور بواسطة\s+/.test(s)){
-  s=mgSwapNamesEn(s)
-   .replace(/^📋\s*تسجيل حضور بواسطة\s+([^\n:]+):/,"📋 Attendance recorded by $1:")
-   .replace(/\n([^\n]+?)\s+حضّر:\s+([^\n]+)/,(_,a,b)=>"\n"+a+" recorded: "+b.replace(/\s+و\s+/g,", "));
-  return s;
- }
- if(/^(🔄 تحديث على طلب الإجازة|✅ تمت الموافقة على إضافة رصيد COMP|❌ تم رفض طلب إضافة رصيد COMP|🛡️ طلب تأكيد تعديل حضور|✅ تمت الموافقة على تعديل الحضور|❌ تم رفض طلب تعديل الحضور|🚨 تنبيه تجاهل:|🔄 طلب موافقة على تزويد رصيد COMP|🏥 تقرير طبي \(Sick Leave\)|⏱ طلب تأكيد )/.test(s)){
-  const pairs=[
-   ["🔄 تحديث على طلب الإجازة الخاص بك (لا يزال قيد الانتظار ولم تتم الموافقة النهائية بعد):","🔄 Update on your leave request (still pending final approval):"],
-   ["• التبديل: من (","• Switched: from ("],[") إلى (",") to ("],
-   ["• التاريخ المطلوب: ","• Requested date: "],
-   ["• الحالة الحالية: ⏳ في الانتظار (لم يُعتمد بعد)","• Current status: ⏳ Pending (not yet approved)"],
-   ["• ملاحظة الإدارة: ","• Management note: "],
-   ["✅ تمت الموافقة على إضافة رصيد COMP","✅ COMP Credit Addition Approved"],
-   ["❌ تم رفض طلب إضافة رصيد COMP","❌ COMP Credit Addition Rejected"],
-   ["الموظف المستفيد: ","Employee: "],["الموظف: ","Employee: "],
-   ["المضاف: ","Added: "],["الطلب المرفوض: ","Rejected request: "],
-   ["يوم COMP","COMP day(s)"],
-   ["رصيد COMP الحالي بعد الإضافة: ","Current COMP balance after addition: "],
-   ["رصيد COMP الحالي قبل الإضافة: ","Current COMP balance: "],
-   ["بعد الموافقة سيصبح: ","After approval: "],
-   ["🔄 طلب موافقة على تزويد رصيد COMP","🔄 COMP Credit Addition Request"],
-   ["👤 المشرف الطالب للإضافة: ","👤 Requested by Supervisor: "],
-   [" (لنفسه ⚠️)"," (for self ⚠️)"],
-   ["➕ عدد الأيام المطلوبة: ","➕ Requested days: "],
-   ["📌 الحالة / السبب: ","📌 Case / Reason: "],["السبب: ","Reason: "],
-   ["Deferred Day Off — أوف متأجل","Deferred Day Off"],["Full Day — تطبيق","Full Day"],
-   ["🛡️ طلب تأكيد تعديل حضور والانصراف","🛡️ Attendance Edit Confirmation Request"],
-   ["👤 المشرف الطالب للتعديل: ","👤 Requested by Supervisor: "],
-   ["📅 تاريخ اليوم: ","📅 Date: "],["التاريخ: ","Date: "],
-   ["🔴 كان إيه أصلاً (قبل التعديل):","🔴 Original (Before Edit):"],
-   ["🟢 التعديل الجديد المطلوب (بعد التعديل):","🟢 Requested (After Edit):"],
-   ["⚡ ملخص اللي اتغير بالظبط:","⚡ Summary of Changes:"],
-   ["📝 سبب التعديل من المشرف: ","📝 Supervisor's Reason: "],
-   ["افتح تاب Approvals أو Attendance للموافقة أو الرفض.","Open Approvals or Attendance tab to approve or reject."],
-   ["✅ تمت الموافقة على تعديل الحضور","✅ Attendance Edit Approved"],
-   ["كان قبل التعديل: ","Before edit: "],["أصبح بعد الموافقة: ","After approval: "],
-   ["❌ تم رفض طلب تعديل الحضور (اليوم كما هو بدون تغيير)","❌ Attendance Edit Rejected (record unchanged)"],
-   ["المسجّل الحالي كما هو: ","Current record unchanged: "],["التعديل المرفوض: ","Rejected edit: "],
-   ["🚨 تنبيه تجاهل: المشرف ","🚨 Ignored Alert: Supervisor "],
-   [" تجاهل تنبيه تخطي الرصيد!"," ignored a leave balance over-limit alert!"],
-   ["🏥 تقرير طبي (Sick Leave)","🏥 Medical Report (Sick Leave)"],
-   ["الملف: ","File: "],
-   ["افتح تاب Attendance ← أرشيف التقارير الطبية لعرض وتحميل التقرير.","Open Attendance → Medical Reports Archive to view and download."],
-   ["⏱ طلب تأكيد ","⏱ Confirmation Request: "],
-   ["الوقت: ","Time: "],["الموافق المختار: ","Selected Approver: "],
-   ["افتح تاب Attendance للتأكيد.","Open Attendance tab to confirm."],
-   ["الحالة: غير مسجّل / مسح اليوم","Status: Unrecorded / Cleared"],
-   ["غير مسجّل / مسح اليوم","Unrecorded / Clear day"],
-   ["الحالة: ","Status: "],["وقت الدخول (Check In): ","Check In: "],["وقت الخروج (Check Out): ","Check Out: "],
-   ["إجمالي الساعات: ","Total Hours: "],["الفرع / المكان: ","Branch / Location: "],["الفرع: ","Branch: "],
-   ["مقابل رصيد COMP: ","Against COMP: "],["اسم الإجازة الرسمية: ","Official Holiday: "],["إجازة رسمية: ","Holiday: "],
-   ["التقرير الطبي المرفق: ","Medical Report: "],["تقرير طبي: ","Medical: "],
-   ["سجّله في الأصل: ","Originally saved by: "],["غير محدد","—"],["لا يوجد","None"],
-   ["الحالة تغيّرت من [","Status: ["],["وقت الدخول تغيّر من [","Check In: ["],["وقت الخروج تغيّر من [","Check Out: ["],
-   ["عدد الساعات تغيّر من [","Hours: ["],["الفرع تغيّر من [","Branch: ["],["] إلى [","] → ["],
-   ["تحديث مرفق / تفاصيل اليوم","Updated attachment / day details"],
-   ["دخول ","In "],["خروج ","Out "],[" ساعة"," hrs"],["موافقة: ","Approver: "]
-  ];
-  pairs.forEach(([a,e])=>{s=s.split(a).join(e)});
-  s=mgSwapNamesEn(s);
- }
- return s;
-}
-function mgTxt(m){
- if(!m)return "";
- if(lang=="ar"&&m.xAr)return m.xAr;
- if(lang!="ar"&&m.xEn)return m.xEn;
- return mgLocalizeSysText(m.x);
-}
-function attLocRs(rs){
- let s=String(rs==null?"":rs);
- if(lang=="ar"){
-  return s.replace(/^Deferred Day Off(?:\s*—\s*أوف متأجل)?/,"أوف متأجل (Deferred Day Off)").replace(/^Full Day(?:\s*—\s*تطبيق)?/,"تطبيق (Full Day)");
- }
- return s.replace(/\s*—\s*أوف متأجل/g,"").replace(/\s*—\s*تطبيق/g,"").replace(/^أوف متأجل\s*\(Deferred Day Off\)/,"Deferred Day Off").replace(/^تطبيق\s*\(Full Day\)/,"Full Day");
-}
 const mgH=s=>esc(s).replace(/\n/g,"<br>");
 const MG={d:{},s:{},es:null,ready:false,shown:null,bt:0,lg:0,abs:0};
 (function(){const st=document.createElement("style");st.textContent=`
@@ -2467,7 +2279,7 @@ function mgAbs(){if(!me||me.r!="owner")return;const n=Date.now();
  const l=U.filter(x=>x.u!=me.u&&!x.off&&!isTU(x.u)&&x.r!="cco"&&(!(MG.s[x.u]&&MG.s[x.u].t)||n-MG.s[x.u].t>=864e5));
  if(!l.length)return;const day=new Date().toISOString().slice(0,10);if(!nfNew("mgabs:"+day+":"+me.u))return;
  mgToast("🚫",mgT("موظفين مفتحوش التطبيق","Employees who did not open the app"),
-  l.slice(0,6).map(x=>nm(x.u)).join(mgT("، ",", "))+(l.length>6?" +"+(l.length-6):""),
+  l.slice(0,6).map(x=>nm(x.u)).join("، ")+(l.length>6?" +"+(l.length-6):""),
   [[mgT("عرض التقرير","Open report"),()=>{view="mgv";render()},"gr"],[mgT("تمام","OK"),()=>{}]])}
 
 /* ---- toast (same look as the existing case notifications) ---- */
@@ -2481,12 +2293,12 @@ function mgHide(e){e.classList.remove("on");clearTimeout(e._h);e._h=setTimeout((
 function mgPop(){let el=$("mgpop");if(!el){el=document.createElement("div");el.id="mgpop";el.setAttribute("role","alertdialog");document.body.appendChild(el)}
  const l=me?mgUnread():[];
  if(!l.length){mgHide(el);MG.shown=null;return}
- const m=l[0],mx=mgTxt(m);
+ const m=l[0];
  if(MG.shown!=m.id){MG.shown=m.id;beep(3);try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}
-  try{if("Notification" in window&&Notification.permission=="granted")new Notification(nm(m.f)+(m.k=="t"?" • "+mgT("تاسك","Task"):""),{body:mx,tag:"mg"+m.id})}catch(e){}}
- el.innerHTML=`<div class="mgc"><div style="font-size:34px;line-height:1">${m.k=="t"?"📌":"💬"}</div><h2 style="margin:6px 0 2px">${m.k=="t"?mgT("تاسك جديد","New task"):mgT("رسالة جديدة","New message")}</h2><small style="color:var(--mut)">${mgT("من","From")}: <b>${esc(nm(m.f))}</b> • ${fdt(m.d)}${l.length>1?" • "+mgT("وفي "+(l.length-1)+" كمان","+"+(l.length-1)+" more"):""}</small><div class="mgb">${mgH(mx)}</div>${m.k=="t"?`<small style="color:var(--mut)">${mgT("التاسك ده هيفضل عندك في الحالات المفتوحة لحد ما تدوس تم.","This task stays in your open cases until you press Done.")}</small>`:""}<button class="btn gr" id="mgrd" style="width:100%;margin-top:14px">${mgT("قريت","Read")} ✓</button></div>`;
+  try{if("Notification" in window&&Notification.permission=="granted")new Notification(nm(m.f)+(m.k=="t"?" • "+mgT("تاسك","Task"):""),{body:m.x,tag:"mg"+m.id})}catch(e){}}
+ el.innerHTML=`<div class="mgc"><div style="font-size:34px;line-height:1">${m.k=="t"?"📌":"💬"}</div><h2 style="margin:6px 0 2px">${m.k=="t"?mgT("تاسك جديد","New task"):mgT("رسالة جديدة","New message")}</h2><small style="color:var(--mut)">${mgT("من","From")}: <b>${esc(nm(m.f))}</b> • ${fdt(m.d)}${l.length>1?" • "+mgT("وفي "+(l.length-1)+" كمان","+"+(l.length-1)+" more"):""}</small><div class="mgb">${mgH(m.x)}</div>${m.k=="t"?`<small style="color:var(--mut)">${mgT("التاسك ده هيفضل عندك في الحالات المفتوحة لحد ما تدوس تم.","This task stays in your open cases until you press Done.")}</small>`:""}<button class="btn gr" id="mgrd" style="width:100%;margin-top:14px">${mgT("قريت","Read")} ✓</button></div>`;
  el.classList.add("on");$("mgrd").onclick=()=>mgRead(m.id)}
-function mgPatch(id,node,obj){return fetch(DB.url+"/d/mg/"+id+"/"+node+".json",{method:"PATCH",body:JSON.stringify(obj)}).then(r=>{if(!r.ok)throw 0;if((node==="dn"||node==="cf")&&window.triggerServerPushNow)window.triggerServerPushNow(250)})}
+function mgPatch(id,node,obj){return fetch(DB.url+"/d/mg/"+id+"/"+node+".json",{method:"PATCH",body:JSON.stringify(obj)}).then(r=>{if(!r.ok)throw 0})}
 function mgRead(id){const n=Date.now(),u=me.u;mgLocal(id,["r",u],n);
  mgPatch(id,"r",{[u]:n}).catch(()=>{mgLocal(id,["r",u],null);if(me)mgPop()});
  mgPop();mgTasks()}
@@ -2495,7 +2307,7 @@ function mgRead(id){const n=Date.now(),u=me.u;mgLocal(id,["r",u],n);
 function mgMyTasks(){return Object.values(MG.d||{}).filter(m=>m&&m.k=="t"&&m.to&&m.to[me.u]&&m.r&&m.r[me.u]&&!(m.cf&&m.cf[me.u])).sort((x,y)=>x.d-y.d)}
 function mgTasks(){const old=$("mgtk");if(old)old.remove();const a=$("app");if(!me||!a)return;const l=mgMyTasks();if(!l.length)return;
  a.insertAdjacentHTML("afterbegin",`<div class="box" id="mgtk" style="border-inline-start:6px solid var(--red)"><h3>📌 ${mgT("مهامك المفتوحة","Your open tasks")} (${l.length})</h3>${l.map(m=>{const dn=m.dn&&m.dn[me.u];
-  return `<div class="tk cs"><span style="font-size:20px">📌</span><div class="t">${mgH(mgTxt(m))}<small>${mgT("تاسك من","Task from")}: ${esc(nm(m.f))} • ${fdt(m.d)}</small></div>${dn?`<span class="tag" style="--c:var(--amb)">⏳ ${mgT("بانتظار تأكيد","Waiting for")} ${esc(nm(m.f))}</span>`:`<button class="btn gr s" data-mgd="${esc(m.id)}">${mgT("تم","Done")}</button>`}</div>`}).join("")}</div>`);
+  return `<div class="tk cs"><span style="font-size:20px">📌</span><div class="t">${mgH(m.x)}<small>${mgT("تاسك من","Task from")}: ${esc(nm(m.f))} • ${fdt(m.d)}</small></div>${dn?`<span class="tag" style="--c:var(--amb)">⏳ ${mgT("بانتظار تأكيد","Waiting for")} ${esc(nm(m.f))}</span>`:`<button class="btn gr s" data-mgd="${esc(m.id)}">${mgT("تم","Done")}</button>`}</div>`}).join("")}</div>`);
  $("mgtk").querySelectorAll("[data-mgd]").forEach(x=>x.onclick=()=>mgDone(x.dataset.mgd))}
 function mgDone(id){if(!me||!confirm(mgT("تأكيد إنك خلّصت التاسك؟ هيتبعت لمرسله للتأكيد.","Mark this task as done? It goes back to the sender to confirm.")))return;
  const n=Date.now(),u=me.u;mgLocal(id,["dn",u],n);
@@ -2503,7 +2315,7 @@ function mgDone(id){if(!me||!confirm(mgT("تأكيد إنك خلّصت التا�
 
 /* ---- sender side ---- */
 function mgConfirm(id,u){const n=Date.now();mgLocal(id,["cf",u],n);mgPatch(id,"cf",{[u]:n}).catch(()=>{mgLocal(id,["cf",u],null);mgPaint()});mgPaint();mgBadgeRefresh()}
-function mgReopen(id,u){const m=MG.d&&MG.d[id];mgLocal(id,["dn",u],null);mgLocal(id,["cf",u],null);try{if(u&&u!=me.u&&window.pushNotify)window.pushNotify([u],"🔄 Task Reopened • "+((me.n&&me.n.en)||nm(me.u)),(m&&(m.xEn||m.x))||"","mgro_"+id+"_"+u+"_"+Date.now(),true)}catch(e){}mgPatch(id,"dn",{[u]:null}).catch(()=>{});mgPaint();mgBadgeRefresh()}
+function mgReopen(id,u){mgLocal(id,["dn",u],null);mgLocal(id,["cf",u],null);mgPatch(id,"dn",{[u]:null}).catch(()=>{});mgPaint();mgBadgeRefresh()}
 function mgDel(id){if(!confirm(mgT("تمسح الرسالة دي من عند الجميع؟","Delete this message for everyone?")))return;
  delete MG.d[id];fetch(DB.url+"/d/mg/"+id+".json",{method:"DELETE"}).catch(()=>{});mgPaint()}
 function mgBadge(){if(!me||isCco())return"";let c=0;
@@ -2512,9 +2324,9 @@ function mgBadgeRefresh(){document.querySelectorAll('nav button[data-v="mgv"]').
 function mgNotify(){if(!me||isCco())return;
  Object.values(MG.d||{}).forEach(m=>{if(!m||!m.f||!m.to)return;
   if(m.k=="t"&&m.dn&&(m.f==me.u))Object.keys(m.dn).forEach(u=>{if(m.cf&&m.cf[u])return;if(!nfNew("mgd:"+m.id+":"+u+":"+me.u))return;
-   mgToast("✅",mgT("تاسك اتنفذ","Task done")+" • "+nm(u),mgTxt(m),[[mgT("تأكيد","Confirm"),()=>mgConfirm(m.id,u),"gr"],[mgT("فتح","Open"),()=>{view="mgv";render()}]])});
+   mgToast("✅",mgT("تاسك اتنفذ","Task done")+" • "+nm(u),m.x,[[mgT("تأكيد","Confirm"),()=>mgConfirm(m.id,u),"gr"],[mgT("فتح","Open"),()=>{view="mgv";render()}]])});
   if(me.r=="owner"&&m.f!=me.u&&!m.to[me.u]){const f=U.find(x=>x.u==m.f);
-   if(f&&nfNew("mgs:"+m.id+":"+me.u))mgToast(m.k=="t"?"📌":"💬",(m.k=="t"?mgT("تاسك من ","Task from "):mgT("رسالة من ","Message from "))+nm(m.f),(m.all?mgT("للكل","To all"):Object.keys(m.to).map(nm).join(mgT("، ",", ")))+" — "+mgTxt(m),[[mgT("فتح","Open"),()=>{view="mgv";render()},"gr"],[mgT("تمام","OK"),()=>{}]])}})}
+   if(f&&nfNew("mgs:"+m.id+":"+me.u))mgToast(m.k=="t"?"📌":"💬",(m.k=="t"?mgT("تاسك من ","Task from "):mgT("رسالة من ","Message from "))+nm(m.f),(m.all?mgT("للكل","To all"):Object.keys(m.to).map(nm).join("، "))+" — "+m.x,[[mgT("فتح","Open"),()=>{view="mgv";render()},"gr"],[mgT("تمام","OK"),()=>{}]])}})}
 function mgSt(m,u){const r=m.r&&m.r[u],dn=m.dn&&m.dn[u],cf=m.cf&&m.cf[u];let c,t;
  if(m.k=="t"){if(cf){c="done";t="✅ "+mgT("مؤكد","Confirmed")}else if(dn){c="prog";t="✔ "+mgT("خلّص — بانتظار التأكيد","Done — awaiting confirm")}else if(r){c="mid";t="👁 "+mgT("قرأ — لسه مخلصش","Read — not done")}else{c="hi";t="⏳ "+mgT("لم يقرأ","Unread")}}
  else{if(r){c="done";t="👁 "+mgT("قرأ","Read")+" "+fdt(r)}else{c="hi";t="⏳ "+mgT("لم يقرأ","Unread")}}
@@ -2527,7 +2339,7 @@ function mgSend(){const x=$("mgx").value.trim(),k=(document.querySelector('input
   m={id,f:me.u,k,x,d:Date.now(),to};if(Object.keys(to).length==tot)m.all=1;
  er.textContent="...";MG.d[id]=m;
  fetch(DB.url+"/d/mg/"+id+".json",{method:"PUT",body:JSON.stringify(m)}).then(r=>{if(!r.ok)throw 0;er.textContent="";$("mgx").value="";
-   document.querySelectorAll("#mgto input").forEach(c=>c.checked=false);try{window.mgUpd&&window.mgUpd()}catch(e){}mgPaint();if(window.triggerServerPushNow)window.triggerServerPushNow(250);try{if(window.pushNotify){const rec=Object.keys(to),fEn=(me.n&&me.n.en)||nm(m.f);const ows=U.filter(a=>a.r=="owner"&&!a.off&&a.u!=me.u&&!to[a.u]).map(a=>a.u);if(ows.length)window.pushNotify(ows,(m.k=="t"?"📌 Task from ":"💬 Message from ")+fEn,(m.all?"To all":rec.map(u=>(U.find(a=>a.u==u)?.n?.en)||nm(u)).join(", "))+" — "+m.x,"mgs_"+m.id,false)}}catch(e){}})
+   document.querySelectorAll("#mgto input").forEach(c=>c.checked=false);try{window.mgUpd&&window.mgUpd()}catch(e){}mgPaint();try{window.pushNotify&&window.pushNotify(Object.keys(to),nm(m.f)+(m.k=="t"?" • تاسك جديد":" • رسالة جديدة"),m.x,"mg"+m.id,m.k=="t")}catch(e){}})
   .catch(()=>{delete MG.d[id];er.textContent=mgT("ماتبعتتش — اتأكد من الاتصال","Not sent — check your connection");mgPaint()})}
 function mgV(a){const us=U.filter(x=>x.u!=me.u&&!x.off&&!isTU(x.u)&&x.r!="cco");
  a.innerHTML=`<div class="box mgform"><h3>${mgT("رسالة / تاسك جديد","New message / task")}</h3>
@@ -2551,8 +2363,8 @@ function mgPaint(){const A=$("mglist");if(!A||!me)return;const n=Date.now();
  const all=Object.values(MG.d||{}).filter(m=>m&&m.id&&m.f&&m.to);
  const vis=all.filter(m=>me.r=="owner"||m.f==me.u||m.to[me.u]).sort((a,b)=>b.d-a.d);
  const pend=[];vis.forEach(m=>{if(m.k=="t"&&m.dn&&(m.f==me.u||me.r=="owner"))Object.keys(m.dn).forEach(u=>{if(!(m.cf&&m.cf[u]))pend.push([m,u])})});
- A.innerHTML=(pend.length?`<div class="box" style="border-inline-start:6px solid var(--amb)"><h3>✅ ${mgT("بانتظار تأكيدك","Waiting for your confirmation")} (${pend.length})</h3>${pend.map(([m,u])=>`<div class="tk"><div class="t"><b>${esc(nm(u))}</b> ${mgT("خلّص","finished")}: ${mgH(mgTxt(m))}<small>${mgT("تاسك من","Task from")}: ${esc(nm(m.f))} • ${fdt(m.dn[u])}</small></div><button class="btn gr s" data-mgc="${esc(m.id)}|${esc(u)}">${mgT("تأكيد","Confirm")}</button><button class="btn g s" data-mgo="${esc(m.id)}|${esc(u)}">↩ ${mgT("رجّعها","Reopen")}</button></div>`).join("")}</div>`:"")
- +`<div class="box"><h3>${mgT("الرسائل والتاسكات","Messages & tasks")} (${vis.length})</h3>${vis.slice(0,60).map(m=>`<div class="mgm"><div style="display:flex;gap:8px;align-items:center;justify-content:space-between"><b>${m.k=="t"?"📌":"💬"} ${esc(nm(m.f))} ← ${esc(m.all?mgT("كل الفريق","All team"):Object.keys(m.to).map(nm).join(mgT("، ",", ")))}</b>${(m.f==me.u||me.r=="owner")?`<button class="btn g s dl" data-mgx="${esc(m.id)}">${TL("del")}</button>`:""}</div><small style="color:var(--mut)">${fdt(m.d)}</small><div class="mgx">${mgH(mgTxt(m))}</div><div class="mgch">${Object.keys(m.to).map(u=>mgSt(m,u)).join("")}</div></div>`).join("")||`<div class="empty">${mgT("لا توجد رسائل","No messages yet")}</div>`}</div>`;
+ A.innerHTML=(pend.length?`<div class="box" style="border-inline-start:6px solid var(--amb)"><h3>✅ ${mgT("بانتظار تأكيدك","Waiting for your confirmation")} (${pend.length})</h3>${pend.map(([m,u])=>`<div class="tk"><div class="t"><b>${esc(nm(u))}</b> ${mgT("خلّص","finished")}: ${mgH(m.x)}<small>${mgT("تاسك من","Task from")}: ${esc(nm(m.f))} • ${fdt(m.dn[u])}</small></div><button class="btn gr s" data-mgc="${esc(m.id)}|${esc(u)}">${mgT("تأكيد","Confirm")}</button><button class="btn g s" data-mgo="${esc(m.id)}|${esc(u)}">↩ ${mgT("رجّعها","Reopen")}</button></div>`).join("")}</div>`:"")
+ +`<div class="box"><h3>${mgT("الرسائل والتاسكات","Messages & tasks")} (${vis.length})</h3>${vis.slice(0,60).map(m=>`<div class="mgm"><div style="display:flex;gap:8px;align-items:center;justify-content:space-between"><b>${m.k=="t"?"📌":"💬"} ${esc(nm(m.f))} ← ${esc(m.all?mgT("كل الفريق","All team"):Object.keys(m.to).map(nm).join("، "))}</b>${(m.f==me.u||me.r=="owner")?`<button class="btn g s dl" data-mgx="${esc(m.id)}">${TL("del")}</button>`:""}</div><small style="color:var(--mut)">${fdt(m.d)}</small><div class="mgx">${mgH(m.x)}</div><div class="mgch">${Object.keys(m.to).map(u=>mgSt(m,u)).join("")}</div></div>`).join("")||`<div class="empty">${mgT("لا توجد رسائل","No messages yet")}</div>`}</div>`;
  A.querySelectorAll("[data-mgc]").forEach(b=>b.onclick=()=>{const[i,u]=b.dataset.mgc.split("|");mgConfirm(i,u)});
  A.querySelectorAll("[data-mgo]").forEach(b=>b.onclick=()=>{const[i,u]=b.dataset.mgo.split("|");mgReopen(i,u)});
  A.querySelectorAll("[data-mgx]").forEach(b=>b.onclick=()=>mgDel(b.dataset.mgx));
@@ -2582,7 +2394,6 @@ function bkQuit(){close();_bkExit=true;try{window.close()}catch(e){}
 function bkPush(){try{history.pushState({g:1},"")}catch(e){}}
 function bkGuard(){if(_bkTouch&&me&&!(history.state&&history.state.g)){bkPush();_bkExit=false;_bkN=0}}
 window.addEventListener("popstate",e=>{
- if(typeof window.__gsBack==="function"&&window.__gsBack()){bkPush();return}
  if(!_bkTouch||_bkExit||!me||(e.state&&e.state.g))return;
  const o=$("ov");
  if(o&&o.classList.contains("on")){bkPush();close();return}
@@ -3032,8 +2843,7 @@ function showUpdateSplash(){
   document.body.appendChild(p);
  }catch(e){}
 }
-try{if(location.search&&location.search.indexOf("r=")>=0&&history.replaceState){const _u=new URL(location.href);_u.searchParams.delete("r");history.replaceState(history.state,"",_u.pathname+_u.search+_u.hash)}}catch(e){}
-try{const MGV=window.__MGV="v142";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v117";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -3088,7 +2898,7 @@ function cmForm(id){const r=id?S.m.cm.find(x=>x.id==id):null,f=r?r.f:{date:cmDay
  if($("dl"))$("dl").onclick=()=>ownDel(()=>{S.m.cm=S.m.cm.filter(x=>x.id!=r.id)});
  $("sv").onclick=()=>{const g=k=>$("cm_"+k).value.trim(),v={branch:g("branch"),date:g("date"),cashier:g("cashier"),sale:g("sale"),terminal:g("terminal"),reason:g("reason"),otype:g("otype"),det:g("det"),sv:g("sv"),amt:g("amt"),cmt:g("cmt")};
   const bad=["branch","date","cashier","amt"].find(k=>!v[k]);if(bad){$("cm_"+bad).focus();$("cm_"+bad).style.borderColor="var(--red)";return}
-  if(r){const _pr=_cp(r);r.f=v;if(me.r=="owner")r.ag=$("cm_ag").value;alog("edit",TL("cm")+" "+v.cashier,{k:"arr",p:"m.cm",id:r.id,prev:_pr})}else{const nid=S.n++;S.m.cm.push({id:nid,ag:$("cm_ag")?$("cm_ag").value:me.u,d:Date.now(),s:"new",f:v,notes:[]});alog("new",TL("cm")+" "+v.cashier,{k:"arr",p:"m.cm",id:nid,prev:null});try{if(me.r!="owner"&&window.pushNotify)window.pushNotify(["owner"],"🧾 Cashier Mistake • "+v.branch,"Cashier "+v.cashier+(v.reason?" • "+v.reason:"")+" — "+v.amt,"cmnew_"+nid,true)}catch(e){}}
+  if(r){const _pr=_cp(r);r.f=v;if(me.r=="owner")r.ag=$("cm_ag").value;alog("edit",TL("cm")+" "+v.cashier,{k:"arr",p:"m.cm",id:r.id,prev:_pr})}else{const nid=S.n++;S.m.cm.push({id:nid,ag:$("cm_ag")?$("cm_ag").value:me.u,d:Date.now(),s:"new",f:v,notes:[]});alog("new",TL("cm")+" "+v.cashier,{k:"arr",p:"m.cm",id:nid,prev:null})}
   save();close();render()}}
 const CM_H=["Branch","Date","Cashier ID","Sale Transaction No.","Terminal No.","Reason","Order Type","Details","Cashier Shift S.V","Total Mistake Amount","Comment"],CM_W=[16,12,14,22,14,24,16,42,20,20,28];
 const CM_STY=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="d\\-m\\-yyyy"/></numFmts><fonts count="4"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="14"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><sz val="10"/><color rgb="FF000000"/><name val="Arial"/></font></fonts><fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFF0000"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFCE5CD"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF4CCCC"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FF000000"/></left><right style="thin"><color rgb="FF000000"/></right><top style="thin"><color rgb="FF000000"/></top><bottom style="thin"><color rgb="FF000000"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="9"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="3" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="3" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="164" fontId="3" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="164" fontId="3" fillId="4" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="4" fontId="3" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="4" fontId="3" fillId="4" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
@@ -3137,7 +2947,7 @@ async function sesRestore(){
  finally{if(rt&&!document.getElementById("__webOtpGate"))rt.style.visibility="";hideRefreshSplash(ok)}}
 /* ===== Requests tab: annual leave / day off / unpaid leave / shift. Each week (Sun-Sat) closes the Wednesday before it at 12:00 PM Cairo time ===== */
 Object.assign(X.ar,{rq:"الطلبات"});Object.assign(X.en,{rq:"Requests"});
-const RQ_WK=0,RQ_BK=3,RQ_EM=24,RQ_H=1,RQI={al:"🏖️",off:"🛌",cp:"🔁",up:"💸",sh:"🕒",em:"🚨"},RQ=()=>S.rq||(S.rq=[]),rqN=()=>RQ().filter(q=>q.s=="pend").length;
+const RQ_WK=0,RQ_BK=4,RQ_EM=24,RQ_H=12,RQI={al:"🏖️",off:"🛌",cp:"🔁",up:"💸",sh:"🕒",em:"🚨"},RQ=()=>S.rq||(S.rq=[]),rqN=()=>RQ().filter(q=>q.s=="pend").length;
 const rqKL=k=>({al:mgT("إجازة سنوية","Annual leave"),off:mgT("أوف","Day off"),cp:mgT("بدل راحة (COMP)","COMP leave"),up:mgT("إجازة بدون مرتب","Unpaid leave"),sh:mgT("شفت معين","Specific shift"),em:mgT("ظرف طارئ","Emergency")})[k]||k;
 const rqSL=s=>s=="am"?mgT("صباحي: 8 ص – 5 م","Morning: 8:00 AM – 5:00 PM"):mgT("مسائي: 4 م – 1 ص","Evening: 4:00 PM – 1:00 AM");
 const rqT=s=>{const[y,m,d]=s.split("-").map(Number);return Date.UTC(y,m-1,d)};
@@ -3146,7 +2956,7 @@ const rqD=s=>new Date(rqT(s)).toLocaleDateString(rqLoc(),{weekday:"short",day:"n
 const rqF=c=>new Date(c).toLocaleDateString(rqLoc(),{weekday:"long",day:"numeric",month:"long",timeZone:"UTC"});
 const rqDays=q=>Math.round((rqT(q.b||q.a)-rqT(q.a))/day)+1;
 function rqInfo(q){const e="",dCnt=rqDays(q),dLbl=dCnt+" "+(dCnt==1?mgT("يوم","day"):mgT("أيام","days"));if(q.k=="al"||q.k=="up"||q.k=="cp")return (q.b&&q.b!=q.a?(mgT("من ","From ")+rqD(q.a)+mgT(" إلى "," → ")+rqD(q.b)):rqD(q.a))+" ("+dLbl+")"+e;return rqD(q.a)+(q.k=="sh"?" • "+rqSL(q.sh):" ("+dLbl+")")+e}
-const rqMetaHtml=q=>`${q.origK&&q.origK!=q.k?`<small style="color:var(--amb);font-weight:700">🔄 ${mgT("تم تعديل النوع من الإدارة (كان: ","Changed by management (was: ")}${rqKL(q.origK)} ${lang=="ar"?"←":"→"} ${rqKL(q.k)})${q.s=="pend"?mgT(" • لا يزال قيد المراجعة ولم يُعتمد بعد"," • Still pending approval"):""}</small>`:(q.modAt&&q.s=="pend"?`<small style="color:var(--amb);font-weight:700">🔄 ${mgT("تم تعديل الطلب من الإدارة • لا يزال قيد المراجعة ولم يُعتمد بعد","Updated by management • Still pending approval")}</small>`:"")}${q.empAck&&q.modAt&&q.empAck>=q.modAt?`<small style="color:var(--grn);font-weight:700">👍 ${mgT("الموظف ضغط Okay (اطّلع على التبديل)","Employee tapped Okay (seen)")} • ${fdt(q.empAck)}</small>`:""}<small style="color:var(--ink);font-weight:600">📅 ${mgT("المطلوب:","Requested for:")} ${rqInfo(q)}</small><small>🕒 ${mgT("تاريخ الإرسال:","Sent on:")} ${fdt(q.d)}</small>${q.modNote?`<small style="color:var(--amb);font-weight:600">💬 ${mgT("ملاحظة الإدارة:","Management note:")} ${esc(q.modNote)}</small>`:""}`;
+const rqMetaHtml=q=>`${q.origK&&q.origK!=q.k?`<small style="color:var(--amb);font-weight:700">🔄 ${mgT("تم تعديل النوع من الإدارة (كان: ","Changed by management (was: ")}${rqKL(q.origK)} ← ${rqKL(q.k)})${q.s=="pend"?mgT(" • لا يزال قيد المراجعة ولم يُعتمد بعد"," • Still pending approval"):""}</small>`:(q.modAt&&q.s=="pend"?`<small style="color:var(--amb);font-weight:700">🔄 ${mgT("تم تعديل الطلب من الإدارة • لا يزال قيد المراجعة ولم يُعتمد بعد","Updated by management • Still pending approval")}</small>`:"")}${q.empAck&&q.modAt&&q.empAck>=q.modAt?`<small style="color:var(--grn);font-weight:700">👍 ${mgT("الموظف ضغط Okay (اطّلع على التبديل)","Employee tapped Okay (seen)")} • ${fdt(q.empAck)}</small>`:""}<small style="color:var(--ink);font-weight:600">📅 ${mgT("المطلوب:","Requested for:")} ${rqInfo(q)}</small><small>🕒 ${mgT("تاريخ الإرسال:","Sent on:")} ${fdt(q.d)}</small>${q.modNote?`<small style="color:var(--amb);font-weight:600">💬 ${mgT("ملاحظة الإدارة:","Management note:")} ${esc(q.modNote)}</small>`:""}`;
 function rqWall(ms){const p={};new Intl.DateTimeFormat("en-US",{timeZone:"Africa/Cairo",hourCycle:"h23",year:"numeric",month:"numeric",day:"numeric",hour:"numeric",minute:"numeric",second:"numeric"}).formatToParts(ms).forEach(x=>p[x.type]=+x.value);return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second)}
 function rqCut(ds){const t=rqT(ds),off=(new Date(t).getUTCDay()-RQ_WK+7)%7;return t-off*day-RQ_BK*day+RQ_H*hr}
 const rqOk=(ds,em)=>em?rqT(ds)-rqWall(Date.now())>=RQ_EM*hr:rqWall(Date.now())<rqCut(ds);
@@ -3154,7 +2964,7 @@ function rqCd(){let x=Math.max(0,Math.floor((rqNext()-rqWall(Date.now()))/1000))
  return (d?d+mgT(" يوم "," d "):"")+h+mgT(" ساعة "," h ")+m+mgT(" دقيقة "," m ")+sc+mgT(" ثانية"," s")+mgT(" متبقية"," left")}
 if(!window.rqTm)window.rqTm=setInterval(()=>{const e=document.getElementById("rqcd");if(e)e.textContent=rqCd()},1000);
 function rqMin(em){const t=rqWall(Date.now());for(let i=0;i<40;i++){const s=new Date(t+i*day).toISOString().slice(0,10);if(rqOk(s,em))return s}return""}
-function rqNext(){const w=rqWall(Date.now()),b=new Date(w);let c=Date.UTC(b.getUTCFullYear(),b.getUTCMonth(),b.getUTCDate(),RQ_H);c+=((4-b.getUTCDay()+7)%7)*day;if(c<=w)c+=7*day;return c}
+function rqNext(){const w=rqWall(Date.now()),b=new Date(w);let c=Date.UTC(b.getUTCFullYear(),b.getUTCMonth(),b.getUTCDate(),RQ_H);c+=((3-b.getUTCDay()+7)%7)*day;if(c<=w)c+=7*day;return c}
 const rqTag=s=>`<span class="tag ${s=="ok"?"done":s=="rej"?"hi":"prog"}">${s=="ok"?mgT("تمت الموافقة","Approved"):s=="rej"?mgT("مرفوض","Rejected"):mgT("في الانتظار","Pending")}</span>`;
 let rqFl="all";
 function rqEmpAck(id){
@@ -3170,7 +2980,7 @@ const rqRow=(q,own)=>{const o=me.r=="owner",mine=q.u==me.u;let b="";
   if(q.s!="ok")b+=`<button class="btn g s" data-rd="${q.id}">${q.s=="pend"?mgT("إلغاء","Cancel"):mgT("حذف","Delete")}</button>`;
  }
  return `<div class="tk"><span style="font-size:20px">${RQI[q.k]||"📋"}</span><div class="t">${own?"":esc(nm(q.u))+" — "}${rqKL(q.k)}${rqMetaHtml(q)}${q.n?`<small>📝 ${esc(q.n)}</small>`:""}</div>${rqTag(q.s)}<div class="row" style="margin:0">${b}</div></div>`};
-function rqSet(id,s2){if(me.r!="owner")return;const q=RQ().find(x=>x.id==id);if(!q||q.s==s2)return;const _pq=_cp(q);q.s=s2;if(s2=="pend"){delete q.dec;delete q.by}else{q.dec=Date.now();q.by=me.u}alog("edit",rqKL(q.k)+" "+nm(q.u)+" "+s2,{k:"arr",p:"rq",id:q.id,prev:_pq});save();render()}
+function rqSet(id,s2){if(me.r!="owner")return;const q=RQ().find(x=>x.id==id);if(!q||q.s==s2)return;const _pq=_cp(q);q.s=s2;if(s2=="pend"){delete q.dec;delete q.by}else{q.dec=Date.now();q.by=me.u}alog("edit",rqKL(q.k)+" "+nm(q.u)+" "+s2,{k:"arr",p:"rq",id:q.id,prev:_pq});save();try{if(s2!="pend"&&q.u&&q.u!=me.u&&window.pushNotify)window.pushNotify([q.u],(s2=="ok"?"✅ تمت الموافقة على طلبك":"❌ تم رفض طلبك"),rqKL(q.k)+" — "+rqInfo(q),"rqd_"+q.id+"_"+s2+"_"+Date.now(),false)}catch(e){}render()}
 function rqEditPend(id){
  if(!me||me.r!="owner")return;
  const q=RQ().find(x=>x.id==id);if(!q)return;
@@ -3204,23 +3014,16 @@ function rqEditPend(id){
   q.s="pend";delete q.dec;delete q.by;delete q.empAck;
   q.modAt=Date.now();q.modBy=me.u;
   if(nt)q.modNote=nt;else delete q.modNote;
-  const prevK=_pq.k,newK=q.k;
   const newKL=rqKL(q.k);
   alog("edit","Switch req "+nm(q.u)+": "+oldKL+" -> "+newKL+" (pending)",{k:"arr",p:"rq",id:q.id,prev:_pq});
   save();
   try{
-   if(typeof attSendMsg==="function"&&q.u&&q.u!=me.u)attSendMsg([q.u],()=>mgT(
-    "🔄 تحديث على طلب الإجازة الخاص بك (لا يزال قيد الانتظار ولم تتم الموافقة النهائية بعد):\n"
-    +"• التبديل: من ("+rqKL(prevK)+") إلى ("+rqKL(newK)+")\n"
+   const msgTxt="🔄 تحديث على طلب الإجازة الخاص بك (لا يزال قيد الانتظار ولم تتم الموافقة النهائية بعد):\n"
+    +"• التبديل: من ("+oldKL+") إلى ("+newKL+")\n"
     +"• التاريخ المطلوب: "+rqInfo(q)+"\n"
     +"• الحالة الحالية: ⏳ في الانتظار (لم يُعتمد بعد)"
-    +(nt?"\n• ملاحظة الإدارة: "+nt:""),
-    "🔄 Update on your leave request (still pending final approval):\n"
-    +"• Switched: from ("+rqKL(prevK)+") to ("+rqKL(newK)+")\n"
-    +"• Requested date: "+rqInfo(q)+"\n"
-    +"• Current status: ⏳ Pending (not yet approved)"
-    +(nt?"\n• Management note: "+nt:"")
-   ));
+    +(nt?"\n• ملاحظة الإدارة: "+nt:"");
+   if(typeof attSendMsg==="function"&&q.u&&q.u!=me.u)attSendMsg([q.u],msgTxt);
   }catch(e){}
   close();render();
  };
@@ -3231,7 +3034,7 @@ function rqAskDel(id){const q=RQ().find(x=>x.id==id);if(!q)return;if(me.r!="owne
 function rqBind(a){a.querySelectorAll("[data-rs]").forEach(b=>b.onclick=()=>{const p=b.dataset.rs.split(":");rqSet(p[0],p[1])});a.querySelectorAll("[data-re]").forEach(b=>b.onclick=()=>rqEditPend(b.dataset.re));a.querySelectorAll("[data-rk]").forEach(b=>b.onclick=()=>rqEmpAck(b.dataset.rk));a.querySelectorAll("[data-rd]").forEach(b=>b.onclick=()=>rqAskDel(b.dataset.rd));a.querySelectorAll("[data-rf]").forEach(b=>b.onclick=()=>{rqFl=b.dataset.rf;render()})}
 const rqChips=()=>{const c=k=>k=="all"?RQ().length:RQ().filter(q=>q.s==k).length;return `<div class="row">${[["all",mgT("الكل","All")],["pend",mgT("في الانتظار","Pending")],["ok",mgT("تمت الموافقة","Approved")],["rej",mgT("مرفوض","Rejected")]].map(([k,t])=>`<button class="btn ${rqFl==k?"":"g "}s" data-rf="${k}">${t} (${c(k)})</button>`).join("")}</div>`};
 function rqV(a){const own=me.r!="owner",l=RQ().filter(q=>own?q.u==me.u:true).filter(q=>rqFl=="all"||q.s==rqFl).sort((x,y)=>y.d-x.d),nx=rqNext();
- a.innerHTML=`<div class="box" style="border-inline-start:6px solid var(--amb)"><b>${mgT("آخر ميعاد للطلبات: ","Requests close: ")}${rqF(nx-day)} ${mgT("الساعة 1 صباحًا","at 1:00 AM")} (<span id="rqcd">${rqCd()}</span>)</b><div style="color:var(--mut);font-size:13px">${mgT("بتوقيت القاهرة، للأسبوع اللي بيبدأ ","Cairo time, for the week starting ")}${rqF(nx+RQ_BK*day)} (${mgT("الأسبوع من الأحد للسبت","week runs Sunday–Saturday")}). ${mgT("الأسابيع الأبعد متاحة لحد الأربعاء 1 صباحًا اللي قبلها. للظروف الطارئة: قبل اليوم المطلوب بـ 24 ساعة.","Later weeks stay open until Wednesday 1:00 AM before them. Emergencies: 24 hours before the day needed.")}</div></div><div class="row"><button class="btn w" id="rqn">+ ${mgT("طلب جديد","New request")}</button></div>${rqChips()}<div class="box">${l.map(q=>rqRow(q,own)).join("")||`<div class="empty">${TL("empty")}</div>`}</div>`;
+ a.innerHTML=`<div class="box" style="border-inline-start:6px solid var(--amb)"><b>${mgT("آخر ميعاد للطلبات: ","Requests close: ")}${rqF(nx)} ${mgT("الساعة 12 ظهرًا","at 12:00 PM")} (<span id="rqcd">${rqCd()}</span>)</b><div style="color:var(--mut);font-size:13px">${mgT("بتوقيت القاهرة، للأسبوع اللي بيبدأ ","Cairo time, for the week starting ")}${rqF(nx+RQ_BK*day)} (${mgT("الأسبوع من الأحد للسبت","week runs Sunday–Saturday")}). ${mgT("الأسابيع الأبعد متاحة لحد الأربعاء اللي قبلها. للظروف الطارئة: قبل اليوم المطلوب بـ 24 ساعة.","Later weeks stay open until the Wednesday before them. Emergencies: 24 hours before the day needed.")}</div></div><div class="row"><button class="btn w" id="rqn">+ ${mgT("طلب جديد","New request")}</button></div>${rqChips()}<div class="box">${l.map(q=>rqRow(q,own)).join("")||`<div class="empty">${TL("empty")}</div>`}</div>`;
  $("rqn").onclick=rqForm;rqBind(a)}
 function rqForm(){const mn=me.r=="owner"?"":rqMin();
  open(`<h2>${mgT("طلب جديد","New request")}</h2><div class="f" style="margin-top:10px"><label>${mgT("نوع الطلب","Request type")}${sel("rq_k",["al","off","cp","up","sh","em"].map(k=>[k,rqKL(k)]),"al")}</label><label id="rq_la"><span>${mgT("من تاريخ","From date")}</span><input id="rq_a" type="date" min="${mn}"></label><label id="rq_lb">${mgT("إلى تاريخ","To date")}<input id="rq_b" type="date" min="${mn}"></label><div id="rq_h" style="font-size:12px;color:var(--mut)"></div><label id="rq_ls">${mgT("الشفت","Shift")}${sel("rq_s",[["am",rqSL("am")],["pm",rqSL("pm")]],"am")}</label><label>${mgT("ملاحظات (اختياري)","Notes (optional)")}<textarea id="rq_n" rows="2"></textarea></label><div class="err" id="rq_e"></div><div class="row" style="margin:0"><button class="btn g" id="x">${L("cancel")}</button><button class="btn" id="sv">${mgT("إرسال","Send")}</button></div></div>`);
@@ -3242,10 +3045,10 @@ function rqForm(){const mn=me.r=="owner"?"":rqMin();
   if(!a1){er.textContent=mgT("اختار التاريخ","Pick a date");return}
   if(b1<a1){er.textContent=mgT("تاريخ النهاية قبل البداية","The end date is before the start date");return}
   if(me.r!="owner"&&em&&!rqOk(a1,1)){er.textContent=mgT("الطلب الطارئ لازم يتقدم قبل اليوم المطلوب بـ 24 ساعة على الأقل.","An emergency request must be made at least 24 hours before the day needed.");return}
-  if(me.r!="owner"&&!em&&!rqOk(a1)){er.textContent=mgT("ميعاد الطلبات لأسبوع التاريخ ده انتهى (الأربعاء 1 صباحًا). اختار أسبوع بعده.","The deadline for that week has passed (Wednesday 1:00 AM). Pick a later week.");return}
+  if(me.r!="owner"&&!em&&!rqOk(a1)){er.textContent=mgT("ميعاد الطلبات لأسبوع التاريخ ده انتهى (الأربعاء 12 ظهرًا). اختار أسبوع بعده.","The deadline for that week has passed (Wednesday 12:00 PM). Pick a later week.");return}
   const q={id:S.n++,u:me.u,k,a:a1,d:Date.now(),s:me.r=="owner"?"ok":"pend"},n=$("rq_n").value.trim();if(rg)q.b=b1;if(k=="sh")q.sh=$("rq_s").value;if(n)q.n=n;if(q.s=="ok")q.dec=q.d;
-  S.rq=RQ().filter(x=>x.s=="pend"||Date.now()-(x.dec||x.d)<90*day||rqT(x.b||x.a)>Date.now()-day);S.rq.push(q);alog("edit",rqKL(k)+" "+a1);save();close();render()}}
-function rqDec(id,s){const q=RQ().find(x=>x.id==id);if(!q||q.s!="pend")return;const _pq=_cp(q);q.s=s;q.dec=Date.now();q.by=me.u;alog("edit",rqKL(q.k)+" "+nm(q.u)+" "+s,{k:"arr",p:"rq",id:q.id,prev:_pq});save();render()}
+  S.rq=RQ().filter(x=>x.s=="pend"||Date.now()-(x.dec||x.d)<90*day||rqT(x.b||x.a)>Date.now()-day);S.rq.push(q);alog("edit",rqKL(k)+" "+a1);save();try{if(me.r!="owner"&&window.pushNotify)window.pushNotify(["owner"],"📨 طلب إجازة/شفت جديد • "+nm(me.u),rqKL(k)+" — "+rqInfo(q)+(n?(" • "+n):""),"rq_"+q.id,false)}catch(e){}close();render()}}
+function rqDec(id,s){const q=RQ().find(x=>x.id==id);if(!q||q.s!="pend")return;const _pq=_cp(q);q.s=s;q.dec=Date.now();q.by=me.u;alog("edit",rqKL(q.k)+" "+nm(q.u)+" "+s,{k:"arr",p:"rq",id:q.id,prev:_pq});save();try{if(q.u&&q.u!=me.u&&window.pushNotify)window.pushNotify([q.u],(s=="ok"?"✅ تمت الموافقة على طلبك":"❌ تم رفض طلبك"),rqKL(q.k)+" — "+rqInfo(q),"rqd_"+q.id+"_"+s,false)}catch(e){}render()}
 const _aprV3=aprV;
 aprV=function(a){_aprV3(a);const l=RQ().filter(q=>q.s=="pend").sort((x,y)=>rqT(x.a)-rqT(y.a));
  a.insertAdjacentHTML("afterbegin",`<div class="box"><h3>${mgT("طلبات الموظفين","Staff requests")}${l.length?" ("+l.length+")":""}</h3>${l.map(q=>`<div class="tk cs"><span style="font-size:20px">${RQI[q.k]||"📋"}</span><div class="t">${esc(nm(q.u))} — ${rqKL(q.k)}${rqMetaHtml(q)}${q.n?`<small>📝 ${esc(q.n)}</small>`:""}</div><div class="row" style="margin:0"><button class="btn w s" data-re="${q.id}">🔄 ${mgT("تبديل النوع","Change type")}</button><button class="btn gr s" data-ra="${q.id}">${TL("approve")}</button><button class="btn g s" data-rr="${q.id}">${TL("reject")}</button></div></div>`).join("")||`<div class="empty">${TL("aprE")}</div>`}</div>`);
@@ -3291,16 +3094,16 @@ function attCompDecide(reqId,ans){
   alog("edit",`Approved COMP +${delta} (${nm(q.emp)}) req by ${nm(q.by)}: ${q.rs}`,{k:"attBal",u:q.emp,prev:_pb});
   attCheckLimits(q.emp,yr);
   const newBal=attCalcBal(q.emp,yr).compBal;
-  attSendMsg([q.by],()=>mgT(
-   `✅ تمت الموافقة على إضافة رصيد COMP\nالموظف: ${nm(q.emp)}\nالمضاف: +${delta} يوم COMP\nالسبب: ${attLocRs(q.rs)}\nرصيد COMP الحالي بعد الإضافة: ${newBal}`,
-   `✅ COMP Credit Addition Approved\nEmployee: ${nm(q.emp)}\nAdded: +${delta} COMP day(s)\nReason: ${attLocRs(q.rs)}\nCurrent COMP balance after addition: ${newBal}`
-  ));
+  attSendMsg([q.by],`✅ تمت الموافقة على إضافة رصيد COMP
+الموظف: ${nm(q.emp)}
+المضاف: +${delta} يوم COMP
+السبب: ${q.rs}
+رصيد COMP الحالي بعد الإضافة: ${newBal}`);
  }else{
   alog("edit",`Rejected COMP +${q.days} (${nm(q.emp)}) req by ${nm(q.by)}: ${q.rs}`);
-  attSendMsg([q.by],()=>mgT(
-   `❌ تم رفض طلب إضافة رصيد COMP\nالموظف: ${nm(q.emp)}\nالطلب المرفوض: +${q.days} يوم COMP (${attLocRs(q.rs)})`,
-   `❌ COMP Credit Addition Rejected\nEmployee: ${nm(q.emp)}\nRejected request: +${q.days} COMP day(s) (${attLocRs(q.rs)})`
-  ));
+  attSendMsg([q.by],`❌ تم رفض طلب إضافة رصيد COMP
+الموظف: ${nm(q.emp)}
+الطلب المرفوض: +${q.days} يوم COMP (${q.rs})`);
  }
  save();render();
 }
@@ -3358,19 +3161,34 @@ function attFmtChangedFields(o,n){
 }
 function attBuildEditReportText(q,dispDate,weekday){
  const dLine=dispDate?`${dispDate} (${weekday||""}) [${q.dk}]`:q.dk;
- return mgT("🛡️ طلب تأكيد تعديل حضور والانصراف","🛡️ Attendance Edit Confirmation Request")+"\n"
-  +`👤 ${mgT("المشرف الطالب للتعديل","Requested by Supervisor")}: ${nm(q.by)}\n`
-  +`🧑‍💼 ${mgT("الموظف","Employee")}: ${nm(q.emp)}\n`
-  +`📅 ${mgT("تاريخ اليوم","Date")}: ${dLine}\n`
-  +`────────────────────\n`
-  +`🔴 ${mgT("كان إيه أصلاً (قبل التعديل):","Original (Before Edit):")}\n${attFmtRecLines(q.oldRec)}\n`
-  +`────────────────────\n`
-  +`🟢 ${mgT("التعديل الجديد المطلوب (بعد التعديل):","Requested (After Edit):")}\n${attFmtRecLines(q.newRec)}\n`
-  +`────────────────────\n`
-  +`⚡ ${mgT("ملخص اللي اتغير بالظبط:","Summary of Changes:")}\n${attFmtChangedFields(q.oldRec,q.newRec)}\n`
-  +`📝 ${mgT("سبب التعديل من المشرف","Supervisor's Reason")}: ${q.reason||"—"}\n`
-  +`────────────────────\n`
-  +mgT("افتح تاب Approvals أو Attendance للموافقة أو الرفض.","Open Approvals or Attendance tab to approve or reject.");
+ return `🛡️ طلب تأكيد تعديل حضور والانصراف
+`
+  +`👤 المشرف الطالب للتعديل: ${nm(q.by)}
+`
+  +`🧑‍💼 الموظف: ${nm(q.emp)}
+`
+  +`📅 تاريخ اليوم: ${dLine}
+`
+  +`────────────────────
+`
+  +`🔴 كان إيه أصلاً (قبل التعديل):
+${attFmtRecLines(q.oldRec)}
+`
+  +`────────────────────
+`
+  +`🟢 التعديل الجديد المطلوب (بعد التعديل):
+${attFmtRecLines(q.newRec)}
+`
+  +`────────────────────
+`
+  +`⚡ ملخص اللي اتغير بالظبط:
+${attFmtChangedFields(q.oldRec,q.newRec)}
+`
+  +`📝 سبب التعديل من المشرف: ${q.reason||"—"}
+`
+  +`────────────────────
+`
+  +`افتح تاب Approvals أو Attendance للموافقة أو الرفض.`;
 }
 function attEditDecide(reqId,ans){
  if(!me||me.r!="owner")return;
@@ -3393,16 +3211,18 @@ function attEditDecide(reqId,ans){
    attCheckLimits(q.emp);
    alog("edit",`Approved attendance edit (${nm(q.emp)}) ${q.dk}: ${attFmtRecShort(q.oldRec)} → ${attFmtRecShort(nr)} (req by ${nm(q.by)})`,{k:"attDay",u:q.emp,dk:q.dk,prev:_pd});
   }
-  attSendMsg([q.by],()=>mgT(
-   `✅ تمت الموافقة على تعديل الحضور\nالموظف: ${nm(q.emp)}\nالتاريخ: ${q.dk}\nكان قبل التعديل: ${attFmtRecShort(q.oldRec)}\nأصبح بعد الموافقة: ${attFmtRecShort(q.newRec)}`,
-   `✅ Attendance Edit Approved\nEmployee: ${nm(q.emp)}\nDate: ${q.dk}\nBefore edit: ${attFmtRecShort(q.oldRec)}\nAfter approval: ${attFmtRecShort(q.newRec)}`
-  ));
+  attSendMsg([q.by],`✅ تمت الموافقة على تعديل الحضور
+الموظف: ${nm(q.emp)}
+التاريخ: ${q.dk}
+كان قبل التعديل: ${attFmtRecShort(q.oldRec)}
+أصبح بعد الموافقة: ${attFmtRecShort(q.newRec)}`);
  }else{
   alog("edit",`Rejected attendance edit (${nm(q.emp)}) ${q.dk} req by ${nm(q.by)}`);
-  attSendMsg([q.by],()=>mgT(
-   `❌ تم رفض طلب تعديل الحضور (اليوم كما هو بدون تغيير)\nالموظف: ${nm(q.emp)}\nالتاريخ: ${q.dk}\nالمسجّل الحالي كما هو: ${attFmtRecShort(q.oldRec)}\nالتعديل المرفوض: ${attFmtRecShort(q.newRec)}`,
-   `❌ Attendance Edit Rejected (record unchanged)\nEmployee: ${nm(q.emp)}\nDate: ${q.dk}\nCurrent record unchanged: ${attFmtRecShort(q.oldRec)}\nRejected edit: ${attFmtRecShort(q.newRec)}`
-  ));
+  attSendMsg([q.by],`❌ تم رفض طلب تعديل الحضور (اليوم كما هو بدون تغيير)
+الموظف: ${nm(q.emp)}
+التاريخ: ${q.dk}
+المسجّل الحالي كما هو: ${attFmtRecShort(q.oldRec)}
+التعديل المرفوض: ${attFmtRecShort(q.newRec)}`);
  }
  save();render();
 }
@@ -3603,7 +3423,7 @@ function attCompPool(uObj,excludeDk,yr){
    if(effStartD&&lDk<effStartD)return;
    if(+(lDk.slice(0,4))!=Y)return;
    const id=l.id||("log:"+l.d+"_"+i);
-   items.push({id,label:`${attLocRs(l.rs)} (${fd(l.d)})`,total:+l.delta,used:0,rem:+l.delta});
+   items.push({id,label:`${l.rs} (${fd(l.d)})`,total:+l.delta,used:0,rem:+l.delta});
   }
  });
  Object.entries(uObj.days||{}).forEach(([dk,r])=>{
@@ -3614,28 +3434,14 @@ function attCompPool(uObj,excludeDk,yr){
  items.forEach(it=>{it.rem=Math.round((it.total-it.used)*100)/100});
  return items;
 }
-function attInLang(l,fn){const prev=lang;try{lang=l;return fn()}finally{lang=prev}}
-function attSendMsg(toUsers,text,textEnOpt){
+function attSendMsg(toUsers,text){
  if(!DB.url||!me||!toUsers.length)return;
  const to={};toUsers.forEach(u=>{if(u)to[u]=1});
- const rec=Object.keys(to);
- if(!rec.length)return;
- let xAr="",xEn="";
- if(typeof text==="function"){
-  xAr=attInLang("ar",text);
-  xEn=attInLang("en",text);
- }else if(text&&typeof text==="object"){
-  xAr=String(text.ar||text.en||"");
-  xEn=String(text.en||text.ar||"");
- }else{
-  xAr=String(text||"");
-  xEn=textEnOpt!=null?String(textEnOpt):attInLang("en",()=>mgLocalizeSysText(xAr));
- }
- const curTxt=(lang=="ar"?xAr:xEn)||xAr||xEn;
+ if(!Object.keys(to).length)return;
  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
- const m={id,f:me.u,k:"m",x:curTxt,xAr,xEn,d:Date.now(),to};
+ const m={id,f:me.u,k:"m",x:text,d:Date.now(),to};
  MG.d[id]=m;
- fetch(DB.url+"/d/mg/"+id+".json",{method:"PUT",body:JSON.stringify(m),keepalive:true}).then(r=>{if(r&&r.ok&&window.triggerServerPushNow)window.triggerServerPushNow(250)}).catch(()=>{});
+ fetch(DB.url+"/d/mg/"+id+".json",{method:"PUT",body:JSON.stringify(m)}).then(r=>{if(r&&r.ok&&window.pushNotify)window.pushNotify(Object.keys(to),"📋 "+nm(me.u),text,"mg"+id,false)}).catch(()=>{});
 }
 function attCheckLimits(empU,yr){if(isOwnerU(empU)&&(!me||me.r!="owner"))return;
  const bal=attCalcBal(empU,yr||new Date().getFullYear()),db=attDB();
@@ -3643,9 +3449,7 @@ function attCheckLimits(empU,yr){if(isOwnerU(empU)&&(!me||me.r!="owner"))return;
  const pushAl=(kind,msgAr,msgEn)=>{
   const exists=db.alerts.find(a=>a.emp==empU&&a.kind==kind&&!a.supAck&&!a.ownAck);
   if(exists){exists.msgAr=msgAr;exists.msgEn=msgEn;return}
-  const aid=Date.now().toString(36)+Math.random().toString(36).slice(2,5);
-  db.alerts.push({id:aid,emp:empU,kind,msgAr,msgEn,d:Date.now(),by:me.u,supAck:null,supIgn:null,ownAck:false,esc:null});
-  try{if(window.pushNotify){const tg=U.filter(x=>!x.off&&x.u!=me.u&&x.r=="sup"&&!isOwnerU(empU)).map(x=>x.u);if(tg.length)window.pushNotify(tg,"⚠️ Leave Balance Alert",msgEn,"attal_"+aid,false)}}catch(e){}
+  db.alerts.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),emp:empU,kind,msgAr,msgEn,d:Date.now(),by:me.u,supAck:null,supIgn:null,ownAck:false,esc:null});
  };
  if(overYr){
   pushAl("ann_yr",
@@ -3718,10 +3522,7 @@ function attAlertAct(id,act){
  else if(act=="sup_ign"){
   al.supIgn={by:me.u,at:Date.now()};
   const owners=U.filter(x=>x.r=="owner"&&!x.off).map(x=>x.u);
-  attSendMsg(owners,()=>mgT(
-   `🚨 تنبيه تجاهل: المشرف ${nm(me.u)} تجاهل تنبيه تخطي الرصيد!\n${al.msgAr}`,
-   `🚨 Ignored Alert: Supervisor ${nm(me.u)} ignored a leave balance over-limit alert!\n${al.msgEn||al.msgAr}`
-  ));
+  attSendMsg(owners,`🚨 تنبيه تجاهل: المشرف ${nm(me.u)} تجاهل تنبيه تخطي الرصيد!\n${al.msgAr}`);
   alog("edit",`Supervisor ${me.u} ignored leave alert for ${al.emp}`);
   save();render();
  }else if(act=="own_ack"){al.ownAck=Date.now();save();render()}
@@ -3759,9 +3560,8 @@ function attCompExpiryAlerts(refNow){
    stageAr=`📅 تنبيه بداية شهر 12: يجب استهلاك الكمبات قبل 31/12 وإلا ستُصفَّر`;
    stageEn=`📅 December Alert: COMPs must be used before Dec 31 or they will reset to 0`;
   }
-  const nmAr=(x.n&&x.n.ar)||nm(x.u),nmEn=(x.n&&x.n.en)||nm(x.u);
-  const msgAr=`${stageAr} — الموظف ${nmAr} متبقي له ${bal.compBal} يوم COMP (يبدأ آخر موعد لأخذهم يوم ${lastStartDay}/12 وإلا هيتصفروا بنهاية السنة).`;
-  const msgEn=`${stageEn} — ${nmEn} has ${bal.compBal} COMP day(s) left (must start taking them by Dec ${lastStartDay} or they reset to 0 at year-end).`;
+  const msgAr=`${stageAr} — الموظف ${nm(x.u)} متبقي له ${bal.compBal} يوم COMP (يبدأ آخر موعد لأخذهم يوم ${lastStartDay}/12 وإلا هيتصفروا بنهاية السنة).`;
+  const msgEn=`${stageEn} — ${nm(x.u)} has ${bal.compBal} COMP day(s) left (must start taking them by Dec ${lastStartDay} or they reset to 0 at year-end).`;
   res.push({u:x.u,Y,rem:bal.compBal,daysNeed,lastStartDay,oneWeekBefore,oneDayBefore,stage,urgent,msgAr,msgEn});
  });
  return res;
@@ -3772,7 +3572,7 @@ aprV=function(a){
  _aprV4(a);
  if(!me||me.r!="owner")return;
  const pendComp=attCompReqs().filter(q=>q&&q.s=="pend").sort((x,y)=>(y.at||0)-(x.at||0));
- a.insertAdjacentHTML("afterbegin",`<div class="box" style="border-top-color:var(--grn)"><h3>🔄 ${mgT("طلبات تزويد رصيد COMP (من المشرفين)","COMP Credit Addition Requests")}${pendComp.length?" ("+pendComp.length+")":""}</h3>${pendComp.map(q=>{const curB=attCalcBal(q.emp,q.compDate?+(String(q.compDate).slice(0,4)):new Date().getFullYear()).compBal,isSelf=(q.emp===q.by);return`<div class="tk cs" style="align-items:flex-start"><span style="font-size:22px;margin-top:2px">➕</span><div class="t" style="line-height:1.65"><div><b>🧑‍💼 ${esc(nm(q.emp))}</b> ${isSelf?`<span class="tag hi">${mgT("المشرف لنفسه","Supervisor for Self")}</span>`:""} • <span class="tag done">+${q.days} COMP</span> <small style="display:inline;color:var(--mut)">(${mgT("طلب من","Requested by")}: <b>${esc(nm(q.by))}</b> • ${fdt(q.at)})</small></div><div style="margin-top:5px;font-size:13px"><b>📌 ${mgT("الحالة / السبب:","Reason / Case:")}</b> ${esc(attLocRs(q.rs))}</div><div style="margin-top:3px;font-size:12.5px;color:var(--mut)">⚖️ ${mgT("رصيد COMP الحالي:","Current COMP:")} <b>${curB}</b> ⬅️ ${mgT("بعد الموافقة:","After approval:")} <b style="color:var(--grn)">${Math.round((curB+(+q.days||0))*100)/100}</b></div></div><div class="row" style="margin:4px 0 0"><button class="btn gr s" data-aprcmp="${esc(q.id)}|ok">${TL("approve")}</button><button class="btn g s dl" data-aprcmp="${esc(q.id)}|rej">${TL("reject")}</button></div></div>`}).join("")||`<div class="empty">${TL("aprE")}</div>`}</div>`);
+ a.insertAdjacentHTML("afterbegin",`<div class="box" style="border-top-color:var(--grn)"><h3>🔄 ${mgT("طلبات تزويد رصيد COMP (من المشرفين)","COMP Credit Addition Requests")}${pendComp.length?" ("+pendComp.length+")":""}</h3>${pendComp.map(q=>{const curB=attCalcBal(q.emp,q.compDate?+(String(q.compDate).slice(0,4)):new Date().getFullYear()).compBal,isSelf=(q.emp===q.by);return`<div class="tk cs" style="align-items:flex-start"><span style="font-size:22px;margin-top:2px">➕</span><div class="t" style="line-height:1.65"><div><b>🧑‍💼 ${esc(nm(q.emp))}</b> ${isSelf?`<span class="tag hi">${mgT("المشرف لنفسه","Supervisor for Self")}</span>`:""} • <span class="tag done">+${q.days} COMP</span> <small style="display:inline;color:var(--mut)">(${mgT("طلب من","Requested by")}: <b>${esc(nm(q.by))}</b> • ${fdt(q.at)})</small></div><div style="margin-top:5px;font-size:13px"><b>📌 ${mgT("الحالة / السبب:","Reason / Case:")}</b> ${esc(q.rs)}</div><div style="margin-top:3px;font-size:12.5px;color:var(--mut)">⚖️ ${mgT("رصيد COMP الحالي:","Current COMP:")} <b>${curB}</b> ⬅️ ${mgT("بعد الموافقة:","After approval:")} <b style="color:var(--grn)">${Math.round((curB+(+q.days||0))*100)/100}</b></div></div><div class="row" style="margin:4px 0 0"><button class="btn gr s" data-aprcmp="${esc(q.id)}|ok">${TL("approve")}</button><button class="btn g s dl" data-aprcmp="${esc(q.id)}|rej">${TL("reject")}</button></div></div>`}).join("")||`<div class="empty">${TL("aprE")}</div>`}</div>`);
  a.querySelectorAll("[data-aprcmp]").forEach(b=>b.onclick=()=>{const[id,ans]=b.dataset.aprcmp.split("|");attCompDecide(id,ans)});
  const pend=attEditReqs().filter(q=>q&&q.s=="pend").sort((x,y)=>(y.at||0)-(x.at||0));
  a.insertAdjacentHTML("afterbegin",`<div class="box" style="border-top-color:var(--amb)"><h3>🛡️ ${mgT("طلبات تعديل الحضور والانصراف","Attendance Edit Requests")}${pend.length?" ("+pend.length+")":""}</h3>${pend.map(q=>`<div class="tk cs" style="align-items:flex-start"><span style="font-size:22px;margin-top:2px">📝</span><div class="t" style="line-height:1.65"><div><b>🧑‍💼 ${esc(nm(q.emp))}</b> • 📅 <b>${esc(q.dk)}</b> <small style="display:inline;color:var(--mut)">(${mgT("طلب من","Requested by")}: <b>${esc(nm(q.by))}</b> • ${fdt(q.at)})</small></div><div style="margin-top:6px;padding:7px 10px;border-radius:9px;background:rgba(215,32,44,.10);border:1px solid rgba(215,32,44,.28);font-size:13px"><b style="color:var(--red)">🔴 ${mgT("كان إيه أصلاً (قبل التعديل):","Original (Before Edit):")}</b><div style="white-space:pre-line;margin-top:2px">${esc(attFmtRecLines(q.oldRec))}</div></div><div style="margin-top:6px;padding:7px 10px;border-radius:9px;background:rgba(47,138,34,.11);border:1px solid rgba(47,138,34,.30);font-size:13px"><b style="color:var(--grn)">🟢 ${mgT("التعديل المطلوب (بعد التعديل):","Requested (After Edit):")}</b><div style="white-space:pre-line;margin-top:2px">${esc(attFmtRecLines(q.newRec))}</div></div><div style="margin-top:6px;padding:6px 10px;border-radius:9px;background:rgba(240,138,28,.10);border:1px dashed var(--amb);font-size:12.5px"><b>⚡ ${mgT("اللي اتغير بالظبط:","Exact Changes:")}</b><div style="white-space:pre-line;margin-top:2px">${esc(attFmtChangedFields(q.oldRec,q.newRec))}</div>${q.reason?`<div style="margin-top:4px"><b>📝 ${mgT("سبب التعديل:","Reason:")}</b> ${esc(q.reason)}</div>`:""}</div></div><div class="row" style="margin:4px 0 0"><button class="btn gr s" data-apraed="${esc(q.id)}|ok">${TL("approve")}</button><button class="btn g s dl" data-apraed="${esc(q.id)}|rej">${TL("reject")}</button></div></div>`).join("")||`<div class="empty">${TL("aprE")}</div>`}</div>`);
@@ -3786,7 +3586,8 @@ function attCheck(){
    if(q&&q.s=="pend"&&nfNew("acmp:"+q.id+":"+me.u)){
     const isSelf=(q.emp===q.by);
     mgToast("🔄",mgT("طلب تزويد COMP من ","COMP addition request from ")+nm(q.by)+(isSelf?mgT(" (لنفسه)"," (for self)"):"")+` • ${nm(q.emp)}`,
-     `➕ +${q.days} COMP\n📌 ${attLocRs(q.rs)}`,
+     `➕ +${q.days} COMP
+📌 ${q.rs}`,
      [[mgT("موافقة","Confirm"),()=>attCompDecide(q.id,"ok"),"gr"],[mgT("رفض","Reject"),()=>attCompDecide(q.id,"rej")],[mgT("الموافقات","Approvals"),()=>{view="apr";render()}]]);
    }
   });
@@ -3842,7 +3643,7 @@ function attCheck(){
  if(!window.__openNotifTag){
   window.__openNotifTag=function(tag){
    try{
-    tag=String(tag||"").replace(/^pn_/,"");
+    tag=String(tag||"");
     if(tag.indexOf("attmiss__")!==0)return false;
     var tryOpen=function(tries){
      if(typeof me==="undefined"||!me||!me.u||!attCan()){
@@ -3904,7 +3705,7 @@ function attCheck(){
  /* 3:30 PM reminder: owner & supervisors not recorded today */
  try{const nw=new Date();if((me.r=="owner"||me.r=="sup")&&(nw.getHours()*60+nw.getMinutes())>=930&&nfNew("att1530:"+td0+":"+me.u)){
   const ms=U.filter(x=>(x.u==me.u||(me.r=="owner"&&x.r=="sup"))&&!x.off&&!isResigned(x.u)).filter(x=>{const d=attUser(x.u).days[td0];return !(d&&d.st)}).map(x=>x.u);
-  if(ms.length){const slf=ms.includes(me.u),oth=ms.filter(u=>u!=me.u).map(nm).join(mgT("، ",", "));const tg=`attmiss__${slf?me.u:ms[0]}__${td0}`;
+  if(ms.length){const slf=ms.includes(me.u),oth=ms.filter(u=>u!=me.u).map(nm).join("، ");const tg=`attmiss__${slf?me.u:ms[0]}__${td0}`;
    mgToast("⏰",mgT("الساعة 3:30 — الحضور لسه متسجلش","3:30 PM — Attendance not recorded"),mgT((slf?"إنت لسه مسجلتش حضورك النهارده. ":"")+(oth?"المشرفين اللي لسه: "+oth:""),(slf?"You haven't recorded today. ":"")+(oth?"Supervisors pending: "+oth:"")),[[mgT("سجّل الآن","Record Now"),()=>window.__openNotifTag(tg),"gr"],[mgT("لاحقاً","Later"),()=>{}]]);}
  }}catch(e){}
  /* 3. Unfilled attendance days > 5 alert (owner & supervisors) */
@@ -3937,8 +3738,8 @@ function attAdjModal(empU,yr){
    <div id="ab_crsw" style="display:none">
     <label>${mgT("حالة إضافة الـ COMP (حالتين فقط)","COMP Add Reason (2 cases only)")}
      <select id="ab_crs">
-      <option value="Deferred Day Off">${mgT("أوف متأجل (Deferred Day Off)","Deferred Day Off")}</option>
-      <option value="Full Day">${mgT("تطبيق (Full Day)","Full Day")}</option>
+      <option value="Deferred Day Off">${mgT("أوف متأجل (Deferred Day Off)","Deferred Day Off (أوف متأجل)")}</option>
+      <option value="Full Day">${mgT("تطبيق (Full Day)","Full Day (تطبيق)")}</option>
      </select>
     </label>
     <div class="row" style="margin:8px 0 0">
@@ -3974,7 +3775,8 @@ function attAdjModal(empU,yr){
    if(isCompAdd){
     if(!Number.isInteger(v)||v<1){$("ab_v").focus();$("ab_v").style.borderColor="var(--red)";return}
     const crs=$("ab_crs").value,cd=$("ab_cd").value,cn=$("ab_cn").value.trim();
-    rs=crs+(cd?" ("+cd+")":"")+(cn?" • "+cn:"");
+    const lbl=crs=="Deferred Day Off"?"Deferred Day Off — أوف متأجل":"Full Day — تطبيق";
+    rs=lbl+(cd?" ("+cd+")":"")+(cn?" • "+cn:"");
     extra={compType:crs,compDate:cd||""};
    }else{
     rs=$("ab_rs").value.trim();
@@ -3990,10 +3792,22 @@ function attAdjModal(empU,yr){
     const reqObj={id:reqId,emp:tU,days:delta,rs,compType:extra.compType||"",compDate:extra.compDate||"",note:($("ab_cn")&&$("ab_cn").value.trim())||"",curComp,by:me.u,at:Date.now(),s:"pend"};
     attCompReqs().push(reqObj);
     const owners=U.filter(x=>x.r=="owner"&&!x.off).map(x=>x.u);
-    attSendMsg(owners,()=>mgT(
-     `🔄 طلب موافقة على تزويد رصيد COMP\n👤 المشرف الطالب للإضافة: ${nm(me.u)}${isSelf?" (لنفسه ⚠️)":""}\n🧑‍💼 الموظف المستفيد: ${nm(tU)}\n➕ عدد الأيام المطلوبة: +${delta} يوم COMP\n📌 الحالة / السبب: ${attLocRs(rs)}\n⚖️ رصيد COMP الحالي قبل الإضافة: ${curComp} ⬅️ بعد الموافقة سيصبح: ${Math.round((curComp+delta)*100)/100}\n────────────────────\nافتح تاب Approvals أو Attendance للموافقة أو الرفض.`,
-     `🔄 COMP Credit Addition Request\n👤 Requested by Supervisor: ${nm(me.u)}${isSelf?" (for self ⚠️)":""}\n🧑‍💼 Employee: ${nm(tU)}\n➕ Requested days: +${delta} COMP day(s)\n📌 Case / Reason: ${attLocRs(rs)}\n⚖️ Current COMP balance: ${curComp} ⬅️ After approval: ${Math.round((curComp+delta)*100)/100}\n────────────────────\nOpen Approvals or Attendance tab to approve or reject.`
-    ));
+    const msgTxt=`🔄 طلب موافقة على تزويد رصيد COMP
+`
+     +`👤 المشرف الطالب للإضافة: ${nm(me.u)}${isSelf?" (لنفسه ⚠️)":""}
+`
+     +`🧑‍💼 الموظف المستفيد: ${nm(tU)}
+`
+     +`➕ عدد الأيام المطلوبة: +${delta} يوم COMP
+`
+     +`📌 الحالة / السبب: ${rs}
+`
+     +`⚖️ رصيد COMP الحالي قبل الإضافة: ${curComp} ⬅️ بعد الموافقة سيصبح: ${Math.round((curComp+delta)*100)/100}
+`
+     +`────────────────────
+`
+     +`افتح تاب Approvals أو Attendance للموافقة أو الرفض.`;
+    attSendMsg(owners,msgTxt);
     alog("edit",`Requested COMP +${delta} for ${nm(tU)}${isSelf?" (self)":""}: ${rs}`);
     save();close();render();
     mgToast("📨",mgT("تم إرسال طلب إضافة الـ COMP للموافقة","COMP request sent for approval"),mgT("تم إرسال الطلب للمدير، وسيُضاف الرصيد فور موافقته.","Sent to Owner Approvals; credit will be added once confirmed."),[[mgT("تمام","OK"),()=>{}]]);
@@ -4100,9 +3914,9 @@ function attSplitReportModal(empU,yr){
     <div class="st" style="--c:${repD.compNet<0?"var(--red)":"var(--grn)"}"><b>${repD.compNet}</b><span>${mgT("صافي COMP المتبقي","Net COMP Left")}</span></div>
    </div>
    <div style="font-size:13px;font-weight:700;margin-bottom:4px">${mgT("أيام النزول في إجازة رسمية وإضافات COMP:","Official Holiday Work & COMP Credits:")}</div>
-   ${(repD.holEarned.length||repD.compAdjAdds.length)?`<div class="scroll" style="margin-bottom:10px"><table><tr><th>${mgT("التاريخ","Date")}</th><th>${mgT("البيان","Details")}</th><th>${mgT("ملاحظات","Notes")}</th></tr>${repD.holEarned.map(h=>`<tr><td><b>${esc(h.dk)}</b></td><td>${mgT("نزول في إجازة رسمية","Worked Official Holiday")}: <b>${esc(h.holName)}</b> (+1)</td><td>${esc(h.note||"—")}</td></tr>`).join("")}${repD.compAdjAdds.map(a2=>`<tr><td><b>${esc(a2.dk)}</b></td><td>${mgT("إضافة رصيد COMP","COMP Credit")} (+${a2.days})</td><td>${esc(attLocRs(a2.rs)||"—")}</td></tr>`).join("")}</table></div>`:`<div class="empty" style="margin-bottom:8px">${mgT("لا يوجد نزول في إجازة رسمية أو إضافات COMP في هذه السنة","No official holiday work or COMP additions in this year")}</div>`}
+   ${(repD.holEarned.length||repD.compAdjAdds.length)?`<div class="scroll" style="margin-bottom:10px"><table><tr><th>${mgT("التاريخ","Date")}</th><th>${mgT("البيان","Details")}</th><th>${mgT("ملاحظات","Notes")}</th></tr>${repD.holEarned.map(h=>`<tr><td><b>${esc(h.dk)}</b></td><td>${mgT("نزول في إجازة رسمية","Worked Official Holiday")}: <b>${esc(h.holName)}</b> (+1)</td><td>${esc(h.note||"—")}</td></tr>`).join("")}${repD.compAdjAdds.map(a2=>`<tr><td><b>${esc(a2.dk)}</b></td><td>${mgT("إضافة رصيد COMP","COMP Credit")} (+${a2.days})</td><td>${esc(a2.rs||"—")}</td></tr>`).join("")}</table></div>`:`<div class="empty" style="margin-bottom:8px">${mgT("لا يوجد نزول في إجازة رسمية أو إضافات COMP في هذه السنة","No official holiday work or COMP additions in this year")}</div>`}
    <div style="font-size:13px;font-weight:700;margin-bottom:4px">${mgT("أيام أخذ الـ COMP:","COMP Days Taken:")}</div>
-   ${repD.compTaken.length?`<div class="scroll"><table><tr><th>${mgT("يوم أخذ COMP","Date COMP Taken")}</th><th>${mgT("مقابل إجازة رسمية / رصيد","Against Holiday / Credit")}</th><th>${mgT("ملاحظات","Notes")}</th></tr>${repD.compTaken.map(c=>`<tr><td><b>${esc(c.dk)}</b></td><td>${esc(attLocRs(c.compFor)||mgT("رصيد COMP","COMP balance"))}</td><td>${esc(c.note||"—")}</td></tr>`).join("")}</table></div>`:`<div class="empty">${mgT("لم يتم أخذ أيام COMP في هذه السنة","No COMP days taken in this year")}</div>`}
+   ${repD.compTaken.length?`<div class="scroll"><table><tr><th>${mgT("يوم أخذ COMP","Date COMP Taken")}</th><th>${mgT("مقابل إجازة رسمية / رصيد","Against Holiday / Credit")}</th><th>${mgT("ملاحظات","Notes")}</th></tr>${repD.compTaken.map(c=>`<tr><td><b>${esc(c.dk)}</b></td><td>${esc(c.compFor||mgT("رصيد COMP","COMP balance"))}</td><td>${esc(c.note||"—")}</td></tr>`).join("")}</table></div>`:`<div class="empty">${mgT("لم يتم أخذ أيام COMP في هذه السنة","No COMP days taken in this year")}</div>`}
   </div>
   <div class="row" style="margin:0"><button class="btn g" id="x">${L("close")}</button>${me.r=="owner"?`<button class="btn" id="sr_ed">✎ ${mgT("تعديل","Edit")}</button>`:""}<button class="btn gr" id="sr_dl">⬇ ${mgT("تحميل Excel","Download Excel")}</button><button class="btn gr" id="sr_dla">⬇ ${mgT("Excel كل الموظفين","Excel — all employees")}</button></div>`);
  $("x").onclick=close;
@@ -4120,8 +3934,8 @@ function attRepRows(us,yr){const sum=[],det=[];
   sum.push([n,d.Y,d.entitled,d.annAdj||0,d.annTotal,d.annUsed,d.annNet,d.compEarnedTotal,d.compUsedTotal,d.compNet,d.ri?("Resigned "+(d.ri.date||"")):""]);
   d.annEntries.forEach(e=>det.push([n,d.Y,"Annual",e.dk,e.st,-e.days,e.note||""]));
   d.holEarned.forEach(h=>det.push([n,d.Y,"COMP Earned",h.dk,"Worked Official Holiday: "+h.holName,1,h.note||""]));
-  d.compAdjAdds.forEach(a=>det.push([n,d.Y,"COMP Credit",a.dk,"COMP Credit",a.days,attLocRs(a.rs)||""]));
-  d.compTaken.forEach(c=>det.push([n,d.Y,"COMP Taken",c.dk,attLocRs(c.compFor)||"COMP balance",-1,c.note||""]));
+  d.compAdjAdds.forEach(a=>det.push([n,d.Y,"COMP Credit",a.dk,"COMP Credit",a.days,a.rs||""]));
+  d.compTaken.forEach(c=>det.push([n,d.Y,"COMP Taken",c.dk,c.compFor||"COMP balance",-1,c.note||""]));
  });
  return{sum,det}}
 const ATT_SH=["Employee","Year","Entitled","Adjustment","Total entitled","Annual used","Annual remaining","COMP earned","COMP taken","COMP remaining","Notes"],ATT_DH=["Employee","Year","Category","Date","Details","Days","Notes"];
@@ -4505,7 +4319,8 @@ function attModalOpen(dk,isEdit,uObj,r){
    const reqObj={id:reqId,emp:attEmp,dk,oldRec:_cp(r),newRec:_cp(recObj),reason:edReason,by:me.u,at:Date.now(),s:"pend"};
    reqs.push(reqObj);
    const owners=U.filter(x=>x.r=="owner"&&!x.off).map(x=>x.u);
-   attSendMsg(owners,()=>attBuildEditReportText(reqObj,disp,wd));
+   const msgTxt=attBuildEditReportText(reqObj,disp,wd);
+   attSendMsg(owners,msgTxt);
    stopCam();alog("edit",`Requested attendance edit (${nm(attEmp)}) ${dk}: ${attFmtRecShort(r)} → ${attFmtRecShort(recObj)}`);
    save();close();render();
    mgToast("📨",mgT("تم إرسال طلب التعديل للمدير","Edit request sent to Owner"),mgT("هيفضل اليوم على وضعه الحالي لحد ما المدير يوافق على التعديل.","The current record remains unchanged until the Owner confirms."),[[mgT("تمام","OK"),()=>{}]]);
@@ -4514,17 +4329,11 @@ function attModalOpen(dk,isEdit,uObj,r){
   recObj._ts=Date.now();const _pd=_cp(uObj.days[dk]||null);uObj.days[dk]=recObj;try{window.__recordAttOp&&window.__recordAttOp(attEmp,dk,recObj)}catch(e){}
   if(st=="Sick Leave"){
    const owners=U.filter(x=>x.r=="owner"&&!x.off).map(x=>x.u);
-   attSendMsg(owners,()=>mgT(
-    `🏥 تقرير طبي (Sick Leave)\nالموظف: ${nm(attEmp)}\nالتاريخ: ${disp} (${wd})\nالملف: ${medObj.name||"Medical Report"}\nافتح تاب Attendance ← أرشيف التقارير الطبية لعرض وتحميل التقرير.`,
-    `🏥 Medical Report (Sick Leave)\nEmployee: ${nm(attEmp)}\nDate: ${disp} (${wd})\nFile: ${medObj.name||"Medical Report"}\nOpen Attendance → Medical Reports Archive to view and download.`
-   ));
+   attSendMsg(owners,`🏥 تقرير طبي (Sick Leave)\nالموظف: ${nm(attEmp)}\nالتاريخ: ${disp} (${wd})\nالملف: ${medObj.name||"Medical Report"}\nافتح تاب Attendance ← أرشيف التقارير الطبية لعرض وتحميل التقرير.`);
   }
   if((st=="Early Leave "||st=="Late Attend")&&recObj.apvSt=="pend"){
    const targets=[...new Set([apv,...U.filter(x=>x.r=="owner"&&!x.off).map(x=>x.u)])].filter(u=>u!=me.u);
-   attSendMsg(targets,()=>mgT(
-    `⏱ طلب تأكيد ${st.trim()}\nالموظف: ${nm(attEmp)}\nالتاريخ: ${disp} (${wd})\nالوقت: ${recObj.ci||"—"} → ${recObj.co||"—"}\nالموافق المختار: ${nm(apv)}${apvNote?"\nالسبب: "+apvNote:""}\nافتح تاب Attendance للتأكيد.`,
-    `⏱ Confirmation Request: ${st.trim()}\nEmployee: ${nm(attEmp)}\nDate: ${disp} (${wd})\nTime: ${recObj.ci||"—"} → ${recObj.co||"—"}\nSelected Approver: ${nm(apv)}${apvNote?"\nReason: "+apvNote:""}\nOpen Attendance tab to confirm.`
-   ));
+   attSendMsg(targets,`⏱ طلب تأكيد ${st.trim()}\nالموظف: ${nm(attEmp)}\nالتاريخ: ${disp} (${wd})\nالوقت: ${recObj.ci||"—"} → ${recObj.co||"—"}\nالموافق المختار: ${nm(apv)}${apvNote?"\nالسبب: "+apvNote:""}\nافتح تاب Attendance للتأكيد.`);
   }
   attCheckLimits(attEmp);
   try{if(window.__queueAttOwnerNotify&&me&&me.r!=="owner")window.__queueAttOwnerNotify(attEmp,dk,st,recObj.note)}catch(e){}stopCam();alog("edit",`Attendance (${nm(attEmp)}) ${dk}: ${r.st&&r.st!=st?r.st+" → ":""}${st}`,{k:"attDay",u:attEmp,dk,prev:_pd});save();close();render();
@@ -5034,7 +4843,7 @@ function doReload(key){
    .then(function(){return "serviceWorker"in navigator?navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}):0})
    .then(function(){return window.caches?caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}):0}),
   new Promise(function(res){setTimeout(res,900)})
- ]).finally(function(){var u=new URL(location.href);u.searchParams.delete("r");location.replace(u.toString())});
+ ]).finally(function(){var u=new URL(location.href);u.searchParams.set("r",Date.now());location.replace(u.toString())});
 }
 function swUpd(key){if(pend)return;pend=true;if(!busy()){doReload(key||"sw");return}var t=setInterval(function(){if(!busy()){clearInterval(t);doReload(key||"sw")}},1500)}
 function chk(now){
@@ -5246,7 +5055,7 @@ try{
     if(typeof DB!=="undefined"&&DB&&DB.R)DB.R.appUpd=next;
     if(next.on&&window.pushNotify&&typeof U!=="undefined"){
      var targets=U.filter(function(x){return x.u!==me.u&&!x.off&&x.r!=="cco"}).map(function(x){return x.u});
-     window.pushNotify(targets,"📲 Mandatory Géant CS App Update",next.msgEn||"Please open the app to download the latest update","appupd_"+next.minVer,true);
+     window.pushNotify(targets,"📲 تحديث إجباري لتطبيق Géant CS",next.msgAr||"برجاء فتح التطبيق لتحميل التحديث الجديد","appupd_"+next.minVer,true);
     }
     ovEl.remove();enforceGate();
     alert(ar?"تم الحفظ وتفعيل إعداد التحديث بنجاح ✅":"Update gate saved & broadcast sent ✅");
@@ -5883,36 +5692,30 @@ try{
   var actors=Object.keys(byActor);
   for(var i=0;i<actors.length;i++){
    var ac=actors[i],items=byActor[ac];
-   var actorObj=((typeof U!=="undefined"?U:[]).find(function(x){return x.u===ac})||{n:{ar:ac,en:ac}});
-   var actorAr=(actorObj.n&&actorObj.n.ar)||ac,actorEn=(actorObj.n&&actorObj.n.en)||ac;
-   var seen={},namesAr=[],namesEn=[],detailsAr=[],detailsEn=[];
+   var actorAr=((typeof U!=="undefined"?U:[]).find(function(x){return x.u===ac})||{n:{ar:ac}}).n.ar||ac;
+   var seen={},names=[],details=[];
    items.forEach(function(it){
-    var empObj=((typeof U!=="undefined"?U:[]).find(function(x){return x.u===it.emp})||{n:{ar:it.emp,en:it.emp}});
-    var empAr=(empObj.n&&empObj.n.ar)||it.emp,empEn=(empObj.n&&empObj.n.en)||it.emp;
+    var empAr=((typeof U!=="undefined"?U:[]).find(function(x){return x.u===it.emp})||{n:{ar:it.emp}}).n.ar||it.emp;
     var key=it.emp+"|"+it.dk;
     if(!seen[key]){
      seen[key]=1;
-     if(namesAr.indexOf(empAr)<0)namesAr.push(empAr);
-     if(namesEn.indexOf(empEn)<0)namesEn.push(empEn);
-     var tail=" — "+it.st+(it.br?(" ("+it.br+")"):"")+" ["+it.dk+"]";
-     detailsAr.push("• "+empAr+tail);
-     detailsEn.push("• "+empEn+tail);
+     if(names.indexOf(empAr)<0)names.push(empAr);
+     details.push("• "+empAr+" — "+it.st+(it.br?(" ("+it.br+")"):"")+" ["+it.dk+"]");
     }
    });
-   if(!namesAr.length)continue;
-   var joinedAr=namesAr.join(" و "),joinedEn=namesEn.join(", ");
-   var fullMsgAr="📋 تسجيل حضور بواسطة "+actorAr+":\n"+actorAr+" حضّر: "+joinedAr+"\n\n"+detailsAr.join("\n");
-   var fullMsgEn="📋 Attendance recorded by "+actorEn+":\n"+actorEn+" recorded: "+joinedEn+"\n\n"+detailsEn.join("\n");
-   var isArNow=(typeof lang!=="undefined"&&lang==="ar");
+   if(!names.length)continue;
+   var joined=names.join(" و ");
+   var fullMsg="📋 تسجيل حضور بواسطة "+actorAr+":\n"+actorAr+" حضّر: "+joined+"\n\n"+details.join("\n");
    var id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-   var m={id:id,f:ac,k:"m",x:isArNow?fullMsgAr:fullMsgEn,xAr:fullMsgAr,xEn:fullMsgEn,d:Date.now(),to:toObj};
-   if(typeof MG!=="undefined"&&MG&&MG.d)MG.d[id]=m;
+   var m={id:id,f:ac,k:"m",x:fullMsg,d:Date.now(),to:toObj};
    try{
-    var r=await fetch(DB.url+"/d/mg/"+id+".json",{method:"PUT",body:JSON.stringify(m),keepalive:true});
-    if(!(r&&r.ok))allSent=false;
+    var r=await fetch(DB.url+"/d/mg/"+id+".json",{method:"PUT",body:JSON.stringify(m)});
+    if(r&&r.ok){
+     if(typeof MG!=="undefined"&&MG&&MG.d)MG.d[id]=m;
+     if(window.pushNotify)window.pushNotify(owners,"📋 "+actorAr+" سجّل حضور",actorAr+" حضّر: "+joined,"mg"+id,false);
+    }else allSent=false;
    }catch(e){allSent=false}
   }
-  if(actors.length&&window.triggerServerPushNow)window.triggerServerPushNow(250);
   if(allSent)writeSupPend([]);
  }
 
@@ -5922,7 +5725,7 @@ try{
   cur.push({actor:me.u,emp:emp,dk:dk,st:st,br:br||"",ts:Date.now()});
   writeSupPend(cur);
   if(attBatchTimer)clearTimeout(attBatchTimer);
-  attBatchTimer=setTimeout(flushSupervisorNotifyQueue,800);
+  attBatchTimer=setTimeout(flushSupervisorNotifyQueue,3000);
  };
  window.addEventListener("pagehide",flushSupervisorNotifyQueue);
  document.addEventListener("visibilitychange",function(){if(document.visibilityState==="hidden")flushSupervisorNotifyQueue()});
@@ -6712,975 +6515,100 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
 })();
 </script>
 
-<style>
-/* ===== v117: Animated Expanding Header Global Search Pill + Live Dropdown ===== */
-#__gsWrap{position:relative;flex:0 0 auto;width:36px;height:36px;border-radius:999px;background:linear-gradient(180deg,#fff,#fbf1ef);color:var(--red);border:1.5px solid #fff;box-shadow:0 1px 0 #fff inset,0 3px 8px var(--s3a,rgba(0,0,0,.35));display:inline-flex;align-items:center;overflow:hidden;transition:width .36s cubic-bezier(.22,1,.36,1),box-shadow .26s ease,border-color .26s ease,background-color .26s ease;will-change:width}
-#__gsWrap:not(.open){cursor:pointer}
-#__gsWrap:not(.open):hover{background:var(--grn);border-color:var(--grn);color:#fff}
-#__gsWrap.open{background:#fff;color:#241417;border-color:var(--grn);box-shadow:0 0 0 3px rgba(47,138,34,.34),0 10px 26px rgba(0,0,0,.42);cursor:text}
-#__gsBtn{flex:0 0 auto;width:33px;height:33px;border:0;background:none;color:inherit;padding:0;margin:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border-radius:50%;transition:transform .28s cubic-bezier(.22,1,.36,1),color .2s ease}
-#__gsWrap.open #__gsBtn{color:var(--red);transform:scale(.92)}
-#__gsInp{flex:1;min-width:0;width:0;border:0!important;outline:none!important;background:transparent!important;color:#241417!important;font:600 14px/1.3 Cairo,Tahoma,sans-serif;padding:0;margin:0;opacity:0;pointer-events:none;transition:opacity .22s ease .06s,padding .22s ease}
-#__gsInp::placeholder{color:#8c7478;font-weight:400}
-#__gsWrap.open #__gsInp{opacity:1;pointer-events:auto;padding:0 4px}
-#__gsClr{flex:0 0 auto;width:24px;height:24px;margin-inline-end:5px;border:0;border-radius:50%;background:rgba(181,18,30,.1);color:var(--red);font:700 13px/1 Tahoma,sans-serif;padding:0;display:none;align-items:center;justify-content:center;cursor:pointer;transition:background-color .16s ease,transform .16s ease}
-#__gsClr:hover{background:var(--red);color:#fff}
-#__gsClr:active{transform:scale(.9)}
-#__gsWrap.open #__gsClr{display:inline-flex}
-#__gsMeas{position:fixed;top:-9999px;left:-9999px;visibility:hidden;white-space:pre;font:600 14px/1.3 Cairo,Tahoma,sans-serif;pointer-events:none}
-#__gsDrop{position:fixed;z-index:2147483630;width:min(460px,calc(100vw - 16px));max-height:min(68vh,470px);overflow-y:auto;overscroll-behavior:contain;background:var(--card,#241418);color:var(--ink,#f6e9e9);border:1.5px solid var(--line,#4d2b31);border-top:4px solid var(--grn,#2f8a22);border-radius:18px;box-shadow:0 20px 48px rgba(0,0,0,.62),0 1px 0 rgba(255,255,255,.08) inset;padding:8px;opacity:0;visibility:hidden;pointer-events:none;transform:translate3d(0,-10px,0) scale(.97);transform-origin:top center;transition:opacity .22s cubic-bezier(.22,1,.36,1),transform .24s cubic-bezier(.22,1,.36,1),visibility 0s linear .24s}
-#__gsDrop.on{opacity:1;visibility:visible;pointer-events:auto;transform:translate3d(0,0,0) scale(1);transition:opacity .22s cubic-bezier(.22,1,.36,1),transform .24s cubic-bezier(.22,1,.36,1),visibility 0s}
-#__gsDrop::-webkit-scrollbar{width:6px}#__gsDrop::-webkit-scrollbar-thumb{background:var(--red);border-radius:99px}
-.gs-sec{font:700 12px/1.3 Cairo,Tahoma,sans-serif;color:#ff7079;padding:6px 10px 4px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.07);margin-top:4px}
-.gs-sec:first-child{margin-top:0}
-.gs-it{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;cursor:pointer;transition:background-color .14s ease}
-.gs-it:hover,.gs-it.act{background:#341c22}
-.gs-ic{font-size:18px;flex:0 0 auto;line-height:1}
-.gs-bd{flex:1;min-width:0}
-.gs-tt{font:700 14px/1.35 Cairo,Tahoma,sans-serif;color:var(--ink,#f6e9e9);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.gs-sb{font:400 12px/1.35 Cairo,Tahoma,sans-serif;color:var(--mut,#bfa7aa);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.gs-em{padding:18px 12px;text-align:center;color:var(--mut,#bfa7aa);font-size:13.5px}
-.gs-hl{background:rgba(47,138,34,.35);color:#b7ffad;border-radius:4px;padding:0 2px}
-@media (max-width:760px){
- #__gsWrap{width:32px;height:32px}
- #__gsBtn{width:29px;height:29px}
- #__gsBtn svg{width:16px;height:16px}
- #__gsInp{font-size:15px}
- header.gs-mob-open .top.hb>.btn:not(#__gsWrap),header.gs-mob-open .top.hb>.me{display:none!important}
-}
-@media (prefers-reduced-motion:reduce){#__gsWrap,#__gsBtn,#__gsInp,#__gsDrop{transition:none}}
-</style>
+
 <script>
+/* ===== v117: Deposit Receipt QR Scanner + ?resv=<id> Deep-Link ===== */
 (function(){
- var openState=false,qVal="",actIdx=-1,meas=null,drop=null;
- function isAr(){return (typeof lang!=="undefined"?lang:(localStorage.getItem("g-lang")||"ar"))==="ar"}
- function escH(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
- function normDigits(s){return String(s||"").replace(/[٠-٩]/g,function(x){return x.charCodeAt(0)-1632}).replace(/[۰-۹]/g,function(x){return x.charCodeAt(0)-1776})}
- function hi(text,q){
-  var s=escH(text);if(!q)return s;
-  var nq=q.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
-  try{return s.replace(new RegExp("("+nq+")","ig"),'<mark class="gs-hl">$1</mark>')}catch(e){return s}
- }
- function ensureHelpers(){
-  if(!meas){meas=document.createElement("span");meas.id="__gsMeas";document.body.appendChild(meas)}
-  if(!drop){
-   drop=document.createElement("div");drop.id="__gsDrop";document.body.appendChild(drop);
-   drop.addEventListener("mousedown",function(e){if(!e.target.closest("a.cbk"))e.preventDefault()});
+ if(window.__dpQrInit)return;window.__dpQrInit=1;
+ function openResvByIdOrNo(raw){
+  var txt=String(raw||"").trim();if(!txt)return false;
+  var idMatch=txt.match(/[?&]resv=([^&#]+)/i);
+  var key=idMatch?decodeURIComponent(idMatch[1]):txt.replace(/^#/,"").trim();
+  if(!key||typeof S==="undefined"||!S||!S.m||!Array.isArray(S.m.resv))return false;
+  var found=S.m.resv.find(function(x){return String(x.id)===key||String(x.no||"")===key});
+  if(!found&&typeof dpDelList==="function"){
+   var dFound=dpDelList().find(function(x){return String(x.id)===key||String(x.no||"")===key});
+   if(dFound){view="resv";render();setTimeout(function(){try{mView(dFound.id,1)}catch(e){}},60);return true}
   }
- }
- function closedWidth(){return window.matchMedia&&matchMedia("(max-width:760px)").matches?32:36}
- function calcOpenWidth(val){
-  ensureHelpers();
-  var ar=isAr(),mob=window.matchMedia&&matchMedia("(max-width:760px)").matches;
-  var ph=ar?"ابحث باسم، موبايل، TK...":"Search name, phone, TK...";
-  meas.style.fontSize=mob?"15px":"14px";
-  meas.textContent=val||ph;
-  var txtW=Math.ceil(meas.getBoundingClientRect().width);
-  var want=Math.max(mob?195:225,txtW+78);
-  var hdr=document.querySelector("header .hw"),br=document.querySelector("header .br");
-  var maxW=mob?Math.max(185,(hdr?hdr.clientWidth:window.innerWidth)-(br?br.offsetWidth:76)-28):Math.min(440,Math.max(230,window.innerWidth-360));
-  return Math.max(mob?175:210,Math.min(want,maxW));
- }
- function syncWidth(){
-  var w=document.getElementById("__gsWrap"),inp=document.getElementById("__gsInp");
-  if(!w)return;
-  var hdr=document.querySelector("header");
-  if(!openState){
-   w.classList.remove("open");
-   w.style.width=closedWidth()+"px";
-   if(hdr)hdr.classList.remove("gs-mob-open");
-   hideDrop();
-   return;
-  }
-  if(hdr)hdr.classList.add("gs-mob-open");
-  w.classList.add("open");
-  if(inp){
-   var ar=isAr();
-   inp.placeholder=ar?"ابحث باسم، موبايل، TK...":"Search name, phone, TK...";
-   inp.dir="auto";
-  }
-  w.style.width=calcOpenWidth(inp?inp.value:qVal)+"px";
-  posDrop();
- }
- function posDrop(){
-  if(!drop||!drop.classList.contains("on"))return;
-  var w=document.getElementById("__gsWrap");if(!w)return;
-  var r=w.getBoundingClientRect(),vw=window.innerWidth;
-  drop.style.direction=isAr()?"rtl":"ltr";
-  drop.style.top=Math.round(r.bottom+8)+"px";
-  var dw=Math.min(460,vw-16);
-  var left=Math.round(r.right-dw);
-  if(left<8)left=8;
-  if(left+dw>vw-8)left=Math.max(8,vw-dw-8);
-  drop.style.left=left+"px";
- }
- var gsHist=false;
- function hideDrop(){if(drop){drop.classList.remove("on");actIdx=-1}}
- function closeSearch(fromPop){
-  var wasOpen=openState;
-  openState=false;qVal="";
-  var inp=document.getElementById("__gsInp");if(inp){inp.value="";try{inp.blur()}catch(e){}}
-  syncWidth();
-  if(!fromPop&&gsHist){
-   gsHist=false;
-   if(history.state&&history.state.__gs){
-    try{history.replaceState({g:1},"")}catch(e){}
-   }
-  }else if(fromPop){
-   gsHist=false;
-  }
-  return wasOpen;
- }
- function openSearch(){
-  var w=document.getElementById("__gsWrap"),inp=document.getElementById("__gsInp");
-  if(!w||!inp)return;
-  if(!openState){
-   openState=true;
-   if(!gsHist){
-    try{
-     if(typeof bkGuard==="function")bkGuard();
-     history.pushState({g:1,__gs:1},"");
-     gsHist=true;
-    }catch(e){}
-   }
-  }
-  syncWidth();
-  setTimeout(function(){try{inp.focus()}catch(e){}renderResults()},30);
- }
- window.__gsBack=function(){
-  if(!openState)return false;
-  closeSearch(true);
+  if(!found)return false;
+  try{if(typeof beep==="function")beep(1)}catch(e){}
+  view="resv";render();
+  setTimeout(function(){try{mView(found.id)}catch(e){}},60);
   return true;
- };
- function runSearch(raw){
-  var q=normDigits(raw).trim().toLowerCase(),qd=q.replace(/\D/g,"");
-  if(!q||typeof S==="undefined"||!S||typeof me==="undefined"||!me)return null;
-  var cco=typeof isCco==="function"&&isCco();
-  var custs=[],tks=[],deps=[],shorts=[];
-  (S.c||[]).forEach(function(c){
-   if(!c)return;
-   var ph=normDigits(c.phone||""),phd=ph.replace(/\D/g,"");
-   var hay=((c.name||"")+" "+(c.co||"")+" "+(c.coEn||"")+" "+(c.einv||"")+" "+ph).toLowerCase();
-   if(hay.indexOf(q)>=0||(qd.length>=3&&phd.indexOf(qd)>=0))custs.push(c);
-  });
-  if(!cco){
-   var myTks=(typeof mine==="function"?mine():(S.t||[]));
-   myTks.forEach(function(t){
-    if(!t)return;
-    var c=typeof cu==="function"?cu(t.cid):{name:"",phone:""};
-    var no=typeof tkn==="function"?tkn(t):("TK-"+(t.no||t.id));
-    var phd=normDigits(c.phone||"").replace(/\D/g,"");
-    var hay=(no+" "+(t.title||"")+" "+(c.name||"")+" "+(c.phone||"")+" "+(t.br||"")).toLowerCase();
-    if(hay.indexOf(q)>=0||(qd.length>=3&&phd.indexOf(qd)>=0)||(qd&&String(t.no||t.id)===qd))tks.push(t);
-   });
-   tks.sort(function(a,b){return (b.d||0)-(a.d||0)});
-   ((S.m&&S.m.resv)||[]).forEach(function(r){
-    if(!r||!r.f)return;
-    var c=typeof cu==="function"?cu(r.f.cust):{name:"",phone:""};
-    var phd=normDigits(c.phone||"").replace(/\D/g,"");
-    var hay=("#"+(r.no||"")+" "+(r.f.product||"")+" "+(c.name||"")+" "+(c.phone||"")+" "+(r.f.branch||"")).toLowerCase();
-    if(hay.indexOf(q)>=0||(qd.length>=3&&phd.indexOf(qd)>=0)||(qd&&String(r.no||"")===qd))deps.push(r);
-   });
-   deps.sort(function(a,b){return (b.d||0)-(a.d||0)});
-   ((S.m&&S.m.short)||[]).forEach(function(r){
-    if(!r||!r.f)return;
-    var c=r.f.cust&&typeof cu==="function"?cu(r.f.cust):{name:r.f.cnp||"",phone:""};
-    var phd=normDigits((c.phone||"")+" "+(r.f.cnp||"")).replace(/\D/g,"");
-    var hay=((r.f.item||r.f.product||"")+" "+(c.name||"")+" "+(c.phone||"")+" "+(r.f.cnp||"")+" "+(r.f.branch||"")).toLowerCase();
-    if(hay.indexOf(q)>=0||(qd.length>=3&&phd.indexOf(qd)>=0))shorts.push(r);
-   });
-   shorts.sort(function(a,b){return (b.d||0)-(a.d||0)});
+ }
+ window.__openDpQrScan=async function(){
+  var ar=(typeof lang!=="undefined"&&lang==="ar");
+  var ov=document.createElement("div");
+  ov.id="__dpQrOv";
+  ov.style.cssText="position:fixed;inset:0;z-index:10080;background:rgba(12,6,8,.94);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;gap:12px;font-family:inherit";
+  ov.innerHTML=`
+   <div style="width:100%;max-width:420px;display:flex;align-items:center;justify-content:space-between">
+    <b style="font-size:17px">📷 ${ar?"مسح QR إيصال الحجز":"Scan Deposit Receipt QR"}</b>
+    <button id="__dpQrX" style="background:#b91c1c;color:#fff;border:0;border-radius:10px;padding:7px 14px;font-weight:700;cursor:pointer">✕</button>
+   </div>
+   <div style="position:relative;width:100%;max-width:420px;aspect-ratio:1/1;border-radius:16px;overflow:hidden;background:#000;border:2px solid #2f8a22">
+    <video id="__dpQrVid" autoplay playsinline muted style="width:100%;height:100%;object-fit:cover"></video>
+    <div style="position:absolute;inset:18%;border:2px solid rgba(56,176,40,.9);border-radius:14px;box-shadow:0 0 0 9999px rgba(0,0,0,.35);pointer-events:none"></div>
+   </div>
+   <div id="__dpQrSt" style="font-size:13.5px;color:#d6b4b8;text-align:center">${ar?"وجّه الكاميرا نحو كود الـ QR المطبوع على إيصال الحجز…":"Point the camera at the QR code printed on the Deposit receipt…"}</div>
+   <div style="display:flex;gap:8px;width:100%;max-width:420px">
+    <input id="__dpQrMan" placeholder="${ar?"أو اكتب رقم الحجز # هنا…":"Or type Deposit # here…"}" style="flex:1;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff;font-size:15px">
+    <button id="__dpQrGo" style="background:#2f8a22;color:#fff;border:0;border-radius:10px;padding:0 16px;font-weight:700;cursor:pointer">${ar?"فتح":"Open"}</button>
+   </div>`;
+  document.body.appendChild(ov);
+  var stream=null,timer=null,closed=false;
+  function stopAll(){
+   if(closed)return;closed=true;
+   if(timer){clearInterval(timer);timer=null}
+   if(stream){try{stream.getTracks().forEach(function(t){t.stop()})}catch(e){}stream=null}
+   ov.remove();
   }
-  return {q:raw.trim(),custs:custs.slice(0,5),tks:tks.slice(0,5),deps:deps.slice(0,4),shorts:shorts.slice(0,4)};
- }
- function renderResults(){
-  ensureHelpers();
-  var inp=document.getElementById("__gsInp");
-  var raw=(inp?inp.value:qVal)||"";
-  qVal=raw;
-  syncWidth();
-  if(!openState||!raw.trim()){hideDrop();return}
-  var res=runSearch(raw),ar=isAr();
-  if(!res){hideDrop();return}
-  var html="",tot=res.custs.length+res.tks.length+res.deps.length+res.shorts.length;
-  if(!tot){
-   html='<div class="gs-em">'+(ar?'لا توجد نتائج مطابقة لـ ':'No results matching ')+'<b>"'+escH(res.q)+'"</b></div>';
-  }else{
-   if(res.custs.length){
-    html+='<div class="gs-sec"><span>👥 '+(ar?"العملاء":"Customers")+'</span><span>'+res.custs.length+'</span></div>';
-    res.custs.forEach(function(c){
-     var callHtml=(typeof cb==="function"&&c.phone)?cb(c.phone,1):"";
-     html+='<div class="gs-it" data-gk="cu" data-gid="'+escH(c.id)+'"><span class="gs-ic">👤</span><div class="gs-bd"><div class="gs-tt">'+hi(c.name||"—",res.q)+'</div><div class="gs-sb">'+hi(c.phone||"—",res.q)+(c.co?' • '+hi(c.co,res.q):'')+'</div></div>'+callHtml+'</div>';
-    });
-   }
-   if(res.tks.length){
-    html+='<div class="gs-sec"><span>💬 '+(ar?"الشكاوى":"Complaints")+'</span><span>'+res.tks.length+'</span></div>';
-    res.tks.forEach(function(t){
-     var c=typeof cu==="function"?cu(t.cid):{name:"—",phone:""};
-     var no=typeof tkn==="function"?tkn(t):("TK-"+(t.no||t.id));
-     var stLbl=(typeof L==="function"&&L(t.s))||t.s;
-     html+='<div class="gs-it" data-gk="tk" data-gid="'+escH(t.id)+'"><span class="gs-ic">🎫</span><div class="gs-bd"><div class="gs-tt"><span class="tno">'+hi(no,res.q)+'</span> '+hi(t.title||"",res.q)+'</div><div class="gs-sb">'+hi(c.name||"—",res.q)+(c.phone?' • '+hi(c.phone,res.q):'')+(t.br?' • '+escH(t.br):'')+'</div></div><span class="tag '+escH(t.s)+'">'+escH(stLbl)+'</span></div>';
-    });
-   }
-   if(res.deps.length){
-    html+='<div class="gs-sec"><span>💰 Deposit</span><span>'+res.deps.length+'</span></div>';
-    res.deps.forEach(function(r){
-     var c=typeof cu==="function"?cu(r.f.cust):{name:"—",phone:""};
-     var cl=typeof dpIsClosed==="function"&&dpIsClosed(r);
-     html+='<div class="gs-it" data-gk="resv" data-gid="'+escH(r.id)+'"><span class="gs-ic">💰</span><div class="gs-bd"><div class="gs-tt">'+(r.no?'<b>#'+hi(String(r.no),res.q)+'</b> ':'')+hi(r.f.product||"",res.q)+'</div><div class="gs-sb">'+hi(c.name||"—",res.q)+(c.phone?' • '+hi(c.phone,res.q):'')+(r.f.branch?' • '+escH(r.f.branch):'')+'</div></div><span class="tag '+(cl?'cx':'done')+'">'+(cl?(ar?"مقفول":"Closed"):(ar?"جاري":"Active"))+'</span></div>';
-    });
-   }
-   if(res.shorts.length){
-    html+='<div class="gs-sec"><span>📦 Missing item</span><span>'+res.shorts.length+'</span></div>';
-    res.shorts.forEach(function(r){
-     var c=r.f.cust&&typeof cu==="function"?cu(r.f.cust):{name:r.f.cnp||"—",phone:""};
-     html+='<div class="gs-it" data-gk="short" data-gid="'+escH(r.id)+'"><span class="gs-ic">📦</span><div class="gs-bd"><div class="gs-tt">'+hi(r.f.item||r.f.product||"",res.q)+'</div><div class="gs-sb">'+hi(c.name||"—",res.q)+(c.phone?' • '+hi(c.phone,res.q):'')+(r.f.branch?' • '+escH(r.f.branch):'')+'</div></div></div>';
-    });
-   }
-  }
-  drop.innerHTML=html;
-  actIdx=-1;
-  drop.classList.add("on");
-  posDrop();
-  drop.querySelectorAll(".gs-it").forEach(function(el){
-   el.onclick=function(ev){
-    if(ev.target.closest("a.cbk"))return;
-    pickItem(el);
-   };
-  });
- }
- function pickItem(el){
-  if(!el)return;
-  var k=el.getAttribute("data-gk"),id=el.getAttribute("data-gid");
-  closeSearch();
-  if(k==="cu"&&typeof cuView==="function")cuView(id);
-  else if(k==="tk"&&typeof tkOpen==="function")tkOpen(id);
-  else if((k==="resv"||k==="short")&&typeof dpOpen==="function")dpOpen(k,id,typeof view!=="undefined"?view:"home");
- }
- function moveAct(dir){
-  if(!drop||!drop.classList.contains("on"))return;
-  var items=drop.querySelectorAll(".gs-it");if(!items.length)return;
-  actIdx=(actIdx+dir+items.length)%items.length;
-  items.forEach(function(el,i){el.classList.toggle("act",i===actIdx)});
-  if(items[actIdx]&&items[actIdx].scrollIntoView)items[actIdx].scrollIntoView({block:"nearest"});
- }
- function ensureHeaderSearch(){
-  if(typeof me==="undefined"||!me){
-   var old=document.getElementById("__gsWrap");if(old)old.remove();
-   hideDrop();openState=false;return;
-  }
-  var hb=document.querySelector("header .top.hb");if(!hb)return;
-  var w=document.getElementById("__gsWrap");
-  if(!w){
-   w=document.createElement("div");
-   w.id="__gsWrap";
-   var lbl=isAr()?"بحث سريع شامل":"Quick global search";
-   w.title=lbl;
-   w.innerHTML='<button type="button" id="__gsBtn" aria-label="'+escH(lbl)+'"><span class="gl"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span></button>'
-    +'<input type="search" id="__gsInp" autocomplete="off" autocapitalize="off" spellcheck="false">'
-    +'<button type="button" id="__gsClr" aria-label="Close">✕</button>';
-   var lbBtn=document.getElementById("lb");
-   if(lbBtn&&lbBtn.parentNode===hb)hb.insertBefore(w,lbBtn);
-   else hb.insertBefore(w,hb.firstChild);
-   var inp=w.querySelector("#__gsInp"),btn=w.querySelector("#__gsBtn"),clr=w.querySelector("#__gsClr");
-   w.addEventListener("click",function(e){
-    if(e.target===clr||clr.contains(e.target))return;
-    if(!openState){openSearch();return}
-    if(e.target===w||e.target===btn||btn.contains(e.target))inp.focus();
-   });
-   clr.addEventListener("click",function(e){
-    e.stopPropagation();
-    if(inp.value){inp.value="";qVal="";inp.focus();renderResults()}
-    else closeSearch();
-   });
-   inp.addEventListener("input",renderResults);
-   inp.addEventListener("keydown",function(e){
-    if(e.key==="Escape"){e.preventDefault();e.stopPropagation();closeSearch()}
-    else if(e.key==="ArrowDown"){e.preventDefault();moveAct(1)}
-    else if(e.key==="ArrowUp"){e.preventDefault();moveAct(-1)}
-    else if(e.key==="Enter"){
-     var items=drop?drop.querySelectorAll(".gs-it"):[];
-     if(items.length){e.preventDefault();pickItem(items[actIdx>=0?actIdx:0])}
-    }
-   });
-   if(openState&&qVal){inp.value=qVal}
-   syncWidth();
-  }
- }
- document.addEventListener("pointerdown",function(e){
-  if(!openState)return;
-  var w=document.getElementById("__gsWrap");
-  if((w&&w.contains(e.target))||(drop&&drop.contains(e.target)))return;
-  closeSearch();
- });
- document.addEventListener("keydown",function(e){
-  if((e.ctrlKey||e.metaKey)&&(e.key==="k"||e.key==="K"||e.key==="ف")){
-   if(typeof me==="undefined"||!me)return;
-   e.preventDefault();
-   ensureHeaderSearch();
-   if(!openState)openSearch();
-   else{var inp=document.getElementById("__gsInp");if(inp){inp.focus();inp.select()}}
-  }
- });
- window.addEventListener("resize",function(){if(openState)syncWidth()});
- window.addEventListener("scroll",function(){if(openState)posDrop()},true);
- var rootEl=document.getElementById("root");
- if(rootEl&&typeof MutationObserver!=="undefined"){
-  new MutationObserver(function(){ensureHeaderSearch()}).observe(rootEl,{childList:true});
- }
- setInterval(ensureHeaderSearch,1200);
- ensureHeaderSearch();
-})();
-</script>
-<script>
-/* ===== v119: WhatsApp-Style Always-On Notifications (Foreground + Minimized, stops ONLY on explicit Sign Out) ===== */
-(function(){
- var seenSys={};
- function seenBefore(key){
-  var now=Date.now();
-  if(seenSys[key]&&now-seenSys[key]<25000)return true;
-  seenSys[key]=now;
-  var ks=Object.keys(seenSys);
-  if(ks.length>300)ks.slice(0,120).forEach(function(k){delete seenSys[k]});
-  return false;
- }
- function stripHtml(s){
-  return String(s==null?"":s).replace(/<br\s*\/?>/gi,"\n").replace(/<[^>]+>/g,"").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').trim();
- }
- function hasSavedLogin(){
+  ov.querySelector("#__dpQrX").onclick=stopAll;
+  ov.querySelector("#__dpQrGo").onclick=function(){
+   var v=ov.querySelector("#__dpQrMan").value.trim();
+   if(!v)return;
+   if(openResvByIdOrNo(v))stopAll();
+   else ov.querySelector("#__dpQrSt").textContent=ar?"❌ لم يتم العثور على حجز بهذا الرقم":"❌ Deposit not found";
+  };
+  ov.querySelector("#__dpQrMan").onkeydown=function(e){if(e.key==="Enter")ov.querySelector("#__dpQrGo").click()};
   try{
-   var raw=sessionStorage.getItem("g-me")||localStorage.getItem("g-me");
-   if(!raw&&typeof window.AndroidBridge!=="undefined"&&typeof AndroidBridge.getSavedSession==="function")raw=AndroidBridge.getSavedSession();
-   if(!raw)return false;
-   var d=JSON.parse(raw);
-   return !!(d&&d.rt&&d.uid);
-  }catch(e){return false}
- }
- if(typeof window.AndroidBridge!=="undefined"&&typeof AndroidBridge.setUser==="function"&&!AndroidBridge.__guardedSetUser){
-  try{
-   var rawSetUser=AndroidBridge.setUser.bind(AndroidBridge);
-   var patched=function(u,tok){
-    if(!u){
-     if((typeof me!=="undefined"&&me&&me.u)||hasSavedLogin())return;
-    }
-    return rawSetUser(String(u||""),String(tok||""));
-   };
-   patched.__guarded=1;
-   AndroidBridge.__guardedSetUser=1;
-   try{AndroidBridge.setUser=patched}catch(e){}
-  }catch(e){}
- }
-
- var refreshingTok=false;
- async function keepPushAndStreamsAlive(){
-  try{
-   if(typeof me==="undefined"||!me||!me.u||(typeof SBX!=="undefined"&&SBX))return;
-   if(typeof AUTH==="undefined"||!AUTH||!AUTH.rt)return;
-   if(!refreshingTok&&(!AUTH.t||Date.now()>(AUTH.exp||0)-15*60000)){
-    refreshingTok=true;
-    try{
-     var r=await _fetch("https://securetoken.googleapis.com/v1/token?key="+FBK,{
-      method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},
-      body:"grant_type=refresh_token&refresh_token="+encodeURIComponent(AUTH.rt)
-     });
-     var j=await r.json();
-     if(r.ok&&j&&j.id_token){
-      AUTH.t=j.id_token;AUTH.rt=j.refresh_token||AUTH.rt;AUTH.exp=Date.now()+(Number(j.expires_in)||3600)*1000;
-      if(typeof sesSave==="function")sesSave();
-     }
-    }catch(e){}
-    refreshingTok=false;
-   }
-   if(AUTH.t&&typeof window.AndroidBridge!=="undefined"&&typeof AndroidBridge.setUser==="function"){
-    try{AndroidBridge.setUser(String(me.u),String(AUTH.t))}catch(e){}
-   }
-   if(typeof DB!=="undefined"&&DB&&DB.url){
-    if(!DB.es||DB.es.readyState===2){try{if(typeof dbStream==="function")dbStream()}catch(e){}}
-    if(typeof MG!=="undefined"&&MG&&(!MG.es||MG.es.readyState===2)){try{if(typeof mgStream==="function")mgStream()}catch(e){}}
-   }
-  }catch(e){refreshingTok=false}
- }
- setInterval(keepPushAndStreamsAlive,25000);
- document.addEventListener("visibilitychange",function(){keepPushAndStreamsAlive();try{if(typeof pnCheck==="function")pnCheck();if(typeof caseCheck==="function")caseCheck();if(typeof mgTick==="function")mgTick()}catch(e){}});
- window.addEventListener("online",keepPushAndStreamsAlive);
- setTimeout(keepPushAndStreamsAlive,2500);
-
- function fireSystemBanner(title,body,tag){
-  try{
-   if(typeof me==="undefined"||!me||!me.u)return;
-   var ttl=stripHtml(title)||"Géant CS",bdy=stripHtml(body)||"",tg=String(tag||("g_"+ ttl.slice(0,24)+"_"+bdy.slice(0,24)));
-   if(seenBefore(tg))return;
-   if(typeof window.AndroidBridge!=="undefined"&&typeof AndroidBridge.notify==="function"){
-    AndroidBridge.notify(ttl,bdy,tg);
-    return;
-   }
-   if(!("Notification" in window))return;
-   if(Notification.permission==="default"){try{Notification.requestPermission()}catch(e){}}
-   if(Notification.permission!=="granted")return;
-   if("serviceWorker" in navigator&&navigator.serviceWorker.ready){
-    navigator.serviceWorker.ready.then(function(reg){
-     if(reg&&typeof reg.showNotification==="function"){
-      reg.showNotification(ttl,{body:bdy,tag:tg,icon:"icon-192.png",badge:"icon-192.png",renotify:false}).catch(function(){
-       try{new Notification(ttl,{body:bdy,tag:tg,icon:"icon-192.png"})}catch(x){}
-      });
-     }else{
-      try{new Notification(ttl,{body:bdy,tag:tg,icon:"icon-192.png"})}catch(x){}
-     }
-    }).catch(function(){
-     try{new Notification(ttl,{body:bdy,tag:tg,icon:"icon-192.png"})}catch(x){}
-    });
+   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error("no_cam");
+   stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}}});
+   var vid=ov.querySelector("#__dpQrVid");
+   vid.srcObject=stream;await vid.play();
+   if("BarcodeDetector" in window){
+    var det=new BarcodeDetector({formats:["qr_code"]});
+    timer=setInterval(async function(){
+     if(closed||vid.readyState<2)return;
+     try{
+      var codes=await det.detect(vid);
+      if(codes&&codes.length&&codes[0].rawValue){
+       var val=codes[0].rawValue;
+       if(openResvByIdOrNo(val))stopAll();
+       else ov.querySelector("#__dpQrSt").textContent=ar?"❌ هذا الكود غير مرتبط بحجز موجود":"❌ QR code does not match any Deposit";
+      }
+     }catch(e){}
+    },260);
    }else{
-    try{new Notification(ttl,{body:bdy,tag:tg,icon:"icon-192.png"})}catch(x){}
+    ov.querySelector("#__dpQrSt").textContent=ar?"المتصفح لا يدعم قراءة QR مباشرة — امسحه بكاميرا الموبايل العادية أو اكتب رقم الحجز تحت.":"Browser doesn't support live QR scan — scan with phone camera or enter Deposit # below.";
    }
-  }catch(e){}
+  }catch(e){
+   ov.querySelector("#__dpQrSt").textContent=ar?"تعذر فتح الكاميرا — يمكنك كتابة رقم الحجز # في الخانة بالأسفل.":"Camera unavailable — you can type the Deposit # below.";
+  }
+ };
+
+ // Auto-open Deposit if launched via ?resv=<id> deep-link (e.g. from normal phone camera scan)
+ var pendResv=(new URLSearchParams(location.search)).get("resv")||"";
+ if(pendResv){
+  var dlTimer=setInterval(function(){
+   if(typeof me!=="undefined"&&me&&me.u&&typeof S!=="undefined"&&S&&S.m&&Array.isArray(S.m.resv)&&S.m.resv.length){
+    clearInterval(dlTimer);
+    try{history.replaceState(null,"",location.pathname)}catch(e){}
+    openResvByIdOrNo(pendResv);
+   }
+  },400);
+  setTimeout(function(){clearInterval(dlTimer)},25000);
  }
- window.__fireSystemBanner=fireSystemBanner;
-
- document.addEventListener("pointerdown",function reqPermOnce(){
-  document.removeEventListener("pointerdown",reqPermOnce,true);
-  try{if(typeof window.AndroidBridge==="undefined"&&"Notification" in window&&Notification.permission==="default")Notification.requestPermission()}catch(e){}
- },true);
-
- function hookPnBox(){
-  var box=typeof pnBox==="function"?pnBox():document.getElementById("pnbox");
-  if(!box||box.__sysObs)return;
-  box.__sysObs=1;
-  new MutationObserver(function(muts){
-   muts.forEach(function(m){
-    m.addedNodes.forEach(function(n){
-     if(!n||n.nodeType!==1||!n.classList||!n.classList.contains("pnc"))return;
-     // Skip cards already handled by pnFire / caseFire / rqToast / mgToast wrappers below
-     if(n.__fwdHandled)return;
-     var bEl=n.querySelector(".pnx > b"),dEl=n.querySelector(".pnx > div");
-     var ttl=bEl?bEl.textContent.trim():"";
-     var bdy=dEl?dEl.textContent.trim():"";
-     if(ttl&&typeof window.__pushToMeUnified==="function"){
-      var h=unescape(encodeURIComponent((ttl+bdy).slice(0,45)));
-      window.__pushToMeUnified(ttl,bdy,"pnc_"+(me&&me.u||"")+"_"+h,false);
-     }
-    });
-   });
-  }).observe(box,{childList:true});
- }
- hookPnBox();setTimeout(hookPnBox,1000);
- setInterval(hookPnBox,5000);
-
- // Keep Android OS AlarmManager loaded with ALL upcoming & scheduled alarms (7 days ahead) and prevent APK's older 4s subset from overwriting them!
- var rawSyncAlarms=(typeof window.AndroidBridge!=="undefined"&&typeof AndroidBridge.syncAlarms==="function")?AndroidBridge.syncAlarms.bind(AndroidBridge):null;
- if(rawSyncAlarms&&!AndroidBridge.__guardedSyncAlarms){
-  AndroidBridge.__guardedSyncAlarms=1;
-  try{AndroidBridge.syncAlarms=function(){syncExtraNativeAlarms()}}catch(e){}
- }
- var lastSyncedAlarmJson="";
- function syncExtraNativeAlarms(){
-  try{
-   if(!rawSyncAlarms)return;
-   if(typeof me==="undefined"||!me||!me.u||(typeof SBX!=="undefined"&&SBX)||typeof S==="undefined"||!S)return;
-   var ar=(typeof lang!=="undefined"&&lang==="ar");
-   var list=[];
-   if(Array.isArray(S.pn)){
-    S.pn.forEach(function(p){
-     if(p&&p.u==me.u&&p.at&&!p.f){
-      var ttl=(p.k=="alarm"?(ar?"⏰ منبه":"⏰ Alarm"):(ar?"🔔 تذكير":"🔔 Reminder"));
-      list.push({at:Number(p.at),title:ttl,body:String(p.t||""),tag:"pn"+p.id+"_"+p.at,alarm:true});
-     }
-    });
-   }
-   if(S.m&&typeof caseAt==="function"&&typeof MOD!=="undefined"){
-    ["ho","resv"].forEach(function(k){
-     (S.m[k]||[]).forEach(function(r){
-      if(k=="resv"&&typeof dpIsClosed==="function"&&dpIsClosed(r))return;
-      var at=caseAt(r);
-      if(at&&!r.cl){
-       var main=(MOD[k]&&MOD[k].main)?r.f[MOD[k].main]:"";
-       list.push({at:Number(at),title:(typeof TL==="function"?TL(k):k)+(ar?" • موعد الحالة":" • Case due"),body:String(main||""),tag:"cs"+k+r.id+"_"+at,alarm:true});
-      }
-     });
-    });
-   }
-   if((me.r==="owner"||me.r==="sup")&&typeof attTodayK==="function"){
-    var nowM=new Date(),AU=(S.att&&S.att.u)||{};
-    var pool=(typeof U!=="undefined"?U:[]).filter(function(x){return x&&(x.u===me.u||(me.r==="owner"&&x.r==="sup"))&&!x.off&&(typeof isResigned!=="function"||!isResigned(x.u))});
-    var nmF=function(u){return typeof nm==="function"?nm(u):u};
-    for(var di=0;di<7;di++){
-     var d8=new Date(nowM.getFullYear(),nowM.getMonth(),nowM.getDate()+di,8,0,0,0);
-     var dkD=d8.getFullYear()+"-"+String(d8.getMonth()+1).padStart(2,"0")+"-"+String(d8.getDate()).padStart(2,"0");
-     var missD=pool.filter(function(x){var dd=AU[x.u]&&AU[x.u].days&&AU[x.u].days[dkD];return !(dd&&dd.st)}).map(function(x){return x.u});
-     if(d8.getTime()>Date.now()+15000&&missD.length){
-      list.push({at:d8.getTime(),title:ar?("📝 تسجيل حضور اليوم ("+dkD+")"):("📝 Record Today's Attendance ("+dkD+")"),body:ar?"حضور النهارده نزل في الحضور الناقص — اضغط هنا لفتحه وتسجيله مباشرة.":"Today's attendance is in Missing Attendance — tap to record now.",tag:"attmiss__"+(missD.indexOf(me.u)>=0?me.u:missD[0])+"__"+dkD,alarm:true});
-     }
-     var d15=new Date(nowM.getFullYear(),nowM.getMonth(),nowM.getDate()+di,15,30,0,0);
-     if(d15.getTime()>Date.now()+15000&&missD.length){
-      var selfM=missD.indexOf(me.u)>=0;
-      var oth=missD.filter(function(u){return u!==me.u}).map(nmF).join(ar?"، ":", ");
-      list.push({at:d15.getTime(),title:ar?"⏰ الساعة 3:30 — الحضور لسه متسجلش":"⏰ 3:30 PM — Attendance not recorded",body:ar?((selfM?"إنت لسه مسجلتش حضورك النهارده. ":"")+(oth?("المشرفين اللي لسه: "+oth):"")):((selfM?"You haven't recorded today. ":"")+(oth?("Supervisors pending: "+oth):"")),tag:"attmiss__"+(selfM?me.u:missD[0])+"__"+dkD+"__pm",alarm:true});
-     }
-    }
-
-    // Morning 9:00 AM scheduled check for Year-End COMP expiry & >5 unfilled attendance days so they ring even if app is closed
-    var t9=new Date(nowM.getFullYear(),nowM.getMonth(),nowM.getDate(),9,0,0,0);
-    if(t9.getTime()<=Date.now()+15000)t9.setDate(t9.getDate()+1);
-    var dk9=t9.getFullYear()+"-"+String(t9.getMonth()+1).padStart(2,"0")+"-"+String(t9.getDate()).padStart(2,"0");
-    try{
-     if(typeof attCompExpiryAlerts==="function"){
-      attCompExpiryAlerts(t9.getTime()).forEach(function(ca){
-       list.push({at:t9.getTime(),title:(ca.urgent?"🚨 ":"⏰ ")+(ar?"تحذير تصفير الكمبات آخر السنة":"Year-End COMP Reset Warning")+" • "+nmF(ca.u),body:ar?ca.msgAr:ca.msgEn,tag:"compexp_"+ca.u+"_"+ca.stage+"_"+dk9,alarm:true});
-      });
-     }
-     if(typeof attPeriod==="function"&&typeof attUser==="function"){
-      var P0=attPeriod(0),td0=attTodayK();
-      (typeof U!=="undefined"?U:[]).filter(function(x){return (x.r=="owner"||x.r=="sup"||x.r=="agent")&&!x.off&&(typeof isTU!=="function"||!isTU(x.u))&&(me.r=="owner"||x.r!="owner")}).forEach(function(x){
-       var au0=attUser(x.u),rec0=au0.days||{},sd0=(au0.meta&&au0.meta.start)||"";
-       var cnt=P0.days.filter(function(d){return d.k<=td0&&(!sd0||d.k>=sd0)&&!(rec0[d.k]&&rec0[d.k].st)}).length;
-       if(cnt>5){
-        list.push({at:t9.getTime(),title:ar?"📝 أيام حضور لم تُسجّل":"📝 Unfilled Attendance Days",body:ar?(nmF(x.u)+" عنده "+cnt+" أيام حضور لسه متسجلتش في الفترة الحالية"):(nmF(x.u)+" has "+cnt+" unfilled attendance days in the current cycle"),tag:"attuf_"+x.u+"_"+dk9,alarm:true});
-       }
-      });
-     }
-    }catch(e){}
-   }
-   var j=JSON.stringify(list);
-   if(j!==lastSyncedAlarmJson){
-    lastSyncedAlarmJson=j;
-    rawSyncAlarms(j);
-   }
-  }catch(e){}
- }
- setInterval(syncExtraNativeAlarms,15000);
- setTimeout(syncExtraNativeAlarms,3500);
-
- var bgPollBusy=false;
- setInterval(function(){
-  if(bgPollBusy||!document.hidden)return;
-  if(typeof me==="undefined"||!me||!me.u||(typeof SBX!=="undefined"&&SBX)||typeof DB==="undefined"||!DB||!DB.url)return;
-  bgPollBusy=true;
-  Promise.all([
-   fetch(DB.url+"/d/mg.json?_="+Date.now(),{cache:"no-store"}).then(function(r){return r&&r.ok?r.json():null}).then(function(mg){
-    if(mg&&typeof MG!=="undefined"&&MG){MG.d=mg;if(typeof mgChanged==="function")mgChanged()}
-   }).catch(function(){}),
-   fetch(DB.url+"/d.json?_="+Date.now(),{cache:"no-store"}).then(function(r){return r&&r.ok?r.json():null}).then(function(d){
-    if(d&&typeof d==="object"){DB.R=d;if(typeof applyRemote==="function")applyRemote();if(typeof pnCheck==="function")pnCheck();if(typeof caseCheck==="function")caseCheck()}
-   }).catch(function(){})
-  ]).finally(function(){bgPollBusy=false});
- },20000);
-})();
-</script>
-<script>
-/* ===== v126: Unified Single-Fire Forwarding of ALL In-App Notifications to System Banner + FCM Push (Zero Duplicates, OTP Untouched) ===== */
-(function(){
-  const SENT_KEY = "g-fcm-fwd";
-  function once(tag){
-    if(!tag) return true;
-    let m = {};
-    try { m = JSON.parse(localStorage.getItem(SENT_KEY) || "{}"); } catch(e){}
-    const now = Date.now();
-    for(const k in m){ if(now - m[k] > 6 * 3600e3) delete m[k]; }
-    if(m[tag]) return false;
-    m[tag] = now;
-    try { localStorage.setItem(SENT_KEY, JSON.stringify(m)); } catch(e){}
-    return true;
-  }
-
-  function markLatestPncHandled(){
-    try {
-      const box = document.getElementById("pnbox");
-      if(box && box.lastElementChild) box.lastElementChild.__fwdHandled = 1;
-    } catch(e){}
-  }
-
-  function pushToMe(title, body, tag, alarm){
-    if(typeof me === "undefined" || !me || (typeof SBX !== "undefined" && SBX)) return;
-    if(!once(tag)) return;
-    try {
-      if(typeof window.__fireSystemBanner === "function"){
-        window.__fireSystemBanner(title, body, tag);
-      }
-    } catch(e){}
-    // Only send FCM push to self from Web/PC so an open Web tab delivers push to a closed/background mobile phone without echoing back on the phone itself
-    if(typeof window.AndroidBridge === "undefined" && typeof window.pushNotify === "function"){
-      window.pushNotify([me.u], title, body, tag, !!alarm);
-    }
-  }
-  window.__pushToMeUnified = pushToMe;
-
-  // 1. المنبهات والتذكيرات الشخصية (pnFire)
-  const _pnFire = window.pnFire;
-  if(typeof _pnFire === "function"){
-    window.pnFire = function(p, late){
-      const res = _pnFire.apply(this, arguments);
-      markLatestPncHandled();
-      if(!p || !p.u) return res;
-      const al = p.k === "alarm";
-      const ttl = (al ? TL("pnAlarm") : TL("pnRem")) + (late ? " • " + TL("pnMissed") : "");
-      pushToMe(ttl, p.t || "", "pn_" + p.id + "_" + Math.floor((p.at || Date.now()) / 60000), al);
-      return res;
-    };
-  }
-
-  // 2. تنبيهات مواعيد الحالات المفتوحة (caseFire: Deposit & Hand Over)
-  const _caseFire = window.caseFire;
-  if(typeof _caseFire === "function"){
-    window.caseFire = function(k, r, late){
-      const res = _caseFire.apply(this, arguments);
-      markLatestPncHandled();
-      if(!r) return res;
-      const ttl = TL(k) + " • " + TL("clDue") + (late ? " • " + TL("pnMissed") : "");
-      const bdy = (r.f && r.f[MOD[k].main]) ? r.f[MOD[k].main] : "";
-      pushToMe(ttl, bdy, "cs_" + k + "_" + r.id + "_" + me.u, true);
-      return res;
-    };
-  }
-
-  // 3. إشعارات طلبات الإجازات والشفتات (rqToast)
-  const _rqToast = window.rqToast;
-  if(typeof _rqToast === "function"){
-    window.rqToast = function(ic, t, q, go){
-      const res = _rqToast.apply(this, arguments);
-      markLatestPncHandled();
-      if(!q) return res;
-      const cleanT = String(t || "").replace(/<[^>]*>/g, "").trim();
-      const bdy = rqKL(q.k) + " — " + rqInfo(q);
-      pushToMe((ic ? ic + " " : "") + cleanT, bdy, "rqt_" + q.id + "_" + (q.s || "") + "_" + (q.modAt || 0) + "_" + me.u, false);
-      return res;
-    };
-  }
-
-  // 4. توستات النظام التنبيهية (mgToast — لفة واحدة فقط بدون تكرار)
-  const _mgToast = window.mgToast;
-  if(typeof _mgToast === "function"){
-    window.mgToast = function(ic, t, b, btns){
-      const res = _mgToast.apply(this, arguments);
-      markLatestPncHandled();
-      if(!Array.isArray(btns) || btns.length < 2) return res;
-      const cleanT = String(t || "").replace(/<[^>]*>/g, "").trim();
-      const cleanB = String(b || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
-      const hash = unescape(encodeURIComponent((cleanT + cleanB).slice(0, 45)));
-      pushToMe((ic ? ic + " " : "") + cleanT, cleanB, "mgt_" + me.u + "_" + hash, false);
-      return res;
-    };
-  }
-
-  // 5. إشعارات الرسائل الجديدة والتاسكات ورسائل تسجيل الحضور (mgPop — كل الرسائل غير المقروءة مش أول واحدة بس)
-  const _mgPop = window.mgPop;
-  if(typeof _mgPop === "function"){
-    window.mgPop = function(){
-      const res = _mgPop.apply(this, arguments);
-      try {
-        if(typeof me !== "undefined" && me && typeof mgUnread === "function"){
-          const l = mgUnread();
-          if(l && l.length){
-            l.forEach(function(m){
-              if(!m || !m.id) return;
-              const sender = typeof nm === "function" ? nm(m.f) : (m.f || "");
-              const ar = (typeof lang !== "undefined" && lang === "ar");
-              const ttl = (m.k === "t" ? (ar ? "📌 تاسك جديد" : "📌 New Task") : (ar ? "💬 رسالة جديدة" : "💬 New Message")) + (sender ? " • " + sender : "");
-              const rawTxt = typeof mgTxt === "function" ? mgTxt(m) : (m.x || "");
-              const bdy = String(rawTxt).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
-              pushToMe(ttl, bdy, "mg" + m.id, m.k === "t");
-            });
-          }
-        }
-      } catch(e){}
-      return res;
-    };
-  }
-
-  // ===== v134: Smart Deep-Link Router — tapping any notification opens its exact screen/item =====
-  window.__openNotifTag = function(rawTag){
-    try {
-      const orig = String(rawTag || "").trim();
-      if(!orig) return false;
-      const tag = orig.replace(/^pn_/, "");
-      const tryRoute = function(tries){
-        if(typeof me === "undefined" || !me || !me.u || typeof render !== "function"){
-          if(tries > 0) setTimeout(function(){ tryRoute(tries - 1); }, 400);
-          return;
-        }
-        try { if(typeof close === "function") close(); } catch(e){}
-
-        // 1. Missing Attendance day -> Attendance tab + open day modal
-        if(tag.indexOf("attmiss__") === 0){
-          if(typeof attCan === "function" && !attCan()) return;
-          const parts = tag.split("__");
-          let empTarget = parts[1] || me.u;
-          const dkTarget = parts[2] || (typeof attTodayK === "function" ? attTodayK() : "");
-          if(me.r !== "owner" && typeof isOwnerU === "function" && isOwnerU(empTarget)) empTarget = me.u;
-          view = "att"; attOff = 0; attCustOn = false; attEmp = empTarget; attShowPend = true;
-          render();
-          setTimeout(function(){
-            try {
-              const uO = typeof attUser === "function" ? attUser(empTarget) : null;
-              const already = !!(uO && uO.days && uO.days[dkTarget] && uO.days[dkTarget].st);
-              if(typeof attModal === "function" && dkTarget) attModal(dkTarget, already);
-            } catch(e){}
-          }, 100);
-          return;
-        }
-
-        // 2. Year-End COMP warning / Unfilled >5 days / Leave balance alert -> Attendance tab
-        if(/^(compexp_|attuf_|attal_)/.test(tag)){
-          if(typeof attCan === "function" && attCan()){
-            const m = tag.match(/^(?:compexp_|attuf_)([^_]+)/);
-            if(m && m[1] && (me.r === "owner" || (typeof isOwnerU !== "function" || !isOwnerU(m[1])))) attEmp = m[1];
-            view = "att"; attOff = 0; attCustOn = false;
-            render();
-          }
-          return;
-        }
-
-        // 3. Approvals (Attendance edit, COMP request, Case close, Complaint close, Profile edit)
-        if(/^(aed_|acmp_|cl\d|tc\d|ue_)/.test(tag)){
-          view = (me.r === "owner") ? "apr" : ((tag.indexOf("aed_") === 0 || tag.indexOf("acmp_") === 0) ? "att" : "home");
-          render();
-          return;
-        }
-
-        // 4. Messages & Tasks (mg..., mgd_, mgcf_, mgro_, mgs_)
-        if(/^mg/.test(tag)){
-          view = "mgv";
-          render();
-          setTimeout(function(){ try { if(typeof mgPop === "function") mgPop(); } catch(e){} }, 120);
-          return;
-        }
-
-        // 5. Complaints (tkn_<id>, tknew<id>, tcd_<id>...)
-        const tkM = tag.match(/^(?:tkn_|tknew|tcd_)(\d+)/);
-        if(tkM){
-          const tid = Number(tkM[1]);
-          view = "tk";
-          render();
-          setTimeout(function(){
-            try {
-              if(typeof S !== "undefined" && S && Array.isArray(S.t) && S.t.some(x => x && x.id == tid) && typeof tkView === "function"){
-                tkView(tid);
-              }
-            } catch(e){}
-          }, 120);
-          return;
-        }
-
-        // 6. Deposits (dpnew_<id>, cs_resv_<id>..., csresv<id>...)
-        const dpM = tag.match(/^(?:dpnew_|cs_resv_|csresv)(\d+)/);
-        if(dpM){
-          const did = Number(dpM[1]);
-          view = "resv";
-          render();
-          setTimeout(function(){
-            try {
-              if(typeof S !== "undefined" && S && S.m && Array.isArray(S.m.resv) && S.m.resv.some(x => x && x.id == did) && typeof mView === "function"){
-                mView(did);
-              }
-            } catch(e){}
-          }, 120);
-          return;
-        }
-
-        // 7. Hand Over (honew_<id>, cs_ho_<id>..., csho<id>...)
-        const hoM = tag.match(/^(?:honew_|cs_ho_|csho)(\d+)/);
-        if(hoM){
-          const hid = Number(hoM[1]);
-          view = "ho";
-          render();
-          setTimeout(function(){
-            try {
-              if(typeof S !== "undefined" && S && S.m && Array.isArray(S.m.ho) && S.m.ho.some(x => x && x.id == hid) && typeof mView === "function"){
-                mView(hid);
-              }
-            } catch(e){}
-          }, 120);
-          return;
-        }
-
-        // 8. Cashier Mistakes (cmnew_<id>)
-        if(tag.indexOf("cmnew_") === 0){
-          view = "cm";
-          render();
-          return;
-        }
-
-        // 9. Leave / Shift Requests (rq_, rqd_, rqt_)
-        if(/^rq/.test(tag)){
-          view = (me.r === "owner") ? "apr" : "rq";
-          render();
-          return;
-        }
-
-        // 10. Personal Alarms & Reminders (pn_..., pn<id>...)
-        if(/^pn/.test(orig)){
-          view = "home";
-          render();
-          return;
-        }
-      };
-      tryRoute(20);
-      return true;
-    } catch(e){ return false; }
-  };
-
-  // Handle Service Worker notificationclick postMessage & ?nt= query param
-  if("serviceWorker" in navigator){
-    navigator.serviceWorker.addEventListener("message", function(e){
-      if(e && e.data && e.data.t === "notif" && e.data.tag){
-        window.__openNotifTag(e.data.tag);
-      }
-    });
-  }
-  try {
-    const _nt = new URLSearchParams(location.search).get("nt");
-    if(_nt){
-      window.__openNotifTag(_nt);
-      if(history.replaceState){
-        const _u = new URL(location.href);
-        _u.searchParams.delete("nt");
-        history.replaceState(history.state, "", _u.pathname + _u.search + _u.hash);
-      }
-    }
-  } catch(e){}
-})();
-</script>
-
-<script>
-// Micro Haptic Feedback + Spring Pop (zero-lag, GPU-only, skips OTP gate)
-(function(){
-  if(window.__gHapticInit) return;
-  window.__gHapticInit = 1;
-  var lastVib = 0;
-  var PATTERNS = { tap: 8, ok: [10, 35, 14], warn: [18, 40, 18] };
-
-  window.haptic = function(type){
-    var now = Date.now();
-    if(now - lastVib < 45) return;
-    lastVib = now;
-    try{
-      if(navigator && typeof navigator.vibrate === "function"){
-        navigator.vibrate(PATTERNS[type] || PATTERNS.tap);
-      }
-    }catch(e){}
-  };
-
-  window.springPop = function(el){
-    if(!el || !el.classList) return;
-    if(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    el.classList.remove("g-spring");
-    void el.offsetWidth;
-    el.classList.add("g-spring");
-    var done = function(){ el.classList.remove("g-spring"); };
-    el.addEventListener("animationend", done, { once: true });
-    setTimeout(done, 300);
-  };
-
-  document.addEventListener("click", function(e){
-    var el = e.target && e.target.closest ? e.target.closest("button, .b, .nv a, .hc, .tab, .nvt") : null;
-    if(!el || el.disabled || el.getAttribute("aria-disabled") === "true") return;
-    if(el.closest && el.closest("#otp-ov, .otp-ov, [data-otp]")) return;
-
-    var custom = el.getAttribute("data-haptic");
-    if(custom === "off") return;
-
-    var kind = custom || "tap";
-    if(!custom){
-      var cls = el.className || "";
-      var txt = (el.textContent || "").trim().toLowerCase();
-      if(/\bbd\b|\bdanger\b/.test(cls) || /حذف|رفض|delete|remove|reject/.test(txt)){
-        kind = "warn";
-      } else if(/\bbg\b|\bbr\b/.test(cls) || /حفظ|إرسال|ارسال|تأكيد|تم|موافق|تسجيل|save|send|confirm|done|approve|submit|record/.test(txt)){
-        kind = "ok";
-      }
-    }
-    window.haptic(kind);
-    window.springPop(el);
-  }, true);
-
-  document.addEventListener("submit", function(e){
-    var f = e.target;
-    if(f && f.closest && f.closest("#otp-ov, .otp-ov, [data-otp]")) return;
-    window.haptic("ok");
-  }, true);
-
-  // Native Ripple Effect (from exact touch/click point, skips OTP gate)
-  document.addEventListener("pointerdown", function(e){
-    if(e.button && e.button !== 0) return;
-    if(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    var el = e.target && e.target.closest ? e.target.closest("button, .b, .nv a, .hc, .tab, .nvt") : null;
-    if(!el || el.disabled || el.getAttribute("aria-disabled") === "true") return;
-    if(el.closest && el.closest("#otp-ov, .otp-ov, [data-otp]")) return;
-    if(el.getAttribute("data-ripple") === "off") return;
-
-    var rect = el.getBoundingClientRect();
-    if(!rect.width || !rect.height) return;
-    if(getComputedStyle(el).position === "static") el.classList.add("g-rip-rel");
-    el.classList.add("g-rip-clip");
-
-    var size = Math.max(rect.width, rect.height) * 2.2;
-    var x = e.clientX - rect.left - size / 2;
-    var y = e.clientY - rect.top - size / 2;
-    var rip = document.createElement("span");
-    rip.className = "g-rip";
-    rip.style.width = size + "px";
-    rip.style.height = size + "px";
-    rip.style.left = x + "px";
-    rip.style.top = y + "px";
-    el.appendChild(rip);
-    var rm = function(){ if(rip.parentNode) rip.parentNode.removeChild(rip); };
-    rip.addEventListener("animationend", rm, { once: true });
-    setTimeout(rm, 500);
-  }, { passive: true, capture: true });
-
-  // Smart Auto-Hide Header + Floating Smooth Back-to-Top (rAF-throttled, GPU-only)
-  var lastY = window.scrollY || 0;
-  var ticking = false;
-  var hdrHidden = false;
-  var btt = document.getElementById("g-btt");
-  if(!btt){
-    btt = document.createElement("button");
-    btt.id = "g-btt";
-    btt.type = "button";
-    btt.setAttribute("aria-label", "Back to top");
-    btt.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>';
-    btt.addEventListener("click", function(){
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    });
-    document.body.appendChild(btt);
-  }
-  function updateSmartHeader(){
-    ticking = false;
-    var hdr = document.querySelector("header");
-    var y = Math.max(0, window.scrollY || document.documentElement.scrollTop || 0);
-    var delta = y - lastY;
-    lastY = y;
-
-    var hasModal = !!document.querySelector(".ov.on, .nvt.on");
-    if(btt){
-      if(y > 360 && !hasModal) btt.classList.add("on");
-      else btt.classList.remove("on");
-    }
-
-    if(!hdr) return;
-    var locked =
-      y < 72 ||
-      hdr.classList.contains("gs-mob-open") ||
-      document.body.classList.contains("nv-open") ||
-      hasModal ||
-      (document.activeElement && hdr.contains(document.activeElement));
-
-    if(locked){
-      if(hdrHidden){ hdr.classList.remove("g-hdr-hide"); hdrHidden = false; }
-      return;
-    }
-    if(delta > 10 && !hdrHidden){
-      hdr.classList.add("g-hdr-hide");
-      hdrHidden = true;
-    } else if(delta < -6 && hdrHidden){
-      hdr.classList.remove("g-hdr-hide");
-      hdrHidden = false;
-    }
-  }
-  window.addEventListener("scroll", function(){
-    if(!ticking){
-      ticking = true;
-      requestAnimationFrame(updateSmartHeader);
-    }
-  }, { passive: true });
 })();
 </script>
 
