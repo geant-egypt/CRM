@@ -546,11 +546,11 @@ header.g-hdr-hide{transform:translateY(calc(-100% - env(safe-area-inset-top,0px)
 #g-bell .g-bcnt.on{display:inline-block}
 #g-nh-ov{position:fixed;inset:0;z-index:19000;background:rgba(0,0,0,.52);display:flex;align-items:flex-start;justify-content:center;padding:64px 12px 20px;backdrop-filter:blur(3px);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .26s ease,visibility 0s linear .3s}
 #g-nh-ov.on{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .26s ease,visibility 0s}
-#g-nh-box{width:100%;max-width:440px;max-height:78vh;background:var(--card,#fff);color:var(--txt,#111);border-radius:120px;box-shadow:0 18px 48px rgba(0,0,0,.35);display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--bd,#e5e7eb);transform:translate(var(--bx,0px),var(--by,-120px)) scale(.09);opacity:0;transition:transform .28s cubic-bezier(.4,0,.2,1),border-radius .26s ease,opacity .2s ease;will-change:transform,opacity,border-radius}
+#g-nh-box{width:100%;max-width:440px;max-height:78vh;background:var(--card,#241418);color:var(--ink,#f6e9e9);border-radius:120px;box-shadow:0 18px 48px rgba(0,0,0,.35);display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line,#4d2b31);transform:translate(var(--bx,0px),var(--by,-120px)) scale(.09);opacity:0;transition:transform .28s cubic-bezier(.4,0,.2,1),border-radius .26s ease,opacity .2s ease;will-change:transform,opacity,border-radius}
 #g-nh-ov.on #g-nh-box{transform:translate(0,0) scale(1);border-radius:18px;opacity:1;transition:transform .38s cubic-bezier(.22,1.08,.36,1),border-radius .32s ease,opacity .2s ease}
 #g-nh-hd,#g-nh-list{opacity:0;transition:opacity .15s ease}
 #g-nh-ov.on #g-nh-hd,#g-nh-ov.on #g-nh-list{opacity:1;transition:opacity .22s ease .12s}
-#g-nh-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 16px;border-bottom:1px solid var(--bd,#e5e7eb);background:var(--card,#fff)}
+#g-nh-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 16px;border-bottom:1px solid var(--line,#4d2b31);background:var(--card,#241418);color:var(--ink,#f6e9e9)}
 #g-nh-hd h3{margin:0;font-size:16px;font-weight:800;display:flex;align-items:center;gap:6px}
 #g-nh-act{display:flex;align-items:center;gap:6px}
 #g-nh-act button{border:0;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
@@ -3095,7 +3095,7 @@ function showUpdateSplash(){
  }catch(e){}
 }
 try{if(location.search&&location.search.indexOf("r=")>=0&&history.replaceState){const _u=new URL(location.href);_u.searchParams.delete("r");history.replaceState(history.state,"",_u.pathname+_u.search+_u.hash)}}catch(e){}
-try{const MGV=window.__MGV="v158";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v159";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -8046,7 +8046,7 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
   if(window.__gWhatsNewInit) return;
   window.__gWhatsNewInit = 1;
   window.__WHATS_NEW = {
-    v: "v158",
+    v: "v159",
     ar: [
       "🔔 زر الجرس الجديد في الأعلى لعرض سجل إشعاراتك الخاصة بحركة فتح وإغلاق ناعمة.",
       "✨ تحسينات جديدة في سلاسة الحركة، زر الرجوع لأعلى، وصوت جيتار مميز للإشعارات.",
@@ -8076,12 +8076,12 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
     ov.dir = isAr ? "rtl" : "ltr";
     ov.style.cssText = "position:fixed;inset:0;z-index:19500;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(3px);opacity:0;transition:opacity .24s ease";
     ov.innerHTML =
-      '<div style="width:100%;max-width:420px;background:var(--card,#fff);color:var(--txt,#111);border-radius:18px;box-shadow:0 18px 48px rgba(0,0,0,.35);overflow:hidden;border:1px solid var(--bd,#e5e7eb);transform:scale(.92);transition:transform .3s cubic-bezier(.22,1.1,.36,1)">' +
+      '<div style="width:100%;max-width:420px;background:var(--card,#241418);color:var(--ink,#f6e9e9);border-radius:18px;box-shadow:0 18px 48px rgba(0,0,0,.35);overflow:hidden;border:1px solid var(--line,#4d2b31);transform:scale(.92);transition:transform .3s cubic-bezier(.22,1.1,.36,1)">' +
         '<div style="padding:15px 18px;background:linear-gradient(135deg,#7a0a11,#b91c1c);color:#fff;display:flex;align-items:center;justify-content:space-between">' +
-          '<b style="font-size:16px">✨ ' + (isAr ? ("ما الجديد في التحديث (" + wn.v + ")") : ("What\'s New (" + wn.v + ")")) + '</b>' +
+          '<b style="font-size:16px;color:#fff">✨ ' + (isAr ? ("ما الجديد في التحديث (" + wn.v + ")") : ("What\'s New (" + wn.v + ")")) + '</b>' +
         '</div>' +
-        '<div style="padding:16px 18px;display:flex;flex-direction:column;gap:10px;font-size:13.5px;line-height:1.5">' +
-          items.map(function(x){ return '<div style="padding:8px 10px;border-radius:10px;background:rgba(127,127,127,.08)">' + x + '</div>'; }).join("") +
+        '<div style="padding:16px 18px;display:flex;flex-direction:column;gap:10px;font-size:13.5px;line-height:1.5;color:var(--ink,#f6e9e9)">' +
+          items.map(function(x){ return '<div style="padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.07);border:1px solid var(--line,#4d2b31);color:var(--ink,#f6e9e9)">' + x + '</div>'; }).join("") +
         '</div>' +
         '<div style="padding:0 18px 16px;display:flex;justify-content:flex-end">' +
           '<button type="button" id="g-wn-ok" style="border:0;border-radius:10px;padding:9px 22px;background:#2f8a22;color:#fff;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit">' + (isAr ? "فهمت 👍" : "Got it 👍") + '</button>' +
