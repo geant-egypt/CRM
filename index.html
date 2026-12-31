@@ -3095,7 +3095,7 @@ function showUpdateSplash(){
  }catch(e){}
 }
 try{if(location.search&&location.search.indexOf("r=")>=0&&history.replaceState){const _u=new URL(location.href);_u.searchParams.delete("r");history.replaceState(history.state,"",_u.pathname+_u.search+_u.hash)}}catch(e){}
-try{const MGV=window.__MGV="v157";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v158";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -8037,6 +8037,83 @@ table{box-shadow:0 4px 14px var(--s3a);border-radius:12px}
   setTimeout(function(){ mountBell(); fetchHist(); }, 1500);
   setInterval(function(){ if(!document.hidden && isAllowedUser()) fetchHist(); }, 45000);
   window.addEventListener("focus", function(){ if(isAllowedUser()) fetchHist(); });
+})();
+</script>
+
+<script>
+// Bilingual "What's New" popup shown once per update after user is signed in
+(function(){
+  if(window.__gWhatsNewInit) return;
+  window.__gWhatsNewInit = 1;
+  window.__WHATS_NEW = {
+    v: "v158",
+    ar: [
+      "🔔 زر الجرس الجديد في الأعلى لعرض سجل إشعاراتك الخاصة بحركة فتح وإغلاق ناعمة.",
+      "✨ تحسينات جديدة في سلاسة الحركة، زر الرجوع لأعلى، وصوت جيتار مميز للإشعارات.",
+      "🖨️ تطوير تصميم إيصال الـ Deposit للطباعة مع تاريخ الحجز وتاريخ الاستلام."
+    ],
+    en: [
+      "🔔 New Notification Bell in the header to view your personal notification history with smooth morph animation.",
+      "✨ Smoother animations, floating Back-to-Top button, and distinctive steel guitar notification sound.",
+      "🖨️ Upgraded Deposit receipt print layout with Reservation Date & Delivery Date."
+    ]
+  };
+
+  function showWhatsNew(){
+    var wn = window.__WHATS_NEW;
+    if(!wn || !wn.v) return;
+    try{ if(localStorage.getItem("g-wn-seen") === wn.v) return; }catch(e){}
+    if(typeof me === "undefined" || !me || !me.u) return;
+    if(document.querySelector("#otp-ov.on, .otp-ov.on, #spl:not([style*='display: none'])")) return;
+    if(document.getElementById("g-wn-ov")) return;
+
+    var isAr = (typeof lang !== "undefined" && lang === "ar");
+    var items = isAr ? wn.ar : wn.en;
+    if(!items || !items.length) return;
+
+    var ov = document.createElement("div");
+    ov.id = "g-wn-ov";
+    ov.dir = isAr ? "rtl" : "ltr";
+    ov.style.cssText = "position:fixed;inset:0;z-index:19500;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(3px);opacity:0;transition:opacity .24s ease";
+    ov.innerHTML =
+      '<div style="width:100%;max-width:420px;background:var(--card,#fff);color:var(--txt,#111);border-radius:18px;box-shadow:0 18px 48px rgba(0,0,0,.35);overflow:hidden;border:1px solid var(--bd,#e5e7eb);transform:scale(.92);transition:transform .3s cubic-bezier(.22,1.1,.36,1)">' +
+        '<div style="padding:15px 18px;background:linear-gradient(135deg,#7a0a11,#b91c1c);color:#fff;display:flex;align-items:center;justify-content:space-between">' +
+          '<b style="font-size:16px">✨ ' + (isAr ? ("ما الجديد في التحديث (" + wn.v + ")") : ("What\'s New (" + wn.v + ")")) + '</b>' +
+        '</div>' +
+        '<div style="padding:16px 18px;display:flex;flex-direction:column;gap:10px;font-size:13.5px;line-height:1.5">' +
+          items.map(function(x){ return '<div style="padding:8px 10px;border-radius:10px;background:rgba(127,127,127,.08)">' + x + '</div>'; }).join("") +
+        '</div>' +
+        '<div style="padding:0 18px 16px;display:flex;justify-content:flex-end">' +
+          '<button type="button" id="g-wn-ok" style="border:0;border-radius:10px;padding:9px 22px;background:#2f8a22;color:#fff;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit">' + (isAr ? "فهمت 👍" : "Got it 👍") + '</button>' +
+        '</div>' +
+      '</div>';
+
+    var dismiss = function(){
+      try{ localStorage.setItem("g-wn-seen", wn.v); }catch(e){}
+      ov.style.opacity = "0";
+      setTimeout(function(){ if(ov.parentNode) ov.parentNode.removeChild(ov); }, 240);
+    };
+    ov.addEventListener("click", function(e){ if(e.target === ov) dismiss(); });
+    ov.querySelector("#g-wn-ok").onclick = dismiss;
+    document.body.appendChild(ov);
+    requestAnimationFrame(function(){
+      ov.style.opacity = "1";
+      var card = ov.firstElementChild;
+      if(card) card.style.transform = "scale(1)";
+    });
+  }
+
+  var tries = 0;
+  var tm = setInterval(function(){
+    tries++;
+    if(tries > 25) { clearInterval(tm); return; }
+    if(typeof me !== "undefined" && me && me.u){
+      var spl = document.getElementById("spl");
+      if(spl && spl.offsetParent !== null) return;
+      clearInterval(tm);
+      setTimeout(showWhatsNew, 900);
+    }
+  }, 800);
 })();
 </script>
 
