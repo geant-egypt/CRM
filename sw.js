@@ -1,5 +1,5 @@
 /* Géant CS – instant open from cache, update in background, tell the page when a new version arrives */
-const CACHE="geant-cs-v131";
+const CACHE="geant-cs-v132";
 const SCOPE=self.registration.scope;
 const INDEX=new URL("index.html",SCOPE).href;
 self.addEventListener("install",e=>{
