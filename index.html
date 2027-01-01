@@ -3101,7 +3101,7 @@ function showUpdateSplash(){
  }catch(e){}
 }
 try{if(location.search&&location.search.indexOf("r=")>=0&&history.replaceState){const _u=new URL(location.href);_u.searchParams.delete("r");history.replaceState(history.state,"",_u.pathname+_u.search+_u.hash)}}catch(e){}
-try{const MGV=window.__MGV="v160";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v161";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -3608,10 +3608,10 @@ function attCalcBal(u,yr,refDate,_depth){
    if(_cOk&&r.st=="COMP")compUsed+=1;
   }
  });
- if(Y>=2027&&b.annAdjY&&b.annAdjY[Y-1]!=null)prevYearHasData=true;
+ if(Y>=2027&&((b.annAdjY&&b.annAdjY[Y-1]!=null)||(Y-1===2026&&(+b.annAdj||0)!==0)))prevYearHasData=true;
 
  const annUsed=Math.round((annUsedQ1+annUsedAfterQ1)*100)/100;
- const annAdj=(b.annAdjY&&b.annAdjY[Y]!=null)?(+b.annAdjY[Y]||0):(Y==nowD.getFullYear()?(+b.annAdj||0):0);
+ const annAdj=(b.annAdjY&&b.annAdjY[Y]!=null)?(+b.annAdjY[Y]||0):(Y===2026?(+b.annAdj||0):0);
 
  // Carryover rule (all plans 21 / 30 / 15): max 5 unused days carried from Y-1 into Y, valid ONLY through 31/03 of year Y (FIFO on Q1 annual leave)!
  let carryIn=0,carryUsed=0,carryRemNow=0,carryExpired=0;
@@ -4067,7 +4067,7 @@ function attAdjModal(empU,yr){
     mgToast("📨",mgT("تم إرسال طلب إضافة الـ COMP للموافقة","COMP request sent for approval"),mgT("تم إرسال الطلب للمدير، وسيُضاف الرصيد فور موافقته.","Sent to Owner Approvals; credit will be added once confirmed."),[[mgT("تمام","OK"),()=>{}]]);
     return;
    }
-   if(tp=="ann"){if(me.r!="owner")return;if(!tObj.bal.annAdjY)tObj.bal.annAdjY={};const curA=tObj.bal.annAdjY[Y]!=null?(+tObj.bal.annAdjY[Y]||0):(Y==new Date().getFullYear()?(+tObj.bal.annAdj||0):0);tObj.bal.annAdjY[Y]=Math.round((curA+delta)*100)/100;if(Y==new Date().getFullYear())tObj.bal.annAdj=tObj.bal.annAdjY[Y];}
+   if(tp=="ann"){if(me.r!="owner")return;if(!tObj.bal.annAdjY)tObj.bal.annAdjY={};const curA=tObj.bal.annAdjY[Y]!=null?(+tObj.bal.annAdjY[Y]||0):(Y===2026?(+tObj.bal.annAdj||0):0);tObj.bal.annAdjY[Y]=Math.round((curA+delta)*100)/100;if(Y===2026)tObj.bal.annAdj=tObj.bal.annAdjY[Y];}
    else tObj.bal.compAdj=Math.round(((+tObj.bal.compAdj||0)+delta)*100)/100;
    tObj.bal.log.push(Object.assign({id:"b"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),d:Date.now(),by:me.u,tp,delta,rs},extra));
    alog("edit",`Balance ${tp} ${delta>0?"+":""}${delta} (${tU}): ${rs}`,{k:"attBal",u:tU,prev:_pb});
@@ -4090,7 +4090,7 @@ function attSplitReportData(u,yr){
   if(baseBal.hire.t===0)entitled=0;
   else if(baseBal.hire.t===15)entitled=15;
  }
- const annAdj=(b.annAdjY&&b.annAdjY[Y]!=null)?(+b.annAdjY[Y]||0):(Y==new Date().getFullYear()?(+b.annAdj||0):0);
+ const annAdj=(b.annAdjY&&b.annAdjY[Y]!=null)?(+b.annAdjY[Y]||0):(Y===2026?(+b.annAdj||0):0);
  const carryIn=baseBal.carryIn||0,carryUsed=baseBal.carryUsed||0,carryRemNow=baseBal.carryRemNow||0,carryExpired=baseBal.carryExpired||0,inCarryWindow=!!baseBal.inCarryWindow;
  const annOwnTotal=Math.round((entitled+annAdj)*100)/100;
  const annTotal=Math.round((annOwnTotal+carryUsed+carryRemNow)*100)/100;
