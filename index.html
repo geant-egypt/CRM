@@ -3101,7 +3101,7 @@ function showUpdateSplash(){
  }catch(e){}
 }
 try{if(location.search&&location.search.indexOf("r=")>=0&&history.replaceState){const _u=new URL(location.href);_u.searchParams.delete("r");history.replaceState(history.state,"",_u.pathname+_u.search+_u.hash)}}catch(e){}
-try{const MGV=window.__MGV="v161";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
+try{const MGV=window.__MGV="v162";if(localStorage.getItem("g-ver")!=MGV){localStorage.setItem("g-ver",MGV);showUpdateSplash();
  Promise.all([
   Promise.resolve().then(()=>"serviceWorker" in navigator?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0)
   .then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0),
@@ -3588,8 +3588,7 @@ function attCalcBal(u,yr,refDate,_depth){
   const th=attTier(effStartD,R);
   if(th){
    if(th.tier===0){base=0;accrued=0;hire={t:0,six:th.six,one:th.one}}
-   else if(th.tier===15){base=15;accrued=15;hire={t:15,six:th.six,one:th.one}}
-   else if(th.one.getFullYear()==Y){accrued=Math.max(15,accrued);hire={t:"x",six:th.six,one:th.one}}
+   else if(th.tier===15&&th.six.getFullYear()===Y){base=15;accrued=15;hire={t:15,six:th.six,one:th.one}}
   }
  }
  let annUsedQ1=0,annUsedAfterQ1=0,compEarned=0,compUsed=0,prevYearHasData=false;
